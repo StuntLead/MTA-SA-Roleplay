@@ -30,6 +30,7 @@ function addTexture(element, texName, url, isPreview)
 		outputDebugString("element='"..tostring(element).."' texName='"..tostring(texName).."' url='"..tostring(url).."'")
 	end
 	if not isElement(element) then return false end
+	hideDecal(element, texName)
 	if not unshaded[element] then unshaded[element] = {} end
 	if not isElementStreamedIn(element) then
 		table.insert(unshaded[element], {texName, url})
@@ -242,6 +243,7 @@ function createPreviewFile(element, texName, url)
 	fetchRemote(url, "textures", function(str, errno)
 		if str == 'ERROR' then
 			outputDebugString('item-texture: loadFromURL - unable to fetch ' .. tostring(url))
+			showDecal(element, texName)
 			removeTexture(element, texName)
 		else
 			local file = fileCreate(getPath(url))
@@ -249,6 +251,7 @@ function createPreviewFile(element, texName, url)
 			fileClose(file)
 			if written ~= #str then
 				fileDelete(getPath(url))
+				showDecal(element, texName)
 			else
 				addTexture(element, texName, url, true)
 			end
@@ -260,6 +263,7 @@ end
 addEvent('item-texture:removeOne', true)
 addEventHandler('item-texture:removeOne', resourceRoot,
 	function(element, texName, plr)
+		showDecal(element, texName)
 		removeTexture(element, texName)
 	end, false)
 
@@ -406,11 +410,11 @@ end)
 
 addEventHandler('onClientResourceStart', resourceRoot, function(res)
 	triggerServerEvent('item-texture:syncNewClient', resourceRoot)
-	blankDecals()
 end)
 
 function stopPreview(element, texName)
 	setVehicleColor(element, unpack(oldColor))
+	showDecal(element, texName)
 	removeTexture(element, texName)
 	oldColor = nil
 end	
