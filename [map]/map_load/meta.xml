@@ -8,4 +8,9 @@
 	<export function="isMapLoaded" type="shared"/>
 	<export function="unloadAllMaps" type="shared"/>
 	<export function="getMapObjects" type="server"/>
+	<export function="reloadMap" type="server"/>
+	<export function="holdMap" type="client"/>
+	<export function="releaseMap" type="client"/>
+	<export function="setEditedRemovals" type="client"/>
+	<export function="getMapOfObject" type="client"/>
 </meta>	

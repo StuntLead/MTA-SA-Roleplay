@@ -35,6 +35,16 @@ function loadMap( map_id, mass_load )
 	return loaded_maps[ map_id ]
 end
 
+-- Loads a map that has changed. Players who already have it get the new version right away.
+function reloadMap( map_id )
+	if not isMapLoaded( map_id ) then
+		return loadMap( map_id )
+	end
+	loaded_maps[ map_id ] = getMapObjects( map_id )
+	triggerLatentClientEvent( root, 'maps:loadMap', resourceRoot, loaded_maps[ map_id ], map_id )
+	return loaded_maps[ map_id ]
+end
+
 function isMapLoaded( map_id ) 
 	return loaded_maps[ map_id ]
 end
@@ -89,7 +99,7 @@ end
 
 function loadAllMaps()
 	local online_players = #getElementsByType( 'player' )
-	local qh = dbQuery( exports.mysql:getConn('mta'), "SELECT o.* FROM maps m LEFT JOIN maps_objects o ON m.id=o.map_id WHERE m.approved=1 AND m.enabled=1" )
+	local qh = dbQuery( exports.mysql:getConn('mta'), "SELECT o.* FROM maps m JOIN maps_objects o ON m.id=o.map_id WHERE m.approved=1 AND m.enabled=1" )
 	local res, nums, id = dbPoll( qh, 100000 )
 	if res and nums > 0 then	
 		total = nums

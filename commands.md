@@ -216,6 +216,74 @@ Select a gate in `/gates` and press Duplicate. The 3D editor opens with a copy t
 | Query string | A combined condition, for scripters |
 | Zone trigger | Does not work: a gate with this type never opens |
 
+## Map editor
+
+Builds maps inside the game with a free camera: place objects, remove buildings of the game, save it all as a map, and turn maps on and off.
+
+### Who can use what
+
+| Role | `/mapeditor` |
+|---|:---:|
+| Scripter | Yes |
+| Trial Scripter | No |
+| Everyone else, including admins and the mapping team | No |
+
+### `/mapeditor`
+
+Opens the list of all maps, including the ones from `/maps`. You must be on foot.
+
+| Button | What it does |
+|---|---|
+| New map | Starts the editor with an empty map |
+| Open | Opens the selected map in the editor. Double-clicking it does the same. Only one scripter can have a map open at a time. |
+| Turn on / Turn off | Shows the map to everyone, or takes it away again. Removed buildings come back when it's off. A map that is on stays on after a server restart. |
+| Delete | Deletes the map for good. Click twice to confirm. |
+| Continue / Throw away | Only shown when unsaved changes were kept, for example after a crash |
+
+Only you see what you change until you save. **Saving a map that is on shows the changes to everyone right away.** While you build, your character stays where it is, frozen and safe from damage.
+
+A map in another interior or dimension can only be opened while you are there. A map can have up to 5000 objects and removed buildings.
+
+**Camera**
+
+| Key | What it does |
+|---|---|
+| W, A, S, D | Fly |
+| Q / E | Down / up |
+| Shift / Alt | Faster / slower |
+| Hold right mouse button | Looks around |
+| Mouse wheel | Closer / further |
+| Home | Goes to what is selected |
+
+**Building**
+
+| Key | What it does |
+|---|---|
+| Click | Selects an object or a building |
+| Ctrl+click | Adds an object to the selection, or takes it out |
+| Drag a box | Selects all objects in it |
+| Drag an arrow or a ring | Moves or turns what is selected |
+| Drag a selected object | Moves it over the ground |
+| 1 / 2 | Switches to moving / turning |
+| Delete | Deletes objects, removes a building, or brings a removed one back |
+| Ctrl+C, Ctrl+V | Copies. Works on buildings of the game too. |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+S | Saves |
+| Hold Alt while dragging | Ignores the fixed steps and the edges |
+
+**Panel**
+
+| Control | What it does |
+|---|---|
+| Objects | The list of over 7500 objects. Search by name, ID or category, click one, and then click where it should stand. The wheel turns it, Shift+click keeps placing more, and a right click stops. |
+| Selected | Position, rotation, size and transparency, and whether players can walk through it. The size only changes how it looks, not where players bump into it. |
+| Removed | The buildings this map removes. They have a red cross in the world. |
+| Arrows follow | Whether the arrows and rings point along the map or along the object |
+| Steps | The fixed steps for moving and turning |
+| Line up the edges | Lets objects click into place next to each other, without gaps |
+
+An object of another map can be copied, but only changed by opening its own map. The panel shows which map that is.
+
 ## Handling
 
 Makes a vehicle drive the way you want. The car can drive itself, measure how fast it is, and find the right values.

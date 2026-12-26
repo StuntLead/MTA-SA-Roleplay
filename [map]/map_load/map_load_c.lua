@@ -9,6 +9,71 @@
 
 local loaded = { removals = { }, objects = { }, blips = { } }
 
+local held_maps = { } -- maps this player has open in the map editor, which shows its own version of them
+local edited_removals = { } -- the buildings the map editor has removed for this player, by the editor's own key
+
+local function doRemovalsOverlap( a, b )
+	return a[1] == b[1] and getDistanceBetweenPoints3D( a[3], a[4], a[5], b[3], b[4], b[5] ) <= a[2] + b[2]
+end
+
+-- Brings buildings back, except those that another map has removed too. The game forgets every removal it finds around
+-- a restored building, no matter which map it is from, so those are undone as well and then made again.
+local function restoreRemovals( removals )
+	local others = { }
+	for _, map in pairs( loaded_maps ) do
+		for _, removal in pairs( map.removals ) do
+			others[ removal ] = true
+		end
+	end
+	for _, edited in pairs( edited_removals ) do
+		for _, removal in pairs( edited ) do
+			others[ removal ] = true
+		end
+	end
+
+	local queue, restored = { }, 0
+	for _, removal in pairs( removals ) do
+		others[ removal ] = nil
+		table.insert( queue, removal )
+	end
+	local count = #queue
+	local index = 1
+	while queue[ index ] do
+		local removal = queue[ index ]
+		if restoreWorldModel( unpack( removal ) ) and index <= count then
+			restored = restored + 1
+		end
+		for other in pairs( others ) do
+			if doRemovalsOverlap( removal, other ) then
+				others[ other ] = nil
+				table.insert( queue, other )
+			end
+		end
+		index = index + 1
+	end
+	for again = count + 1, #queue do
+		removeWorldModel( unpack( queue[ again ] ) )
+	end
+	return restored
+end
+
+-- For the map editor: removes buildings for this player only, or brings them back without a list. Each removal has the
+-- arguments of removeWorldModel.
+function setEditedRemovals( key, removals )
+	local before = edited_removals[ key ]
+	edited_removals[ key ] = nil
+	if before then
+		restoreRemovals( before )
+	end
+	if removals then
+		edited_removals[ key ] = removals
+		for _, removal in ipairs( removals ) do
+			removeWorldModel( unpack( removal ) )
+		end
+	end
+	return true
+end
+
 function loadOneObject( obj, loaded, is_test )
 	if obj.radius then -- world object removal
 		if removeWorldModel ( obj.model, obj.radius, obj.posX, obj.posY, obj.posZ , obj.interior ) then
@@ -58,6 +123,9 @@ end
 
 function loadMap( contents, map_id, is_test )
 	loaded = { removals = { }, objects = { }, blips = { } }
+	if held_maps[ map_id ] then
+		return loaded
+	end
 	
 	-- if map is loaded, unload it first.
 	if isMapLoaded( map_id ) then
@@ -86,18 +154,14 @@ function unloadMap( map_id )
 			end
 		end
 		-- restore all removed world models.
-		for index, obj in pairs( loaded_map.removals ) do
-			if restoreWorldModel( unpack( obj ) ) then
-				result.removals = result.removals + 1
-			end
-		end
+		loaded_maps[ map_id ] = nil
+		result.removals = restoreRemovals( loaded_map.removals )
 		-- destroy all blips if any.
 		for index, blip in pairs( loaded_map.blips ) do
 			if destroyElement( blip ) then
 				result.blips = result.blips + 1
 			end
 		end
-		loaded_maps[ map_id ] = nil
 	end
 	return result
 end
@@ -165,11 +229,40 @@ function syncMaps()
 		end
 		-- load map.
 		for map_id, _ in pairs( synced_maps ) do
-			if not isMapLoaded( map_id ) then
+			if not isMapLoaded( map_id ) and not held_maps[ map_id ] then
 				triggerLatentServerEvent( 'maps:requestServerMaps', localPlayer, map_id )
 			end
 		end
 	end
 end
 addEventHandler( 'onClientResourceStart', resourceRoot, syncMaps )
-addEventHandler( 'onClientResourceStop', resourceRoot, function() unloadAllMaps(false) end )
+addEventHandler( 'onClientResourceStop', resourceRoot, function()
+	unloadAllMaps(false)
+	for key in pairs( edited_removals ) do
+		setEditedRemovals( key )
+	end
+end )
+
+-- For the map editor: hides a map from this player until it is released again.
+function holdMap( map_id )
+	held_maps[ map_id ] = true
+	unloadMap( map_id )
+	return true
+end
+
+function releaseMap( map_id )
+	held_maps[ map_id ] = nil
+	syncMaps()
+	return true
+end
+
+-- Which map an object is from, or nil if it is not from a map.
+function getMapOfObject( object )
+	for map_id, map in pairs( loaded_maps ) do
+		for _, map_object in pairs( map.objects ) do
+			if map_object == object then
+				return map_id
+			end
+		end
+	end
+end

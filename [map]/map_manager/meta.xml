@@ -6,4 +6,15 @@
 	<script src='main_s.lua' type='server'/>
 	<script src='main_c.lua' type='client'/>
 	<file src="img/map_example.jpg" />
+
+	<script src='editor/g_map_editor.lua' type='shared'/>
+	<script src='editor/s_map_editor.lua' type='server'/>
+	<script src='editor/c_editor_math.lua' type='client'/>
+	<script src='editor/c_editor_objects.lua' type='client'/>
+	<script src='editor/c_editor_map.lua' type='client'/>
+	<script src='editor/c_editor_camera.lua' type='client'/>
+	<script src='editor/c_editor_tools.lua' type='client'/>
+	<script src='editor/c_editor_panel.lua' type='client'/>
+	<script src='editor/c_map_editor.lua' type='client'/>
+	<file src="editor/objects.txt" download="false" />
 </meta>	
