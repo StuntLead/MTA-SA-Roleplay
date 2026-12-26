@@ -22,6 +22,11 @@
     <script src="s_sirens.lua" type="server" />
     <script src="c_sirens.lua" type="client" />
     <script src="g_sirens.lua" type="server" />
+    <script src="strobelights/g_strobelights.lua" type="shared" />
+    <script src="strobelights/s_strobelights.lua" type="server" />
+    <script src="strobelights/c_strobelights.lua" type="client" />
+    <script src="strobelights/c_strobelights_editor.lua" type="client" />
+    <file src="strobelights/glow.fx" />
     <file src="/sirens/1.wav" />
     <file src="/sirens/2.wav" />
     <file src="/sirens/3.wav" />
@@ -73,6 +78,9 @@
 
     <script src="k9dog/client.lua" type="client" />
     <script src="k9dog/server.lua" type="server" />
+
+    <script src="cctv/s_cctv.lua" type="server" />
+    <script src="cctv/c_cctv.lua" type="client" />
 	
 	<script src="s_anpr.lua" type="server" />
 	<export function="hasVehicleANPR" type="server"/>

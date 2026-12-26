@@ -24,26 +24,53 @@ function setElementDataEx(source, field, parameter, streamtoall, streamatall)
 end
 -- End small hack
 
-function createElevator(thePlayer, commandName, oneway)
+local VEHICLES_ONLY = 2 -- the mode of an elevator that only vehicles can use
+
+-- Where a player stands and looks. In a vehicle that is the spot on the road under it.
+local function getElevatorPoint(thePlayer, isForVehicles)
+	local x, y, z = getElementPosition(thePlayer)
+	local _, _, rot = getElementRotation(thePlayer)
+	local theVehicle = getPedOccupiedVehicle(thePlayer)
+	if theVehicle then
+		x, y, z = getElementPosition(theVehicle)
+		_, _, rot = getElementRotation(theVehicle)
+		local offset = tonumber(getElementData(theVehicle, "groundoffset"))
+		if offset then
+			z = z - (offset - 0.2) + 1 -- points are one metre above the ground, like a player on foot
+		end
+	end
+	if isForVehicles then
+		rot = getOposite(rot) -- vehicles come out turned around, see warpVehicleIntoInteriorfunction
+	end
+	return x, y, z, rot
+end
+
+-- The mode only comes from createVehicleElevator. Something typed after /adde is text and never equals it.
+function createElevator(thePlayer, commandName, oneway, mode)
+	local isForVehicles = mode == VEHICLES_ONLY
+	local sourceKey = isForVehicles and "adm:addvehicleelevator" or "adm:addelevator"
 	if (exports.integration:isPlayerTrialAdmin(thePlayer) or exports.integration:isPlayerScripter(thePlayer) or exports.integration:isPlayerSupporter(thePlayer)) then
-		if not getElementData(thePlayer, "adm:addelevator") then
-			local x, y, z = getElementPosition(thePlayer)
-			local rx, ry, rz = getElementRotation(thePlayer)
-			local dim = getElementDimension(thePlayer)
-			local int = getElementInterior(thePlayer)
-			setElementData(thePlayer, "adm:addelevator", {x, y , z, rz, int, dim})
-			outputChatBox("[ADDELEVATOR] Source point saved. Please /"..commandName.." once again at destination point.", thePlayer, 0, 255, 0)
+		if oneway == "abort" then
+			removeElementData(thePlayer, sourceKey)
+			outputChatBox("[ADDELEVATOR] Cancelled. The source point was removed.", thePlayer, 255, 194, 14)
 			return false
-		else
-			if oneway == "abort" then
-				removeElementData(thePlayer, "adm:addelevator")
-			end
 		end
 
-		local sourceP = getElementData(thePlayer, "adm:addelevator")
+		if not getElementData(thePlayer, sourceKey) then
+			local x, y, z, rz = getElevatorPoint(thePlayer, isForVehicles)
+			local dim = getElementDimension(thePlayer)
+			local int = getElementInterior(thePlayer)
+			setElementData(thePlayer, sourceKey, {x, y , z, rz, int, dim})
+			outputChatBox("[ADDELEVATOR] Source point saved. Please /"..commandName.." once again at destination point, or /"..commandName.." abort to cancel.", thePlayer, 0, 255, 0)
+			if isForVehicles then
+				outputChatBox("[ADDELEVATOR] Vehicles come out at each point facing the way you face when you type the command.", thePlayer, 255, 194, 14)
+			end
+			return false
+		end
 
-		local x1, y1, z1 = getElementPosition(thePlayer)
-		local rx1, ry1, rz1 = getElementRotation(thePlayer)
+		local sourceP = getElementData(thePlayer, sourceKey)
+
+		local x1, y1, z1, rz1 = getElevatorPoint(thePlayer, isForVehicles)
 		local interiorwithin = getElementInterior(thePlayer)
 		local dimensionwithin = getElementDimension(thePlayer)
 		local ix = tonumber(ix)
@@ -60,13 +87,15 @@ function createElevator(thePlayer, commandName, oneway)
 			else
 				oneway = "0"
 			end
-			local query = mysql:query_free("INSERT INTO elevators SET id='" .. mysql:escape_string(id) .. "', x='" .. mysql:escape_string(x1) .. "', y='" .. mysql:escape_string(y1) .. "', z='" .. mysql:escape_string(z1) .. "', tpx='" .. mysql:escape_string(sourceP[1]) .. "', tpy='" .. mysql:escape_string(sourceP[2]) .. "', tpz='" .. mysql:escape_string(sourceP[3]) .. "', dimensionwithin='" .. mysql:escape_string(dimensionwithin) .. "', interiorwithin='" .. mysql:escape_string(interiorwithin) .. "', dimension='" .. mysql:escape_string(sourceP[6]) .. "', interior='" .. mysql:escape_string(sourceP[5]) .. "',  rot='" .. mysql:escape_string(rz1) .. "',  tprot='" .. mysql:escape_string(sourceP[4]) .. "',  oneway=" .. mysql:escape_string(oneway) .. " ")
+			local query = mysql:query_free("INSERT INTO elevators SET id='" .. mysql:escape_string(id) .. "', x='" .. mysql:escape_string(x1) .. "', y='" .. mysql:escape_string(y1) .. "', z='" .. mysql:escape_string(z1) .. "', tpx='" .. mysql:escape_string(sourceP[1]) .. "', tpy='" .. mysql:escape_string(sourceP[2]) .. "', tpz='" .. mysql:escape_string(sourceP[3]) .. "', dimensionwithin='" .. mysql:escape_string(dimensionwithin) .. "', interiorwithin='" .. mysql:escape_string(interiorwithin) .. "', dimension='" .. mysql:escape_string(sourceP[6]) .. "', interior='" .. mysql:escape_string(sourceP[5]) .. "',  rot='" .. mysql:escape_string(rz1) .. "',  tprot='" .. mysql:escape_string(sourceP[4]) .. "',  oneway=" .. mysql:escape_string(oneway) .. (isForVehicles and ", car=" .. VEHICLES_ONLY or "") .. " ")
 			if (query) then
 				--reloadOneElevator(id, true)
 				loadOneElevator(id)
-				outputChatBox("[ADDELEVATOR] Elevator and elevator remote created with ID #" .. id .. ". Check your inventory!", thePlayer, 0, 255, 0)
+				outputChatBox("[ADDELEVATOR] " .. (isForVehicles and "Vehicle elevator" or "Elevator") .. " and elevator remote created with ID #" .. id .. ". Check your inventory!", thePlayer, 0, 255, 0)
 				exports.global:giveItem(thePlayer, 73, id)
-				removeElementData(thePlayer, "adm:addelevator")
+				removeElementData(thePlayer, sourceKey)
+			else
+				outputChatBox("[ADDELEVATOR] The elevator could not be saved in the database. The reason is in the server log.", thePlayer, 255, 0, 0)
 			end
 		else
 			outputChatBox("[ADDELEVATOR] There was an error while creating an elevator. Try again.", thePlayer, 255, 0, 0)
@@ -75,6 +104,11 @@ function createElevator(thePlayer, commandName, oneway)
 end
 addCommandHandler("addelevator", createElevator, false, false)
 addCommandHandler("adde", createElevator, false, false)
+
+function createVehicleElevator(thePlayer, commandName, oneway)
+	createElevator(thePlayer, commandName, oneway, VEHICLES_ONLY)
+end
+addCommandHandler("addev", createVehicleElevator, false, false)
 
 function createElevatorWithFriend(thePlayer, commandName, targetPlayer)
 	if (exports.integration:isPlayerTrialAdmin(thePlayer) or exports.integration:isPlayerSupporter(thePlayer)) then
@@ -88,8 +122,8 @@ function createElevatorWithFriend(thePlayer, commandName, targetPlayer)
 			local ix, iy, iz = getElementPosition(targetPlayer)
 			local interior = getElementInterior(targetPlayer)
 			local dimension = getElementDimension(targetPlayer)
-			local rx1, ry1, rz1 = getElementPosition(thePlayer)
-			local rx2, ry2, rz2 = getElementPosition(targetPlayer)
+			local rx1, ry1, rz1 = getElementRotation(thePlayer)
+			local rx2, ry2, rz2 = getElementRotation(targetPlayer)
 			local id = SmallestElevatorID()
 			if id then
 				local query = mysql:query_free("INSERT INTO elevators SET id='" .. mysql:escape_string(id) .. "', x='" .. mysql:escape_string(x) .. "', y='" .. mysql:escape_string(y) .. "', z='" .. mysql:escape_string(z) .. "', tpx='" .. mysql:escape_string(ix) .. "', tpy='" .. mysql:escape_string(iy) .. "', tpz='" .. mysql:escape_string(iz) .. "', dimensionwithin='" .. mysql:escape_string(dimensionwithin) .. "', interiorwithin='" .. mysql:escape_string(interiorwithin) .. "', dimension='" .. mysql:escape_string(dimension) .. "', interior='" .. mysql:escape_string(interior) .. "', rot='" .. mysql:escape_string(rz1) .. "', tprot='" .. mysql:escape_string(rz2) .. "' ")
@@ -597,7 +631,7 @@ addCommandHandler("delelevatorsfrominterior", delElevatorsFromInterior, false, f
 function SmallestElevatorID( ) -- finds the smallest ID in the SQL instead of auto increment
 	local result = mysql:query_fetch_assoc("SELECT MIN(e1.id+1) AS nextID FROM elevators AS e1 LEFT JOIN elevators AS e2 ON e1.id +1 = e2.id WHERE e2.id IS NULL")
 	if result then
-		return tonumber(result["nextID"])
+		return tonumber(result["nextID"]) or 1 -- there is no next ID while the table is still empty
 	end
 	return false
 end
@@ -610,7 +644,7 @@ addEventHandler( "toggleCarTeleportMode", getRootElement(),
 		local query = mysql:query_free("UPDATE elevators SET car = " .. mysql:escape_string(mode) .. " WHERE id = " .. mysql:escape_string(getElementData( source, "dbid" )) )
 		if query then
 			elevatorStatus[INTERIOR_TYPE] = mode
-			exports.anticheat:changeProtectedElementDataEx( source, "status", elevatorStatus, false )
+			exports.anticheat:changeProtectedElementDataEx( source, "status", elevatorStatus, true ) -- the marker needs to know if vehicles are allowed
 			if mode == 0 then
 				outputChatBox( "You changed the mode to 'players only'.", player, 0, 255, 0 )
 			elseif mode == 1 then

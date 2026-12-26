@@ -4,7 +4,7 @@ local activeSounds = {}
 local debugGateDistance = false
 
 function clickOnGate(button, state, absX, absY, wx, wy, wz, element)
-	if (element) and (getElementType(element)=="object") and (button=="left") and (state=="down") then
+	if (element) and (getElementType(element)=="object") and (button=="left") and (state=="down") and not isGateEditorOpen() then
 		local isGate = getElementData(element, "gate")
 		if isGate then
 			if (canPlayerReachGate(element, localPlayer, debugGateDistance)) then
@@ -38,7 +38,7 @@ function canPlayerReachGate(theGate, thePlayer, printDistance)
 		local distance =  getGateTriggerDistance(theGate, thePlayer)
 		if distance > 0 then
 			local x, y, z = getElementPosition(thePlayer)
-			local wx, wy, wz = getElementPosition(theGate)
+			local wx, wy, wz = getClosedMiddle(theGate)
 			if printDistance then
 				outputChatBox("realDistance="..tostring(math.ceil(getDistanceBetweenPoints3D(x, y, z, wx, wy, wz))).." triggerDistance="..tostring(distance))
 			end
@@ -53,23 +53,36 @@ function canPlayerReachGate(theGate, thePlayer, printDistance)
 	return false
 end
 
+-- The middle of the gate when it is closed. The distance is measured from there, also while it is open.
+function getClosedMiddle(theGate)
+	local closed = getElementData(theGate, "gate:closed")
+	if not closed then
+		return getElementPosition(theGate)
+	end
+	local minX, minY, minZ, maxX, maxY, maxZ = getElementBoundingBox(theGate)
+	if not minX then
+		return closed[1], closed[2], closed[3]
+	end
+	return Gates.toWorld(Gates.getMatrix(unpack(closed)), (minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2)
+end
+
 function getGateTriggerDistance(theGate, thePlayer)
 	local isGate = getElementData(theGate, "gate")
 	if isGate == true then
 		if thePlayer and isElement(thePlayer) and isPedInVehicle(thePlayer) then
 			local customTriggerDistance = getElementData(theGate, "gate:triggerDistanceVehicle")
 			if customTriggerDistance then
-				customTriggerDistance = tonumber(customTriggerDistance) or 20
+				customTriggerDistance = tonumber(customTriggerDistance) or Gates.DEFAULT_CAR_RANGE
 				return customTriggerDistance
 			end
-			return 20
+			return Gates.DEFAULT_CAR_RANGE
 		else
 			local customTriggerDistance = getElementData(theGate, "gate:triggerDistance")
 			if customTriggerDistance then
-				customTriggerDistance = tonumber(customTriggerDistance) or 5
+				customTriggerDistance = tonumber(customTriggerDistance) or Gates.DEFAULT_FOOT_RANGE
 				return customTriggerDistance
 			end
-			return 5
+			return Gates.DEFAULT_FOOT_RANGE
 		end
 	end
 	return 0
@@ -120,3 +133,12 @@ function godebug(cmd)
 	debugGateDistance = not debugGateDistance
 end
 addCommandHandler("showgatedistance", godebug)
+
+-- Gates would otherwise break when a vehicle hits them.
+addEventHandler("onClientResourceStart", resourceRoot, function()
+	for _, theGate in ipairs(getElementsByType("object")) do
+		if getElementData(theGate, "gate") then
+			setObjectBreakable(theGate, false)
+		end
+	end
+end)

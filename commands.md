@@ -1,0 +1,307 @@
+# Commands
+
+## LSPD CCTV
+
+Cameras placed around the city that on-duty LSPD officers can watch remotely. Scripters place them and decide which ones are online.
+
+### Who can use what
+
+| Role | `/addcctvlspd` | `/showcctvlspd` | `/checkcctv` |
+|---|:---:|:---:|:---:|
+| Scripter | Yes | Yes | No* |
+| Trial Scripter | No | No | No* |
+| LSPD member, on duty | No | No | Yes |
+| LSPD member, off duty | No | No | No |
+| Everyone else, including admins and other factions | No | No | No |
+
+\* Scripters can only watch the cameras if their character is also an LSPD member on duty.
+
+### `/addcctvlspd [name]`
+
+**Access:** Scripter (not Trial Scripter)
+
+Places a new CCTV where you are standing, looking the way you are facing. It is online straight away and stays after a server restart.
+
+- `name` is optional, up to 50 characters. Without one, the list shows the CCTV's number, such as "CCTV #4".
+- The location shown in the list is filled in automatically from where you are standing.
+- To put it on a wall, stand with your back against the wall.
+- It also works inside interiors.
+
+Examples:
+
+```text
+/addcctvlspd
+/addcctvlspd Bank Entrance
+```
+
+### `/showcctvlspd`
+
+**Access:** Scripter (not Trial Scripter)
+
+Opens the management window, which lists every CCTV with its ID, name, location and status.
+
+| Button | What it does |
+|---|---|
+| Set online / Set offline | Changes the status of the selected CCTV. Setting it offline disconnects any officer watching it. |
+| Delete | Permanently removes the selected CCTV. Click twice to confirm. |
+| Close | Closes the window. |
+
+### `/checkcctv`
+
+**Access:** LSPD members who are on duty
+
+Opens the list of every CCTV, showing which are online and which are offline. Select an online one and click **View**, or double-click it, to watch it. Offline ones can't be watched.
+
+You must be on foot, and you can't move while watching. Typing `/checkcctv` again while watching exits the camera.
+
+| Key while watching | What it does |
+|---|---|
+| Mouse | Looks around |
+| Mouse wheel | Zooms in (up to about 8x) and out |
+| Right arrow / Left arrow | Goes to the next / previous online CCTV |
+| Backspace | Exits back to the list |
+
+The camera disconnects by itself if you go off duty, leave the LSPD, die or change character, or if the CCTV is set offline or deleted.
+
+## Strobe lights
+
+The blinking lights on police, fire, medical and similar vehicles. A short tap on the horn turns them on and off.
+
+### Who can use what
+
+| Role | `/managestrobelights` |
+|---|:---:|
+| Scripter | Yes |
+| Trial Scripter | No |
+| Everyone else, including admins and all factions | No |
+
+### `/managestrobelights`
+
+**Access:** Scripter (not Trial Scripter)
+
+Opens an editor for the lights of the vehicle you are driving. The vehicle is held in place while the editor is open. Changes are saved for **every vehicle of that model**, and other players see them as soon as you save.
+
+**Moving around**
+
+| Control | What it does |
+|---|---|
+| Drag a coloured arrow | Moves the selected light left / right, front / back or up / down |
+| Click a numbered light | Selects it |
+| Hold right mouse and move | Turns the camera around the vehicle |
+| Mouse wheel | Zooms in and out |
+
+**The panel**
+
+| Part | What it does |
+|---|---|
+| Light set (top) | Chooses which set you are editing, see below |
+| Add | Adds a light in the middle of the roof (up to 24 lights per set) |
+| Copy / Mirror | Copies the selected light, or copies it to the other side of the vehicle |
+| Delete | Removes the selected light |
+| - and + | Moves the light by 1 cm, or 10 cm with Shift held. You can also type the position. |
+| Red, Blue, White, Amber, Other | Sets the colour. **Other** opens a colour picker. |
+| Pattern | Blink, Double flash, Triple flash, Fast strobe, Cop strobe, Fade in and out, or Always on. **Cop strobe** gives quick dim flashes with a bright one at irregular moments: pop pop pop POP pop pop POP. |
+| For all | Gives every light in the set the same pattern as the selected light |
+| Brightness, Size | How strong and how large the glow is |
+| Cycle time | How long one round of the pattern takes. Lower is faster. |
+| Start delay | Makes a light start later in the round. Give one light 0% and another 50% to make them take turns. |
+| Randomize timing of all lights | Gives every light in the set its own random cycle time and start delay, so they stop blinking together. Click again for a different result. |
+| Save | Saves every set you changed |
+| Reset | Puts the selected set back to the server's original lights. Click twice to confirm. |
+| Close | Closes the editor. With unsaved changes, click twice to discard them. |
+
+**Light sets**
+
+| Set | When a vehicle uses it |
+|---|---|
+| Built in | No strobe item inside. Only available for police, fire, medical, tow and similar vehicles. |
+| With Emergency Light Strobes | The Emergency Light Strobes item is inside the vehicle |
+| With Orange Light Strobes | The Orange Light Strobes item is inside the vehicle |
+
+A normal car, such as a Sultan, only blinks with one of the two items inside. After you put an item in or take it out, the driver has to get in again before the lights change.
+
+## Gates
+
+Gates, barriers and doors that open and close. Staff place them in a 3D editor, and players open them.
+
+### Who can use what
+
+| Role | `/gates`, `/newgate`, `/editgate`, `/delgate`, `/gotogate`, `/nearbygates` | `/gate` |
+|---|:---:|:---:|
+| Trial Admin and up | Yes | Yes |
+| Scripter and Trial Scripter | Yes | Yes |
+| Mapping team | Yes | Yes |
+| Everyone else | No | Yes |
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `/gate [code]` | Opens or closes the gates you are close enough to. The code is only needed for gates with a password or keypad code. Clicking a gate does the same without a code. |
+| `/newgate` | Opens the 3D editor with a new gate in front of you |
+| `/editgate [ID]` | Opens the 3D editor for a gate. Without an ID it takes the nearest one, up to 30 metres away. |
+| `/gates` | Lists every gate, nearest first, with a search box. Double-click one to edit it. |
+| `/gotogate [ID]` | Teleports you to a gate |
+| `/nearbygates` | Shows the IDs of the gates within 10 metres |
+| `/delgate [ID]` | Deletes a gate for good, without asking again |
+
+### The 3D editor
+
+You see two gates: one closed and one open. The one you are editing is solid, the other one see-through. Other players notice nothing until you save.
+
+| Outline | What it shows |
+|---|---|
+| White | The closed gate |
+| Green | The open gate. It also shows through the ground and walls, for example when the gate sinks away. |
+| Yellow | Keeps moving from closed to open, to show the way the gate goes |
+
+**Mouse**
+
+| Action | What it does |
+|---|---|
+| Drag an arrow | Moves the gate sideways, forward or up |
+| Drag a ring | Turns or tilts the gate. Hold Shift to turn in steps of 15 degrees. |
+| Drag a red square | Changes how far away the gate can be opened |
+| Click the Closed or Open sign | Chooses which position you are editing |
+| Hold the right button / wheel | Turns the camera / zooms |
+
+**Camera keys**
+
+| Key | What it does |
+|---|---|
+| W, A, S, D | Moves the camera slowly, up to 100 metres from the gate |
+| E / Q | Moves the camera up / down |
+| Shift | Hold it to move faster |
+| Home | Goes back to the gate |
+
+If you were typing in the panel, click in the world first, so that the keys move the camera again.
+
+**Panel**
+
+| Control | What it does |
+|---|---|
+| Choose... | Opens the model list: gates, barriers, garage doors, doors and fences. A click shows the model right away. Any other object works by typing its ID. |
+| Closed position / Open position | Chooses which position you are editing. The open position moves along with the closed one. |
+| Move / Turn | Switches between arrows and rings |
+| Slide, Up, Down, Swing, Tilt | Fills in the open position for you. Click Slide, Swing or Tilt again for the other direction. |
+| - and + | Moves by 5 cm or turns by 1 degree. With Shift held: 50 cm or 15 degrees. You can also type the number. |
+| Opens for | Who can open the gate, see below |
+| On foot / In a car | How far away the gate can be opened, shown as the two red zones. 0 turns that off. |
+| Opening time | How long the gate takes to open or close |
+| Closes after | Closes the gate by itself after this time. "Never" keeps it open until someone closes it. |
+| Sound, Description | The sound it makes, and a note for staff |
+| Test | Opens and closes the gate for you only |
+| Save | Saves the gate and closes the editor |
+
+The red zones are measured from the middle of the closed gate, and stay there while it is open.
+
+**Opens for**
+
+| Type | What to fill in |
+|---|---|
+| Everyone | Nothing |
+| Password, Keypad code | The code. Players type `/gate` followed by the code. |
+| Item | One or more item IDs, separated by spaces. Any of them opens the gate. |
+| Item with value | The item ID, a space, and the value |
+| Faction | One or more faction IDs, separated by spaces |
+| Vehicle key | One or more vehicle IDs, separated by spaces. Works for people with the key and the vehicle's faction. |
+| Keycard | The card's code, exactly as on the keycard |
+| Query string | A combined condition, for scripters |
+| Zone trigger | Does not work: a gate with this type never opens |
+
+## Handling
+
+Makes a vehicle drive the way you want. The car can drive itself, measure how fast it is, and find the right values.
+
+### Who can use what
+
+| Role | Open the handling editor | Change and save handling | Load default |
+|---|:---:|:---:|:---:|
+| Vehicle Consultant, Admin and higher | Yes | Yes | Yes |
+| Vehicle Team member | Yes | No | Yes |
+| Trial Admin | Yes | No | No |
+| Everyone else | No | No | No |
+
+### How to open it
+
+- **All vehicles of one kind:** `/vehlib`, choose the vehicle, then click **Handling**. You get a test car on the runway of the Los Santos airport.
+- **Only one vehicle:** sit in it, use `/editveh`, then click **Unique Handling**. Only Vehicle Consultants and Lead Admins can do this. The car can't drive itself then, but everything else works.
+
+Press M for the mouse, and M again to drive.
+
+### The tabs
+
+**Auto-tune**
+
+Type the results you want, then press **Find handling**. The car drives itself, changes several values at once and measures again, until the results fit.
+
+| Result | What it means |
+|---|---|
+| 0 to 100 km/h | Seconds from standing still |
+| Top speed | On a flat road |
+| Braking from 100 | Metres until the car stands still |
+| Cornering grip | How hard the car can turn at 80 km/h. Higher is more grip. |
+
+- **Measure this car** only shows what the car does now. Do this first: cars in GTA are much quicker and grip much more than real ones.
+- An empty box means that this result may change. Without a wanted top speed, the top speed stays about the same.
+- **Backspace** stops it. The handling is then as it was before.
+- It works for cars and trucks, not for bikes, boats and aircraft.
+
+**Feel**
+
+Drive, then click what is wrong, such as "Slides too much" or "Rolls over". Each click changes the values that belong to it by a small step.
+
+**Compare**
+
+**Keep this version** remembers how the car is now. While driving, **[** and **]** switch between the kept versions. They are gone when you close the editor.
+
+**Values**
+
+All values one by one, with a slider, - and + (with Shift for big steps), or by typing the number.
+
+### The buttons
+
+| Button | What it does |
+|---|---|
+| Undo / Redo | Takes back your changes one by one, or does them again |
+| Load default | Gives the test car the normal handling of the game |
+| Reset | Only for one vehicle: deletes its own saved handling. Needs a second click. |
+| Save to database | Saves the handling. Until then, only the car you are in has it. |
+
+## Elevators
+
+Two connected markers. Pressing F at one brings you to the other.
+
+### Who can use what
+
+| Role | `/adde`, `/addev`, `/dele`, `/nearbye` | `/adde2`, `/togglee`, `/delnearbye` |
+|---|:---:|:---:|
+| Trial Admin and up | Yes | Yes |
+| Supporter and up | Yes | Yes |
+| Scripter and Trial Scripter | Yes | No |
+| Everyone else | No | No |
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `/adde` | Makes an elevator for players on foot. Type it at the first point, go to the second point, and type it again. |
+| `/addev` | The same, but only for vehicles. It works from inside a vehicle and on foot. |
+| `/adde 1`, `/addev 1` | At the second point: makes it one-way, from the first point to the second |
+| `/adde abort`, `/addev abort` | Forgets the first point |
+| `/adde2 [player]` | Makes an elevator for players on foot between you and another player |
+| `/nearbye` | Shows the IDs of the elevators within 11 metres |
+| `/dele [ID]` | Deletes an elevator |
+| `/delnearbye` | Deletes every elevator within 11 metres |
+| `/togglee [ID]` | Turns an elevator off, or on again |
+
+### Vehicle elevators
+
+- **Direction:** vehicles come out at each point facing the way you faced when you typed `/addev` there.
+- **Using it:** drive up until the vehicle touches the marker and press F. Only the driver can do this, and the passengers come along.
+- While the vehicle touches the marker, F uses the elevator and doesn't let you get out.
+- A trailer or a towed vehicle can stay behind.
+
+### The elevator remote
+
+You get one for every elevator you make. Use it from your inventory within 6 metres of a marker to switch who can use the elevator: only players on foot, players and vehicles, only vehicles, or nobody.

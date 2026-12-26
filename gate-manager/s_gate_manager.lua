@@ -4,13 +4,7 @@ local function canManageGates(player)
 		or exports.integration:isPlayerMappingTeamMember(player)
 end
 
--- Defaults used when a gate is created as a "dummy" from the Gates Manager
-local DUMMY_GATE_MODEL = 980 -- object model the dummy gate is spawned with (airportgate)
-local DUMMY_GATE_TYPE = 1 -- (1) For everyone
-local DUMMY_GATE_SPEED = 35 -- 35 = 3.5 seconds (s_gate_action multiplies movementTime by 100)
-local DUMMY_GATE_AUTOCLOSE = 0 -- 0 = the gate stays open until it's triggered again
-local DUMMY_GATE_LIFT = 5.0 -- how far above the closed state (Z) the opened state is
-
+local NEAREST_GATE_DISTANCE = 30 -- metres, for /editgate without an ID
 
 function getAllGates(thePlayer, commandName, ...)
 	if canManageGates(thePlayer) then
@@ -18,174 +12,218 @@ function getAllGates(thePlayer, commandName, ...)
 			outputChatBox("SYNTAX: /" .. commandName .. " - Open Gates Manager", thePlayer, 255, 194, 14)
 		else
 			local gatesList = {}
-			local mQuery1 = nil
-			mQuery1 = mysql:query("SELECT * FROM `gates` ORDER BY `createdDate` DESC")
+			local mQuery1 = mysql:query("SELECT * FROM `gates` ORDER BY `id` ASC")
 			while true do
 				local row = mysql:fetch_assoc(mQuery1)
 				if not row then break end
-				table.insert(gatesList, { row["id"], tostring(row["objectID"]), row["gateType"], row["gateSecurityParameters"], row["creator"], row["createdDate"], row["adminNote"], row["autocloseTime"], row["movementTime"], row["objectInterior"], row["objectDimension"], row["startX"], row["startY"], row["startZ"], row["startRX"], row["startRY"], row["startRZ"], row["endX"], row["endY"], row["endZ"], row["endRX"], row["endRY"], row["endRZ"] })
+				table.insert(gatesList, {
+					id = tonumber(row["id"]),
+					model = tonumber(row["objectID"]),
+					type = tonumber(row["gateType"]),
+					code = tostring(row["gateSecurityParameters"] or ""),
+					creator = tostring(row["creator"] or ""),
+					note = tostring(row["adminNote"] or ""),
+					interior = tonumber(row["objectInterior"]),
+					dimension = tonumber(row["objectDimension"]),
+					x = tonumber(row["startX"]),
+					y = tonumber(row["startY"]),
+					z = tonumber(row["startZ"]),
+				})
 			end
 			mysql:free_result(mQuery1)
-			triggerClientEvent(thePlayer, "createGateManagerWindow", thePlayer, gatesList, getElementData(thePlayer, "account:username"))
+			triggerClientEvent(thePlayer, "gates:list", resourceRoot, gatesList)
 		end
 	end
 end
 addCommandHandler("gates", getAllGates)
 
 function SmallestID() -- finds the smallest ID in the SQL instead of auto increment
-local result = mysql:query_fetch_assoc("SELECT MIN(e1.id+1) AS nextID FROM gates AS e1 LEFT JOIN gates AS e2 ON e1.id +1 = e2.id WHERE e2.id IS NULL")
-if result then
-	local id = tonumber(result["nextID"]) or 1
-	return id
+	local result = mysql:query_fetch_assoc("SELECT MIN(e1.id+1) AS nextID FROM gates AS e1 LEFT JOIN gates AS e2 ON e1.id +1 = e2.id WHERE e2.id IS NULL")
+	if result then
+		local id = tonumber(result["nextID"]) or 1
+		return id
+	end
+	return false
 end
-return false
+
+-- 3D EDITOR
+
+-- What the editor needs to know about a gate. Times are stored in tenths of a second.
+local function describeGate(theGate)
+	local parameters = getElementData(theGate, "gate:parameters")
+	return {
+		id = tonumber(getElementData(theGate, "gate:id")),
+		model = getElementModel(theGate),
+		interior = getElementInterior(theGate),
+		dimension = getElementDimension(theGate),
+		closed = parameters["startPosition"],
+		open = parameters["endPosition"],
+		type = Gates.TYPES[parameters["type"]] and parameters["type"] or 6, -- an unknown type never opens either
+		code = tostring(parameters["gateSecurityParameters"] or ""),
+		openingTime = parameters["movementTime"] / 10,
+		closeAfter = math.max(0, parameters["autocloseTime"] / 10),
+		footRange = getElementData(theGate, "gate:triggerDistance") or Gates.DEFAULT_FOOT_RANGE,
+		carRange = getElementData(theGate, "gate:triggerDistanceVehicle") or Gates.DEFAULT_CAR_RANGE,
+		sound = getElementData(theGate, "gate:sound") or "none",
+		note = tostring(getElementData(theGate, "gate:description") or ""),
+	}
 end
 
-function addGate(thePlayer, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24)
-	if not canManageGates(client) then return end
-
-	local mQuery1 = nil
-	local smallestID = SmallestID()
-
-	if not a22 then
-		a22 = false
-	else
-		a22 = tostring(a22)
-		if string.len(a22) < 2 then
-			a22 = false
-		elseif a22 == "none" then
-			a22 = false
-		else
-			a22 = mysql:escape_string(a22)
+local function getNearestGate(thePlayer)
+	local x, y, z = getElementPosition(thePlayer)
+	local nearest, nearestDistance = nil, NEAREST_GATE_DISTANCE
+	for _, theGate in ipairs(getElementsByType("object", resourceRoot)) do
+		local id = tonumber(getElementData(theGate, "gate:id"))
+		if id and id > 0 and getElementDimension(theGate) == getElementDimension(thePlayer) and getElementInterior(theGate) == getElementInterior(thePlayer) then
+			local distance = getDistanceBetweenPoints3D(x, y, z, getElementPosition(theGate))
+			if distance <= nearestDistance then
+				nearest, nearestDistance = theGate, distance
+			end
 		end
 	end
-	if not tonumber(a23) then
-		a23 = false
-	else
-		a23 = mysql:escape_string(tostring(a23))
-	end
-	if not tonumber(a24) then
-		a24 = false
-	else
-		a24 = mysql:escape_string(tostring(a24))
-	end
-	if tonumber(a17) < 5 then
-		a17 = 5
-	end
-
-	mQuery1 = mysql:query("INSERT INTO `gates` (`id`, `objectID`, `startX`, `startY`, `startZ`, `startRX`, `startRY`, `startRZ`, `endX`, `endY`, `endZ`, `endRX`, `endRY`, `endRZ`, `gateType`, `gateSecurityParameters`, `autocloseTime`, `movementTime`, `objectInterior`, `objectDimension`, `creator`, `adminNote`, `sound`, `triggerDistance`, `triggerDistanceVehicle`) VALUES ('" .. tostring(smallestID) .. "', '" .. mysql:escape_string(a1) .. "', '" .. mysql:escape_string(a2) .. "', '" .. mysql:escape_string(a3) .. "', '" .. mysql:escape_string(a4) .. "', '" .. mysql:escape_string(a5) .. "', '" .. mysql:escape_string(a6) .. "', '" .. mysql:escape_string(a7) .. "', '" .. mysql:escape_string(a8) .. "', '" .. mysql:escape_string(a9) .. "', '" .. mysql:escape_string(a10) .. "', '" .. mysql:escape_string(a11) .. "', '" .. mysql:escape_string(a12) .. "', '" .. mysql:escape_string(a13) .. "', '" .. mysql:escape_string(a14) .. "', '" .. mysql:escape_string(a15) .. "', '" .. mysql:escape_string(a16) .. "', '" .. mysql:escape_string(a17) .. "', '" .. mysql:escape_string(a18) .. "', '" .. mysql:escape_string(a19) .. "', '" .. mysql:escape_string(a20) .. "', '" .. mysql:escape_string(a21) .. "', " .. (a22 and "'" .. a22 .. "'" or "NULL") .. ", " .. (a23 and "'" .. a23 .. "'" or "NULL") .. ", " .. (a24 and "'" .. a24 .. "'" or "NULL") .. ")")
-
-	if mQuery1 then
-		outputChatBox("[GATEMANAGER] Sucessfully added gate!", client, 0, 255, 0)
-		local hiddenAdmin = getElementData(client, "hiddenadmin")
-		local adminTitle = exports.global:getPlayerAdminTitle(client)
-		--delOneGate(smallestID)
-		loadOneGate(smallestID)
-		getAllGates(client, "gates")
-	else
-		outputChatBox("[GATEMANAGER] Failed to add gate. Please check the inputs again.", client, 255, 0, 0)
-	end
+	return nearest
 end
 
-addEvent("addGate", true)
-addEventHandler("addGate", getRootElement(), addGate)
+local function openEditor(thePlayer, theGate)
+	if getElementDimension(theGate) ~= getElementDimension(thePlayer) or getElementInterior(theGate) ~= getElementInterior(thePlayer) then
+		outputChatBox("[GATEMANAGER] That gate is in another interior or dimension. Go to it first.", thePlayer, 255, 0, 0)
+		return
+	end
+	triggerClientEvent(thePlayer, "gates:openEditor", resourceRoot, describeGate(theGate))
+end
 
---Creates a "dummy" gate in the SQL at the admin's position, then sends the refreshed list
---back to the client and asks it to open the editor window for the new gate right away
-function createDummyGate()
-	if not client or not canManageGates(client) then return end
+addCommandHandler("newgate", function(thePlayer)
+	if canManageGates(thePlayer) then
+		triggerClientEvent(thePlayer, "gates:openEditor", resourceRoot, false)
+	end
+end)
 
-	local smallestID = SmallestID()
-	if not smallestID then
-		outputChatBox("[GATEMANAGER] Failed to create a new gate: could not find a free ID.", client, 255, 0, 0)
+addCommandHandler("editgate", function(thePlayer, commandName, gateID)
+	if not canManageGates(thePlayer) then
 		return
 	end
 
-	local x, y, z = getElementPosition(client)
-	local rx, ry, rz = getElementRotation(client)
-	local int = getElementInterior(client)
-	local dim = getElementDimension(client)
-	local creator = tostring(getElementData(client, "account:username") or "unknown")
-	local adminNote = "DUMMY GATE - set the position, then SAVE"
-
-	local mQuery1 = nil
-	mQuery1 = mysql:query("INSERT INTO `gates` (`id`, `objectID`, `startX`, `startY`, `startZ`, `startRX`, `startRY`, `startRZ`, `endX`, `endY`, `endZ`, `endRX`, `endRY`, `endRZ`, `gateType`, `gateSecurityParameters`, `autocloseTime`, `movementTime`, `objectInterior`, `objectDimension`, `creator`, `adminNote`, `sound`, `triggerDistance`, `triggerDistanceVehicle`) VALUES ('" .. tostring(smallestID) .. "', '" .. tostring(DUMMY_GATE_MODEL) .. "', '" .. tostring(x) .. "', '" .. tostring(y) .. "', '" .. tostring(z) .. "', '" .. tostring(rx) .. "', '" .. tostring(ry) .. "', '" .. tostring(rz) .. "', '" .. tostring(x) .. "', '" .. tostring(y) .. "', '" .. tostring(z + DUMMY_GATE_LIFT) .. "', '" .. tostring(rx) .. "', '" .. tostring(ry) .. "', '" .. tostring(rz) .. "', '" .. tostring(DUMMY_GATE_TYPE) .. "', '', '" .. tostring(DUMMY_GATE_AUTOCLOSE) .. "', '" .. tostring(DUMMY_GATE_SPEED) .. "', '" .. tostring(int) .. "', '" .. tostring(dim) .. "', '" .. mysql:escape_string(creator) .. "', '" .. mysql:escape_string(adminNote) .. "', NULL, NULL, NULL)")
-
-	if mQuery1 then
-		loadOneGate(smallestID) -- the object is spawned right away at the admin's position
-		-- Same column order as the rows built by getAllGates(), so the client can open the
-		-- editor immediately instead of having to wait for / depend on a refreshed list.
-		local newGateRow = {
-			smallestID, tostring(DUMMY_GATE_MODEL), tostring(DUMMY_GATE_TYPE), "", creator, "",
-			adminNote, tostring(DUMMY_GATE_AUTOCLOSE), tostring(DUMMY_GATE_SPEED), tostring(int), tostring(dim),
-			tostring(x), tostring(y), tostring(z), tostring(rx), tostring(ry), tostring(rz),
-			tostring(x), tostring(y), tostring(z + DUMMY_GATE_LIFT), tostring(rx), tostring(ry), tostring(rz)
-		}
-		getAllGates(client, "gates") -- rebuild the Gates Manager list on the client
-		triggerClientEvent(client, "gates:openEditor", client, smallestID, newGateRow) -- open the editor for it
-		outputChatBox("[GATEMANAGER] Dummy gate #" .. smallestID .. " created at your position. Set the position, then press SAVE.", client, 0, 255, 0)
-
-		local hiddenAdmin = getElementData(client, "hiddenadmin")
-		local adminTitle = exports.global:getPlayerAdminTitle(client)
-		if hiddenAdmin == 0 then
-			exports.global:sendMessageToAdmins("[GATEMANAGER]: " .. adminTitle .. " " .. getPlayerName(client):gsub("_", " ") .. " created a new gate (#" .. smallestID .. ").")
-		else
-			exports.global:sendMessageToAdmins("[GATEMANAGER]: A hidden admin created a new gate (#" .. smallestID .. ").")
-		end
+	local theGate
+	if gateID then
+		theGate = tonumber(gateID) and tonumber(gateID) > 0 and getGateElementFromID(gateID)
 	else
-		outputChatBox("[GATEMANAGER] Failed to create a new gate. Please notify scripters!", client, 255, 0, 0)
+		theGate = getNearestGate(thePlayer)
+	end
+	if theGate then
+		openEditor(thePlayer, theGate)
+	else
+		outputChatBox(gateID and "[GATEMANAGER] Gate doesn't exist." or "[GATEMANAGER] There is no gate near you. SYNTAX: /" .. commandName .. " [Gate ID]", thePlayer, 255, 0, 0)
+	end
+end)
+
+addEvent("gates:edit", true)
+addEventHandler("gates:edit", resourceRoot, function(gateID)
+	if not client or not canManageGates(client) then
+		return
+	end
+	if not gateID then
+		triggerClientEvent(client, "gates:openEditor", resourceRoot, false)
+		return
+	end
+
+	local theGate = getGateElementFromID(gateID)
+	if theGate then
+		openEditor(client, theGate)
+	else
+		outputChatBox("[GATEMANAGER] Gate doesn't exist.", client, 255, 0, 0)
+	end
+end)
+
+local function doesModelExist(model)
+	local object = createObject(model, 0, 0, -100)
+	if object then
+		destroyElement(object)
+	end
+	return object ~= false
+end
+
+-- The columns and values of a gate, for the database.
+local function getColumns(gate)
+	local names = {
+		"objectID", "startX", "startY", "startZ", "startRX", "startRY", "startRZ", "endX", "endY", "endZ", "endRX", "endRY", "endRZ",
+		"gateType", "gateSecurityParameters", "autocloseTime", "movementTime", "objectInterior", "objectDimension",
+		"adminNote", "triggerDistance", "triggerDistanceVehicle", "mirroredTurn",
+	}
+	local closed, open = gate.closed, gate.open
+	local values = {
+		gate.model, closed[1], closed[2], closed[3], closed[4], closed[5], closed[6], open[1], open[2], open[3], open[4], open[5], open[6],
+		gate.type, gate.code, math.floor(gate.closeAfter * 10 + 0.5), math.floor(gate.openingTime * 10 + 0.5), gate.interior, gate.dimension,
+		gate.note, gate.footRange, gate.carRange, 0,
+	}
+	-- Only gates with a sound have a value here.
+	if gate.sound ~= "none" then
+		table.insert(names, "sound")
+		table.insert(values, gate.sound)
+	end
+	return names, values
+end
+
+local function finishSaving(thePlayer, gateID, isNew, saved)
+	if saved then
+		delOneGate(gateID)
+		loadOneGate(gateID)
+		if isNew then
+			local who = "A hidden admin"
+			if isElement(thePlayer) and getElementData(thePlayer, "hiddenadmin") == 0 then
+				who = exports.global:getPlayerAdminTitle(thePlayer) .. " " .. getPlayerName(thePlayer):gsub("_", " ")
+			end
+			exports.global:sendMessageToAdmins("[GATEMANAGER]: " .. who .. " created a new gate (#" .. gateID .. ").")
+		end
+	end
+	if isElement(thePlayer) then
+		if saved then
+			outputChatBox("[GATEMANAGER] Gate #" .. gateID .. " saved.", thePlayer, 0, 255, 0)
+		else
+			outputChatBox("[GATEMANAGER] The gate could not be saved to the database.", thePlayer, 255, 0, 0)
+		end
+		triggerClientEvent(thePlayer, "gates:saveResult", resourceRoot, saved)
 	end
 end
 
-addEvent("gates:createDummy", true)
-addEventHandler("gates:createDummy", getRootElement(), createDummyGate)
+addEvent("gates:save", true)
+addEventHandler("gates:save", resourceRoot, function(data)
+	local thePlayer = client
+	if not thePlayer or not canManageGates(thePlayer) then
+		return
+	end
 
-function saveGate(thePlayer, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25)
-	if not canManageGates(client) then return end
-	local mQuery1 = nil
+	local gate, problem = Gates.clean(data)
+	if gate and not doesModelExist(gate.model) then
+		gate, problem = nil, "the model does not exist"
+	elseif gate and gate.id and not (gate.id > 0 and getGateElementFromID(gate.id)) then
+		gate, problem = nil, "it has been deleted"
+	end
+	if not gate then
+		outputChatBox("[GATEMANAGER] The gate was not saved: " .. problem .. ".", thePlayer, 255, 0, 0)
+		triggerClientEvent(thePlayer, "gates:saveResult", resourceRoot, false)
+		return
+	end
 
-	if not a23 then
-		a23 = false
+	local names, values = getColumns(gate)
+	local assignments = "`" .. table.concat(names, "` = ?, `") .. "` = ?" .. (gate.sound == "none" and ", `sound` = NULL" or "")
+	local isNew = not gate.id
+	local sql
+	if isNew then
+		gate.id = SmallestID()
+		table.insert(values, tostring(getElementData(thePlayer, "account:username") or "unknown"))
+		sql = "INSERT INTO `gates` SET " .. assignments .. ", `creator` = ?, `id` = ?"
 	else
-		a23 = tostring(a23)
-		if string.len(a23) < 2 then
-			a23 = false
-		elseif a23 == "none" then
-			a23 = false
-		else
-			a23 = mysql:escape_string(a23)
-		end
+		sql = "UPDATE `gates` SET " .. assignments .. " WHERE `id` = ?"
 	end
-	if not tonumber(a24) then
-		a24 = false
-	else
-		a24 = mysql:escape_string(tostring(a24))
-	end
-	if not tonumber(a25) then
-		a25 = false
-	else
-		a25 = mysql:escape_string(tostring(a25))
-	end
-	if tonumber(a17) < 5 then
-		a17 = 5
-	end
+	table.insert(values, gate.id)
 
-	mQuery1 = mysql:query("UPDATE `gates` SET `objectID` = '" .. mysql:escape_string(a1) .. "', `startX` = '" .. mysql:escape_string(a2) .. "', `startY` = '" .. mysql:escape_string(a3) .. "', `startZ` = '" .. mysql:escape_string(a4) .. "', `startRX` = '" .. mysql:escape_string(a5) .. "', `startRY` = '" .. mysql:escape_string(a6) .. "', `startRZ` = '" .. mysql:escape_string(a7) .. "', `endX` = '" .. mysql:escape_string(a8) .. "', `endY` = '" .. mysql:escape_string(a9) .. "', `endZ` = '" .. mysql:escape_string(a10) .. "', `endRX` = '" .. mysql:escape_string(a11) .. "', `endRY` = '" .. mysql:escape_string(a12) .. "', `endRZ`= '" .. mysql:escape_string(a13) .. "', `gateType` = '" .. mysql:escape_string(a14) .. "', `gateSecurityParameters`= '" .. mysql:escape_string(a15) .. "', `autocloseTime` = '" .. mysql:escape_string(a16) .. "', `movementTime` = '" .. mysql:escape_string(a17) .. "', `objectInterior` = '" .. mysql:escape_string(a18) .. "', `objectDimension` = '" .. mysql:escape_string(a19) .. "', `creator` = '" .. mysql:escape_string(a20) .. "', `adminNote` = '" .. mysql:escape_string(a21) .. "', `sound` = " .. (a23 and "'" .. a23 .. "'" or "NULL") .. ", `triggerDistance` = " .. (a24 and "'" .. a24 .. "'" or "NULL") .. ", `triggerDistanceVehicle` = " .. (a25 and "'" .. a25 .. "'" or "NULL") .. " WHERE `id` = '" .. mysql:escape_string(a22) .. "'")
-
-	if mQuery1 then
-		outputChatBox("[GATEMANAGER] Sucessfully saved gate!", client, 0, 255, 0)
-		resetGateSound(theGate)
-		local adminTitle = exports.global:getPlayerAdminTitle(client)
-		delOneGate(tonumber(a22))
-		loadOneGate(tonumber(a22))
-		getAllGates(client, "gates")
-	else
-		outputChatBox("[GATEMANAGER] Failed to modify gate. Please check the inputs again.", client, 255, 0, 0)
+	local query = dbQuery(function(query)
+		finishSaving(thePlayer, gate.id, isNew, dbPoll(query, 0) ~= false)
+	end, exports.mysql:getConn("mta"), sql, unpack(values))
+	if not query then
+		finishSaving(thePlayer, gate.id, isNew, false)
 	end
-end
-
-addEvent("saveGate", true)
-addEventHandler("saveGate", getRootElement(), saveGate)
+end)
 
 function delGate(thePlayer, commandName, gateID)
 	if client and client ~= thePlayer then return end

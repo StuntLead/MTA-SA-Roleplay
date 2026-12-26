@@ -208,37 +208,37 @@ end
 addEventHandler("onResourceStart",getResourceRootElement(getThisResource()),createDealerNPCs)
 
  --Setting upon editing
-function setHandling(theVehicle, saveToSQL, maxVelocityS, accelerationS, engineInertiaS, lowerLimitS, suspensionBiasS, suspensionForceS, suspensionDampingS, steeringLockS, driveTypeS, massWeightS, dragCoeffS, brakeForceS, brakeBiasS, tracMultiplyS, tracBiasS, centerOfMass)
-	if not exports.integration:isPlayerVehicleConsultant(client) and not exports.integration:isPlayerAdmin(client) then
+local function canEditHandling(player)
+	return exports.integration:isPlayerVehicleConsultant(player) or exports.integration:isPlayerAdmin(player)
+end
+
+-- changes holds only what was changed in the editor. saveToSQL: 0 saves it for all vehicles of this kind, 1 only for this one.
+function setHandling(theVehicle, changes, saveToSQL)
+	if not canEditHandling(client) or not isElement(theVehicle) or type(changes) ~= "table" or getPedOccupiedVehicle(client) ~= theVehicle then
 		return
 	end
 
-	if theVehicle then
-		setVehicleHandling(theVehicle, "maxVelocity", tonumber(maxVelocityS))
-		setVehicleHandling(theVehicle, "engineAcceleration", tonumber(accelerationS))
-		setVehicleHandling(theVehicle, "engineInertia", tonumber(engineInertiaS))
-		setVehicleHandling(theVehicle, "suspensionLowerLimit", tonumber(lowerLimitS))
-		setVehicleHandling(theVehicle, "suspensionFrontRearBias", tonumber(suspensionBiasS))
-		setVehicleHandling(theVehicle, "suspensionForceLevel", tonumber(suspensionForceS))
-		setVehicleHandling(theVehicle, "suspensionDamping", tonumber(suspensionDampingS))
-		setVehicleHandling(theVehicle, "steeringLock", tonumber(steeringLockS))
-		setVehicleHandling(theVehicle, "driveType", tostring(driveTypeS))
-		setVehicleHandling(theVehicle, "mass", tonumber(massWeightS))
-		setVehicleHandling(theVehicle, "dragCoeff", tonumber(dragCoeffS))
-		setVehicleHandling(theVehicle, "brakeBias", tonumber(brakeBiasS))
-		setVehicleHandling(theVehicle, "brakeDeceleration", tonumber(brakeForceS))
-		setVehicleHandling(theVehicle, "tractionMultiplier", tonumber(tracMultiplyS))
-		setVehicleHandling(theVehicle, "tractionBias", tonumber(tracBiasS))
-		setVehicleHandling(theVehicle, "centerOfMass", centerOfMass)
+	for ref, value in pairs(changes) do
+		if not Handling.isUsable(ref, value) then
+			outputDebugString("setHandling: " .. tostring(ref) .. " can't be " .. tostring(value))
+			changes[ref] = nil
+		end
 	end
+	Handling.write(theVehicle, changes)
 
-	saveHandling(theVehicle, saveToSQL, client)
+	if saveToSQL == 0 or saveToSQL == 1 then
+		saveHandling(theVehicle, saveToSQL, client)
+	end
 end
 addEvent("handlingSystem:setHandling", true)
 addEventHandler("handlingSystem:setHandling", getRootElement(), setHandling)
 
 --Resetting the handling from editor
 function resetHandling(theVehicle, mode)
+	if not canEditHandling(client) and not (mode == 0 and exports.integration:isPlayerVCTMember(client)) then
+		return
+	end
+
 	if theVehicle and (mode == 1 or mode == 0) then
 		if mode == 0 then
 			setVehicleHandling(theVehicle, true)

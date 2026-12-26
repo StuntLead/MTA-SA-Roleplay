@@ -19,6 +19,10 @@
 	
 	<script src="vehicle-handling-editor/s_custom_handling.lua" type="server" />
 	<script src="vehicle-handling-editor/c_custom_handling.lua" type="client" />
+	<script src="vehicle-handling-editor/c_handling_tests.lua" type="client" />
+	<script src="vehicle-handling-editor/c_handling_tuner.lua" type="client" />
+	<script src="vehicle-handling-editor/c_handling_feel.lua" type="client" />
+	<script src="vehicle-handling-editor/c_handling_editor.lua" type="client" />
 	
 	<export function="addVehicleLogs" type="server"/>
 	<export function="loadCustomVehProperties" type="server"/>
