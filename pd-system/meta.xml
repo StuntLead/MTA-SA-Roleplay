@@ -73,6 +73,9 @@
 
     <script src="k9dog/client.lua" type="client" />
     <script src="k9dog/server.lua" type="server" />
+
+    <script src="cctv/s_cctv.lua" type="server" />
+    <script src="cctv/c_cctv.lua" type="client" />
 	
 	<script src="s_anpr.lua" type="server" />
 	<export function="hasVehicleANPR" type="server"/>
