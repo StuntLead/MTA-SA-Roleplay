@@ -21,9 +21,40 @@ function removeAnimation(player)
 	exports.global:removeAnimation(player)
 end
 
-function giveHealth(player, health)
-	if health ~= nil then
-		setElementHealth( player, math.min( 100, getElementHealth( player ) + health ) )
+-- How much every food and drink fills, in percent. Neither of them changes the health: that is up to medics and medicine.
+local portions = {
+	[1] = { hunger = 20 }, -- hotdog
+	[8] = { hunger = 25 }, -- sandwich
+	[9] = { thirst = 20 }, -- softdrink
+	[11] = { hunger = 15 }, -- taco
+	[12] = { hunger = 35 }, -- burger
+	[13] = { hunger = 10 }, -- donut
+	[14] = { hunger = 5 }, -- cookie
+	[15] = { thirst = 45 }, -- water
+	[58] = { thirst = 10 }, -- beer
+	[62] = { thirst = -5 }, -- vodka
+	[63] = { thirst = -5 }, -- whiskey
+	[83] = { thirst = 15 }, -- coffee
+	[89] = { hunger = 30 }, -- generic food
+	[91] = { hunger = 5, thirst = 15 }, -- eggnog
+	[92] = { hunger = 60 }, -- turkey
+	[93] = { hunger = 20 }, -- christmas pudding
+	[95] = { thirst = 30 }, -- generic drink
+	[99] = { hunger = 50 }, -- mixed dinner tray
+	[100] = { hunger = 5, thirst = 20 }, -- small milk carton
+	[101] = { thirst = 20 }, -- small juice carton
+	[102] = { hunger = 10, thirst = 5 }, -- cabbage
+	[108] = { hunger = 15 }, -- pancake
+	[109] = { hunger = 10, thirst = 10 }, -- fruit
+	[110] = { hunger = 10, thirst = 5 }, -- vegetable
+	[210] = { thirst = 25 }, -- christmas coke
+	[213] = { hunger = 35 }, -- pinnekjott
+}
+
+local function consume(player, itemID)
+	local realism = getResourceFromName("realism")
+	if isElement(player) and realism and getResourceState(realism) == "running" then
+		exports.realism:addNeeds(player, portions[itemID].hunger or 0, portions[itemID].thirst or 0)
 	end
 end
 
@@ -62,7 +93,7 @@ function useItem(itemSlot, additional)
 
 	if itemID then
 		if (itemID==1) then -- hotdog
-			setElementHealth(source, 100)
+			consume(source, itemID)
 			triggerEvent('sendAme', source, "eats a hotdog.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==3) then -- car key
@@ -183,13 +214,13 @@ function useItem(itemSlot, additional)
 				triggerEvent( "toggleCarTeleportMode", found, source )
 			end
 		elseif (itemID==8) then -- sandwich
-			giveHealth(source, 50)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "food", "eat_burger", 4000, false, true, true)
 			toggleAllControls(source, true, true, true)
 			triggerEvent('sendAme', source, "eats a sandwich.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==9) then -- sprunk
-			giveHealth(source, 30)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 4000, false, true, true)
 			toggleAllControls(source, true, true, true)
 			triggerEvent('sendAme', source, "drinks a sprunk.")
@@ -201,28 +232,28 @@ function useItem(itemSlot, additional)
 			end
 			exports.global:sendLocalText(source, " ✪ " .. getPlayerName(source):gsub("_", " ") .. " rolls a " .. (max == 6 and "" or (max .. "-sided ")) .. "dice and gets " .. math.random( 1, max ) ..".", 255, 51, 102)
 		elseif (itemID==11) then -- taco
-			giveHealth(source, 10)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "FOOD", "EAT_Burger", 4000, false, true, true)
 			triggerEvent('sendAme', source, "eats a taco.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==12) then -- cheeseburger
-			giveHealth(source, 10)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "FOOD", "EAT_Burger", 4000, false, true, true)
 			setTimer(removeAnimation, 4000, 1, source)
 			triggerEvent('sendAme', source, "eats a cheeseburger.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==13) then -- donut
-			setElementHealth(source, 100)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "FOOD", "EAT_Burger", 4000, false, true, true)
 			triggerEvent('sendAme', source, "eats a donut.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==14) then -- cookie
-			giveHealth(source, 80)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "FOOD", "EAT_Burger", 4000, false, true, true)
 			triggerEvent('sendAme', source, "eats a cookie.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==15) then -- water
-			giveHealth(source, 90)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 4000, false, true, true)
 			triggerEvent('sendAme', source, "drinks a bottle of water.")
 			takeItemFromSlot(source, itemSlot)
@@ -426,7 +457,7 @@ function useItem(itemSlot, additional)
 		elseif (itemID==58) then
 			takeItemFromSlot(source, itemSlot)
 			triggerEvent('sendAme', source, "drinks some good Ziebrand Beer.")
-			setElementHealth(source,getElementHealth(source)-5)
+			consume(source, itemID)
 		elseif (itemID==59) then -- MUDKIP
 			takeItemFromSlot(source, itemSlot)
 			triggerEvent('sendAme', source, "eats a mudkip.")
@@ -471,11 +502,11 @@ function useItem(itemSlot, additional)
 		elseif (itemID==62) then
 			takeItemFromSlot(source, itemSlot)
 			triggerEvent('sendAme', source, "drinks some pure Bastradov Vodka.")
-			setElementHealth(source,getElementHealth(source)-10)
+			consume(source, itemID)
 		elseif (itemID==63) then
 			takeItemFromSlot(source, itemSlot)
 			triggerEvent('sendAme', source, "drinks some Scottish Whiskey.")
-			setElementHealth(source,getElementHealth(source)-10)
+			consume(source, itemID)
 		elseif (itemID==68) then
 			triggerEvent('sendAme', source, "looks at their lottery ticket.")
 			outputChatBox("You glance at the lottery ticket and read the number: " .. itemValue, source, 0, 255, 0)
@@ -558,14 +589,14 @@ function useItem(itemSlot, additional)
 			local metaName = getItemName(itemID, itemValue, metadata)
 			showItem(removeOOC(metaName))
 		elseif (itemID==83) then -- Coffee
-			giveHealth(source, 40)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 4000, false, true, true)
 			triggerEvent('sendAme', source, "drinks a cup of coffee.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==88) then -- earpiece
 			outputChatBox("You can use this earpiece with an radio.", source, 255, 194, 14)
 		elseif (itemID==89) then -- Generic Food
-			giveHealth(source, 50)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "food", "eat_burger", 2000, false, true, true)
 			local itemExploded = explode(":", itemValue)
 			triggerEvent('sendAme', source, "eats a " .. itemExploded[1] .. ".")
@@ -574,14 +605,14 @@ function useItem(itemSlot, additional)
 			takeItemFromSlot(source, itemSlot)
 			exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 4000, false, true, true)
 			triggerEvent('sendAme', source, "drinks some good Eggnog.")
-			setElementHealth(source, 100)
+			consume(source, itemID)
 		elseif (itemID==92) then
-			setElementHealth(source, 100)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "FOOD", "EAT_Burger", 4000, false, true, true)
 			triggerEvent('sendAme', source, "eats some Turkey.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==93) then
-			setElementHealth(source, 100)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "FOOD", "EAT_Burger", 4000, false, true, true)
 			triggerEvent('sendAme', source, "eats some Christmas Pudding.")
 			takeItemFromSlot(source, itemSlot)
@@ -593,7 +624,7 @@ function useItem(itemSlot, additional)
 			giveItem(source, prizeID, 1)
 			triggerEvent('sendAme', source, "opens a Christmas Present")
 		elseif (itemID==95) then -- Generic Drink
-			giveHealth(source, 50)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 2000, false, true, true)
 			local itemExploded = explode(":", itemValue)
 			triggerEvent('sendAme', source, "drinks some " .. itemExploded[1] .. ".")
@@ -619,28 +650,28 @@ function useItem(itemSlot, additional)
 				mysql:query_free("UPDATE settings SET value = '" .. mysql:escape_string( toJSON( garages ) ) .. "' WHERE name = 'garagestates'" )
 			end
 		elseif (itemID==99) then --[ADDED: 2/22/10 by herbjr] tray
-			giveHealth(source, 50)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "food", "eat_burger", 4000, false, true, true)
 			toggleAllControls(source, true, true, true)
 
 			triggerEvent('sendAme', source, "eats the food from the tray.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==100) then --[ADDED: 2/22/10 by herbjr] milk
-			giveHealth(source, 30)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 4000, false, true, true)
 			toggleAllControls(source, true, true, true)
 
 			triggerEvent('sendAme', source, "drinks a small carton of milk.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==101) then --[ADDED: 2/22/10 by herbjr] juice
-			giveHealth(source, 30)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 4000, false, true, true)
 			toggleAllControls(source, true, true, true)
 
 			triggerEvent('sendAme', source, "drinks a small carton of juice.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==102) then --[ADDED: 2/23/10 by herbjr] Cabbage (Asked for by Misha)
-			giveHealth(source, 15)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "food", "eat_burger", 4000, false, true, true)
 			toggleAllControls(source, true, true, true)
 
@@ -681,12 +712,12 @@ function useItem(itemSlot, additional)
 		elseif (itemID == 107) then
 			triggerEvent('sendAme', source, "shows everyone a lighter.")
 		elseif (itemID==108) then -- donut
-			setElementHealth(source, 100)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "FOOD", "EAT_Burger", 4000, false, true, true)
 			triggerEvent('sendAme', source, "eats a pancake.")
 			takeItemFromSlot(source, itemSlot)
 		elseif (itemID==109) or (itemID==110) then -- Fruit
-			giveHealth(source, tonumber(getItemValue(itemID, itemValue)))
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "food", "eat_burger", 4000, false, true, true)
 			triggerEvent('sendAme', source, "eats a " .. itemName .. ".")
 			takeItemFromSlot(source, itemSlot)
@@ -859,7 +890,7 @@ function useItem(itemSlot, additional)
 			--triggerClientEvent(thePlayer, "onClientPlayerWeaponCheck", thePlayer)
 			--exports.global:sendLocalMeAction(thePlayer, "drinks a coke.")
 			triggerEvent('sendAme', thePlayer, "drinks a coke.")
-			setTimer(giveHealth,4000,1,thePlayer,5)
+			setTimer(consume, 4000, 1, thePlayer, itemID)
 
 			if getResourceState(getResourceFromName("xmas")) == "running" then
 				if exports.xmas:isItChristmas() then
@@ -875,7 +906,7 @@ function useItem(itemSlot, additional)
 				end
 			,5000,1,bottleObj, thePlayer)
 		elseif (itemID==213) then --pinnekjott
-			giveHealth(source, 10)
+			consume(source, itemID)
 			exports.global:applyAnimation(source, "FOOD", "EAT_Burger", 4000, false, true, true)
 			triggerEvent('sendAme', source, "eats a pinnekjott.")
 			takeItemFromSlot(source, itemSlot)

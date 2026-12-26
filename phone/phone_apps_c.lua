@@ -10,6 +10,7 @@ apps = {
 	--"otunes",
 	"banking",
 	"browser",
+	"tesla",
 	"settings",
 	"power_off",
 }
@@ -125,6 +126,9 @@ function clientClickApp()
 				elseif clickedAppName == "hotlines" then
 					toggleOffEverything()
 					toggleHotlines(true)
+				elseif clickedAppName == "tesla" then
+					toggleOffEverything()
+					toggleTesla(true)
 				elseif clickedAppName == "messages" then
 					toggleOffEverything()
 					--drawOneSMSThread()

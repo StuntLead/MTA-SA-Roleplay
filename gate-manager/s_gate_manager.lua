@@ -134,6 +134,23 @@ addEventHandler("gates:edit", resourceRoot, function(gateID)
 	end
 end)
 
+-- Opens the editor with a new gate that has the same settings. It is saved like any other new gate.
+addEvent("gates:duplicate", true)
+addEventHandler("gates:duplicate", resourceRoot, function(gateID)
+	if not client or not canManageGates(client) then
+		return
+	end
+
+	local theGate = tonumber(gateID) and tonumber(gateID) > 0 and getGateElementFromID(gateID)
+	if theGate then
+		local copy = describeGate(theGate)
+		copy.copyOf, copy.id = copy.id, nil
+		triggerClientEvent(client, "gates:openEditor", resourceRoot, copy)
+	else
+		outputChatBox("[GATEMANAGER] Gate doesn't exist.", client, 255, 0, 0)
+	end
+end)
+
 local function doesModelExist(model)
 	local object = createObject(model, 0, 0, -100)
 	if object then

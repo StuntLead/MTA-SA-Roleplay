@@ -12,6 +12,7 @@ end
 local function refreshButtons()
 	local hasGate = getSelectedGate() ~= nil
 	guiSetEnabled(gui.edit, hasGate)
+	guiSetEnabled(gui.duplicate, hasGate)
 	guiSetEnabled(gui.goTo, hasGate)
 	guiSetEnabled(gui.delete, hasGate)
 	guiSetText(gui.delete, gui.confirmDelete and "Click again" or "Delete")
@@ -89,6 +90,8 @@ local function onListClick(button)
 		triggerServerEvent("gates:edit", resourceRoot, false)
 	elseif source == gui.edit then
 		editSelectedGate()
+	elseif source == gui.duplicate and gate then
+		triggerServerEvent("gates:duplicate", resourceRoot, gate.id)
 	elseif source == gui.goTo and gate then
 		triggerServerEvent("gotoGate", localPlayer, localPlayer, "gotogate", gate.id)
 		closeGateList()
@@ -123,14 +126,15 @@ local function createWindow()
 	end
 
 	local function addButton(index, text)
-		return guiCreateButton(10 + (index - 1) * 124, 444, 120, 28, text, false, window)
+		return guiCreateButton(10 + (index - 1) * 106, 444, 104, 28, text, false, window)
 	end
 	gui.create = addButton(1, "New gate")
 	gui.edit = addButton(2, "Edit")
-	gui.goTo = addButton(3, "Go to")
-	gui.delete = addButton(4, "Delete")
-	gui.reload = addButton(5, "Reload all gates")
-	gui.close = addButton(6, "Close")
+	gui.duplicate = addButton(3, "Duplicate")
+	gui.goTo = addButton(4, "Go to")
+	gui.delete = addButton(5, "Delete")
+	gui.reload = addButton(6, "Reload all gates")
+	gui.close = addButton(7, "Close")
 
 	showCursor(true)
 	guiSetInputMode("no_binds_when_editing")

@@ -39,6 +39,8 @@
 	<script src="phone_sms_s.lua" type="server" />
 	<script src="phone_sms_c.lua" type="client" />
 
+	<script src="phone_tesla_c.lua" type="client" />
+
 	<script src="phone_settings_s.lua" type="server" />
 	<script src="phone_settings_c.lua" type="client" />
 
@@ -95,6 +97,8 @@
 	<file src="images/hotlines.png" />
 	<file src="images/banking.png" />
 	<file src="images/browser.png" />
+	<file src="images/tesla.png" />
+	<file src="images/white.png" />
 	<file src="images/emails.png" />
 	<file src="images/otunes.png" />
 	<file src="images/sms_bubble_body.png" />

@@ -8,7 +8,7 @@ function playAlarmAroundTheArea(x, y, z, dist)
 		end, 27000, 1)
 end
 addEvent("playAlarmAroundTheArea", true)
-addEventHandler("playAlarmAroundTheArea", localPlayer, playAlarmAroundTheArea)
+addEventHandler("playAlarmAroundTheArea", root, playAlarmAroundTheArea)
 
 function playPagerSfxAround()
 	local x, y, z = getElementPosition(source)
@@ -19,4 +19,4 @@ function playPagerSfxAround()
 	setElementDimension(pagerSound, dim)
 end
 addEvent("playPagerSfxAround", true)
-addEventHandler("playPagerSfxAround", localPlayer, playPagerSfxAround)
+addEventHandler("playPagerSfxAround", root, playPagerSfxAround)

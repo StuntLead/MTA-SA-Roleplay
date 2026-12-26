@@ -110,8 +110,10 @@ function openUniqueHandling(vehdbid, existed)
 				outputDebugString("VEHICLE MANAGER / openUniqueHandling / DATABASE ERROR")
 				return false
 			end
+			VehicleTuning.startEditing(theVehicle, client)
 			triggerClientEvent(client, "veh-manager:handling:edithandling", client, 1)
 		else
+			VehicleTuning.startEditing(theVehicle, client)
 			triggerClientEvent(client, "veh-manager:handling:edithandling", client, 1)
 		end
 		

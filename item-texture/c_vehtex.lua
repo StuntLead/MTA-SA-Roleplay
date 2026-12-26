@@ -288,6 +288,9 @@ function isURLValid ( url )
 	return false, "Only *.jpg and *.png files are allowed."
 end
 
+-- The logos that are built into the game. They are shown, unless a vehicle has a texture of its own in that place: that one
+-- is drawn on top of the original, which would be seen through it. So the original is hidden on that vehicle only.
+-- This always wins over the shader of dynamic_lighting, because a shader for one vehicle goes before one for all of them.
 local decals = {
 	"vehiclepoldecals128", --police decals
 	"newsvan92decal128", --news van logo
@@ -308,12 +311,38 @@ local decals = {
 	"ambulan92decal128", --ambulance markings
 	"copbike92decalSA64", -- Police bike back markings
 }
-function blankDecals()
-	decalTex = dxCreateTexture("trans.png")
-	decalShad = dxCreateShader("shaders/decal.fx")
-	dxSetShaderValue(decalShad, "decal", decalTex)
-	for k, v in ipairs(decals) do
-		engineApplyShaderToWorldTexture(decalShad, v)
+local isDecal = {}
+for _, name in ipairs(decals) do
+	isDecal[name:lower()] = true -- the game ignores upper and lower case
+end
+local decalShad
+
+local function getDecalShader()
+	if not decalShad then
+		local texture = dxCreateTexture("trans.png")
+		decalShad = dxCreateShader("shaders/decal.fx")
+		if decalShad and texture then
+			dxSetShaderValue(decalShad, "decal", texture)
+		end
+	end
+	return decalShad
+end
+
+function hideDecal(element, texName)
+	if isDecal[tostring(texName):lower()] and isElement(element) and getElementType(element) == "vehicle" and getDecalShader() then
+		engineApplyShaderToWorldTexture(decalShad, texName, element)
+	end
+end
+
+-- Without a name, all of them
+function showDecal(element, texName)
+	if not decalShad or not isElement(element) or getElementType(element) ~= "vehicle" then
+		return
+	end
+	for _, name in ipairs(decals) do
+		if not texName or name:lower() == tostring(texName):lower() then
+			engineRemoveShaderFromWorldTexture(decalShad, name, element)
+		end
 	end
 end
 

@@ -283,14 +283,37 @@ function reloadVehicle( id )
 	return true
 end
 
-function vehicleExploded()
-	local job = getElementData(source, "job")
+local function isWreckBurning(vehicle)
+	local resource = getResourceFromName("LSFD")
+	return resource and getResourceState(resource) == "running" and exports.LSFD:isVehicleBurning(vehicle)
+end
 
-	if not job or job<=0 then
-		setTimer(respawnVehicle, 60000, 1, source)
+-- A wreck comes back as soon as its fire is out.
+local function respawnWreck(vehicle)
+	if not isElement(vehicle) then
+		return
+	elseif not isVehicleBlown(vehicle) then -- somebody has fixed it
+		toggleVehicleRespawn(vehicle, (getElementData(vehicle, "job") or 0) > 0)
+	elseif isWreckBurning(vehicle) then
+		setTimer(respawnWreck, 5000, 1, vehicle)
+	else
+		respawnVehicle(vehicle)
 	end
 end
+
+function vehicleExploded()
+	toggleVehicleRespawn(source, false) -- job vehicles would come back by themselves, vehicleRespawn turns it on again
+	setTimer(respawnWreck, 60000, 1, source)
+end
 addEventHandler("onVehicleExplode", getRootElement(), vehicleExploded)
+
+addEventHandler("onResourceStart", resourceRoot, function()
+	for _, vehicle in ipairs(getElementsByType("vehicle")) do
+		if isVehicleBlown(vehicle) then
+			respawnWreck(vehicle)
+		end
+	end
+end)
 
 function vehicleRespawn(exploded)
 	local id = getElementData(source, "dbid")

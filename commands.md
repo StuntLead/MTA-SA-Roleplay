@@ -140,7 +140,7 @@ Gates, barriers and doors that open and close. Staff place them in a 3D editor, 
 | `/gate [code]` | Opens or closes the gates you are close enough to. The code is only needed for gates with a password or keypad code. Clicking a gate does the same without a code. |
 | `/newgate` | Opens the 3D editor with a new gate in front of you |
 | `/editgate [ID]` | Opens the 3D editor for a gate. Without an ID it takes the nearest one, up to 30 metres away. |
-| `/gates` | Lists every gate, nearest first, with a search box. Double-click one to edit it. |
+| `/gates` | Lists every gate, nearest first, with a search box. Double-click one to edit it, or press Duplicate to copy it. |
 | `/gotogate [ID]` | Teleports you to a gate |
 | `/nearbygates` | Shows the IDs of the gates within 10 metres |
 | `/delgate [ID]` | Deletes a gate for good, without asking again |
@@ -195,6 +195,13 @@ If you were typing in the panel, click in the world first, so that the keys move
 
 The red zones are measured from the middle of the closed gate, and stay there while it is open.
 
+**Duplicate**
+
+Select a gate in `/gates` and press Duplicate. The 3D editor opens with a copy that has all the same settings, including the way it opens and who can open it. The original doesn't change, and the copy only exists once you press Save.
+
+- **Within 20 metres of the gate:** the copy starts right next to it, in line, at the same height and turned the same way.
+- **Farther away, or in another interior or dimension:** the copy starts in front of you. So you can also stand where you want the copy, and then duplicate any gate from the list.
+
 **Opens for**
 
 | Type | What to fill in |
@@ -208,6 +215,74 @@ The red zones are measured from the middle of the closed gate, and stay there wh
 | Keycard | The card's code, exactly as on the keycard |
 | Query string | A combined condition, for scripters |
 | Zone trigger | Does not work: a gate with this type never opens |
+
+## Map editor
+
+Builds maps inside the game with a free camera: place objects, remove buildings of the game, save it all as a map, and turn maps on and off.
+
+### Who can use what
+
+| Role | `/mapeditor` |
+|---|:---:|
+| Scripter | Yes |
+| Trial Scripter | No |
+| Everyone else, including admins and the mapping team | No |
+
+### `/mapeditor`
+
+Opens the list of all maps, including the ones from `/maps`. You must be on foot.
+
+| Button | What it does |
+|---|---|
+| New map | Starts the editor with an empty map |
+| Open | Opens the selected map in the editor. Double-clicking it does the same. Only one scripter can have a map open at a time. |
+| Turn on / Turn off | Shows the map to everyone, or takes it away again. Removed buildings come back when it's off. A map that is on stays on after a server restart. |
+| Delete | Deletes the map for good. Click twice to confirm. |
+| Continue / Throw away | Only shown when unsaved changes were kept, for example after a crash |
+
+Only you see what you change until you save. **Saving a map that is on shows the changes to everyone right away.** While you build, your character stays where it is, frozen and safe from damage.
+
+A map in another interior or dimension can only be opened while you are there. A map can have up to 5000 objects and removed buildings.
+
+**Camera**
+
+| Key | What it does |
+|---|---|
+| W, A, S, D | Fly |
+| Q / E | Down / up |
+| Shift / Alt | Faster / slower |
+| Hold right mouse button | Looks around |
+| Mouse wheel | Closer / further |
+| Home | Goes to what is selected |
+
+**Building**
+
+| Key | What it does |
+|---|---|
+| Click | Selects an object or a building |
+| Ctrl+click | Adds an object to the selection, or takes it out |
+| Drag a box | Selects all objects in it |
+| Drag an arrow or a ring | Moves or turns what is selected |
+| Drag a selected object | Moves it over the ground |
+| 1 / 2 | Switches to moving / turning |
+| Delete | Deletes objects, removes a building, or brings a removed one back |
+| Ctrl+C, Ctrl+V | Copies. Works on buildings of the game too. |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+S | Saves |
+| Hold Alt while dragging | Ignores the fixed steps and the edges |
+
+**Panel**
+
+| Control | What it does |
+|---|---|
+| Objects | The list of over 7500 objects. Search by name, ID or category, click one, and then click where it should stand. The wheel turns it, Shift+click keeps placing more, and a right click stops. |
+| Selected | Position, rotation, size and transparency, and whether players can walk through it. The size only changes how it looks, not where players bump into it. |
+| Removed | The buildings this map removes. They have a red cross in the world. |
+| Arrows follow | Whether the arrows and rings point along the map or along the object |
+| Steps | The fixed steps for moving and turning |
+| Line up the edges | Lets objects click into place next to each other, without gaps |
+
+An object of another map can be copied, but only changed by opening its own map. The panel shows which map that is.
 
 ## Handling
 
@@ -305,3 +380,114 @@ Two connected markers. Pressing F at one brings you to the other.
 ### The elevator remote
 
 You get one for every elevator you make. Use it from your inventory within 6 metres of a marker to switch who can use the elevator: only players on foot, players and vehicles, only vehicles, or nobody.
+
+## Hunger and thirst
+
+Every character has a Hunger and a Thirst percentage, shown at the top left next to the health. 100% is full, 0% is empty. They are saved per character.
+
+### Who can use what
+
+| Role | `/sethunger` | `/setthirst` |
+|---|:---:|:---:|
+| Scripter | Yes | Yes |
+| Trial Scripter | No | No |
+| Everyone else, including admins | No | No |
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `/sethunger [player] [0-100]` | Changes the hunger of a player |
+| `/setthirst [player] [0-100]` | Changes the thirst of a player |
+| `/sethunger [0-100]`, `/setthirst [0-100]` | Changes your own |
+
+Go off staff duty to try it on yourself: staff on duty don't notice hunger and thirst.
+
+### How it works
+
+- **Speed:** a full Hunger lasts 3 hours of playing and a full Thirst 2 hours. Sprinting uses extra thirst, about 7.5% per minute.
+- **Paused:** nothing goes down while offline, dead, AFK, in admin jail or on staff duty.
+- **Hunger at 20% or lower:** the vision fades out and in again. The lower the hunger, the darker, longer and more often. At 0% it is almost black for a moment, about every 6 seconds. Nothing else happens.
+- **Thirst:** decides how long someone can sprint before they are tired: about 2 minutes at 100%, 1 minute at 50% and 5 seconds at 0%. While tired they can't sprint for 10 seconds. The time left is shown at the top left.
+- **Health:** food and drinks don't change it. Only medics, medicine and staff commands do.
+- **After dying:** hunger and thirst are at least 50%.
+
+### What food and drinks give
+
+| Item | Hunger | Thirst |
+|---|---:|---:|
+| Turkey | 60% | |
+| Mixed Dinner Tray | 50% | |
+| Burger | 35% | |
+| Pinnekjott | 35% | |
+| Generic Food | 30% | |
+| Sandwich | 25% | |
+| Hotdog | 20% | |
+| Christmas Pudding | 20% | |
+| Taco | 15% | |
+| Pancake | 15% | |
+| Donut | 10% | |
+| Cookie | 5% | |
+| Fruit | 10% | 10% |
+| Vegetable | 10% | 5% |
+| Cabbage | 10% | 5% |
+| Water | | 45% |
+| Generic Drink | | 30% |
+| Coca-Cola Christmas | | 25% |
+| Softdrink | | 20% |
+| Small Juice Carton | | 20% |
+| Small Milk Carton | 5% | 20% |
+| Eggnog | 5% | 15% |
+| Coffee | | 15% |
+| Beer | | 10% |
+| Vodka | | -5% |
+| Whiskey | | -5% |
+
+The portions are at the top of `item-system/s_item_system.lua`, and the speeds in `realism/needs/g_needs.lua`.
+
+## Tesla taxi
+
+A self-driving taxi that players order with the Tesla app ("T") on their phone. There is no command for it. It is the vehicle with ID 37 of the Government of Los Santos.
+
+### Who can use what
+
+| What | Who |
+|---|---|
+| Order a ride | Everyone with a phone |
+| Drive the car by hand while nobody has ordered it | Government of Los Santos, Scripters, Trial Admins and higher |
+
+### How to order
+
+1. Go outside, close to a road.
+2. Open the phone and press the **Tesla** app.
+3. Choose **Pershing Square**, **Unity Station** or **Pick on the map**, and **Bank** or **Cash**.
+4. Check the price and the distance, then press **Order**. The money is taken right away and goes to the Government of Los Santos.
+5. Wait at the red arrow. The car is the red dot on the map, and the app shows how long it takes.
+6. Get in as a passenger. The car leaves 6 seconds later. Friends can get in after the customer.
+
+### Price
+
+- $1,500 for the first kilometre, then $500 for each extra kilometre. A started kilometre counts as a full one.
+- The distance is measured along the roads, from where the player orders to the destination.
+- The price is fixed when ordering. If it changed because the player moved, the app shows the new one first and takes nothing.
+- The car picks the customer up within 300 metres of where they ordered.
+
+### Pick on the map
+
+- Drag the map to move it. Zoom with the mouse wheel or the **+** and **-** buttons. **Where I am** goes back to the player (blue dot).
+- Click anywhere to choose a place. The car stops on the closest road, shown by the red dot and the street name. The road can be up to 120 metres away.
+- The price is on the **Go here** button. Press it, then order as usual.
+
+### How it works
+
+- **Driving:** the car keeps to its lane, the speed limits and the traffic lights, and uses its turn signals.
+- **Something in the way:** it stops, honks after 5 seconds and drives around it after 9 seconds. If there is no way around, it passes through after 40 seconds.
+- **Closed gates:** with people inside, the car never goes through a gate. If nobody opens it within 30 seconds, the ride ends there.
+- **Car is busy:** the order gets a place in line, and the app shows how many rides are before it.
+- **Waiting:** the car waits 3 minutes for the customer, then it leaves.
+- **Money back:** never, except when the car can't make it or the `gps` resource is restarted.
+- **Getting out early:** press **Stop here** in the app. Nobody can get out while the car drives.
+- **Damage:** the car can't be damaged or stolen.
+- **After the ride:** it drives back to its parking spot. Use `/park` to put that spot next to a road.
+
+The prices and the destinations are at the top of `gps/tesla/g_tesla_route.lua`.

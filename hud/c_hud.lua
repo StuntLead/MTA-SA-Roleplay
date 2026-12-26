@@ -362,7 +362,7 @@ function drawHUD()
 				table.insert(tooltips, "armour") 
 			end	
 
-			-- HEALTH & CARRY (Top left of screen text display)
+			-- HEALTH, HUNGER, THIRST & CARRY (Top left of screen text display)
 			local health = getElementHealth( localPlayer )
 			if health then
 				local hp = math.max(0, math.floor(health))
@@ -379,6 +379,21 @@ function drawHUD()
 				end
 				local carryText = string.format("%.2f / %.2f kg", carriedWeight, maxWeight)
 
+				-- Each box: its text, and a warning colour if there is something to do about it
+				local boxes = { { hpText } }
+				local function addNeedBox(label, value)
+					if value then
+						table.insert(boxes, { label .. ": " .. value .. "%", value <= 20 and tocolor(255, 90, 90, 255) or value <= 40 and tocolor(255, 194, 14, 255) })
+					end
+				end
+				addNeedBox("Hunger", getElementData(localPlayer, "hunger"))
+				addNeedBox("Thirst", getElementData(localPlayer, "thirst"))
+				table.insert(boxes, { carryText })
+				local tiredSeconds = getElementData(localPlayer, "needs:tired")
+				if tiredSeconds then
+					table.insert(boxes, { "Tired: " .. tiredSeconds .. "s", tocolor(255, 90, 90, 255) })
+				end
+
 				local font = "default-bold"
 				local scale = 1.0
 				local paddingX = 8
@@ -388,18 +403,12 @@ function drawHUD()
 				local posX = 0
 				local posY = 0
 
-				-- HP Box
-				local hpWidth = dxGetTextWidth(hpText, scale, font)
-				local hpBoxWidth = hpWidth + paddingX * 2
-				dxDrawRectangle(posX, posY, hpBoxWidth, boxHeight, tocolor(0, 0, 0, 200), false)
-				dxDrawText(hpText, posX, posY, posX + hpBoxWidth, posY + boxHeight, tocolor(255, 255, 255, 255), scale, font, "center", "center", false, false, false)
-
-				-- Carry Weight Box (next to Health)
-				local carryWidth = dxGetTextWidth(carryText, scale, font)
-				local carryBoxWidth = carryWidth + paddingX * 2
-				local carryPosX = posX + hpBoxWidth + 4
-				dxDrawRectangle(carryPosX, posY, carryBoxWidth, boxHeight, tocolor(0, 0, 0, 200), false)
-				dxDrawText(carryText, carryPosX, posY, carryPosX + carryBoxWidth, posY + boxHeight, tocolor(255, 255, 255, 255), scale, font, "center", "center", false, false, false)
+				for _, box in ipairs(boxes) do
+					local boxWidth = dxGetTextWidth(box[1], scale, font) + paddingX * 2
+					dxDrawRectangle(posX, posY, boxWidth, boxHeight, tocolor(0, 0, 0, 200), false)
+					dxDrawText(box[1], posX, posY, posX + boxWidth, posY + boxHeight, box[2] or tocolor(255, 255, 255, 255), scale, font, "center", "center", false, false, false)
+					posX = posX + boxWidth + 4
+				end
 			end
 			
 			if #tooltips > 0 then

@@ -681,6 +681,7 @@ function closeHandlingEditor()
 	end
 	HandlingTests.stop()
 	sync()
+	triggerServerEvent("handlingSystem:closed", localPlayer, editor.vehicle)
 	removeEventHandler("onClientClick", root, onWorldClick)
 	removeEventHandler("onClientRender", root, drawFlash)
 	removeEventHandler("onClientElementDestroy", root, onVehicleGone)

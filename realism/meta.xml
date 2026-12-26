@@ -79,6 +79,13 @@
 
     <script src="s_drunk.lua" type="server" />
 
+    <!-- Hunger and thirst -->
+    <script src="needs/g_needs.lua" type="shared" />
+    <script src="needs/s_needs.lua" type="server" />
+    <script src="needs/c_needs.lua" type="client" />
+    <file src="needs/vision.fx" />
+    <export function="addNeeds" type="server" />
+
     <script src="c_heli_rotors.lua" type="client" />
     <script src="c_carrealism.lua" type="client" />
     <export function="getDistanceTraveled" type="client" />
