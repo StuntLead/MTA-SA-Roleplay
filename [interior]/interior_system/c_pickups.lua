@@ -38,19 +38,35 @@ function enterInterior()
     end
 end
 
+local areKeysBound = false
 function bindKeys()
+    if areKeysBound then return end
+    areKeysBound = true
     bindKey("enter", "down", enterInterior)
     bindKey( "f", "down", enterInterior)
     toggleControl("enter_exit", false)
 end
 
 function unbindKeys()
+    areKeysBound = false
     unbindKey("enter", "down", enterInterior)
     unbindKey("f", "down", enterInterior)
     toggleControl("enter_exit", true)
 end
 
 local isLastSourceInterior = nil
+local touchedPickup = nil -- the pickup that the player stands in
+local vehiclePickup = nil -- the elevator that the player's vehicle touches
+
+local function usePickup(pickup)
+    if pickup and pickup ~= hitPickup then
+        bindKeys()
+        playSoundFrontEnd(2)
+    end
+    hitPickup = pickup
+    isLastSourceInterior = pickup and getElementType(getElementParent(pickup)) == "interior" or nil
+end
+
 function hitInteriorPickup(theElement, matchingdimension)
     local pickup = getElementParent(source)
     if getElementType(pickup) == "interior" or getElementType(pickup) == "elevator" then
@@ -61,17 +77,9 @@ function hitInteriorPickup(theElement, matchingdimension)
         end
 
         if matchingdimension and (theElement == localPlayer or isVehicle)  then
-            if getElementType(pickup) == "interior" or getElementType(pickup) == "elevator" then
-
-                bindKeys()
-                hitPickup = source
-                playSoundFrontEnd(2)
-
-                if getElementType(pickup) == "interior" then
-                   isLastSourceInterior = true
-                else
-                    isLastSourceInterior = nil
-                end
+            touchedPickup = source
+            if not vehiclePickup then
+                usePickup(source)
             end
         end
         cancelEvent()
@@ -86,7 +94,10 @@ function leaveInteriorPickup(theElement, matchingdimension)
         isVehicle = true
     end
 
-    if hitPickup == source and (theElement == localPlayer or isVehicle) then
+    if touchedPickup == source and (theElement == localPlayer or isVehicle) then
+        touchedPickup = nil
+    end
+    if hitPickup == source and hitPickup ~= vehiclePickup and (theElement == localPlayer or isVehicle) then
         hitPickup = nil
     end
 end
@@ -94,8 +105,59 @@ addEventHandler("onClientPickupLeave",  root, leaveInteriorPickup)
 
 function hideInteriorPickup()
 	hitPickup = nil
+	touchedPickup = nil
+	vehiclePickup = nil
 end
 addEventHandler("account:changingchar", localPlayer, hideInteriorPickup)
+
+-- A pickup only notices players within one metre. From the driver's seat of a truck or a bus it can't be reached at all, so
+-- at elevators that allow vehicles it is enough when the vehicle touches the marker.
+local VEHICLE_MARGIN = 1.5
+local ELEVATOR_ALLOWS_VEHICLES = { [1] = true, [2] = true } -- players and vehicles, vehicles only
+
+local function getElevatorAtVehicle(theVehicle)
+    local minX, minY, minZ, maxX, maxY, maxZ = getElementBoundingBox(theVehicle)
+    if not minX then
+        minX, minY, minZ, maxX, maxY, maxZ = -1, -2.5, -1, 1, 2.5, 1
+    end
+    local matrix = getElementMatrix(theVehicle, false)
+    local right, forward, up, position = matrix[1], matrix[2], matrix[3], matrix[4]
+    local dimension, interior = getElementDimension(theVehicle), getElementInterior(theVehicle)
+
+    local nearest, nearestDistance
+    for _, pickup in ipairs(getElementsByType("pickup", root, true)) do
+        local elevator = getElementParent(pickup)
+        if elevator and getElementType(elevator) == "elevator" and getElementDimension(pickup) == dimension and getElementInterior(pickup) == interior then
+            local x, y, z = getElementPosition(pickup)
+            x, y, z = x - position[1], y - position[2], z - position[3]
+            local side = x * right[1] + y * right[2] + z * right[3]
+            local along = x * forward[1] + y * forward[2] + z * forward[3]
+            local height = x * up[1] + y * up[2] + z * up[3]
+            if side > minX - VEHICLE_MARGIN and side < maxX + VEHICLE_MARGIN and along > minY - VEHICLE_MARGIN and along < maxY + VEHICLE_MARGIN
+                    and height > minZ - VEHICLE_MARGIN and height < maxZ + VEHICLE_MARGIN then
+                local distance = x * x + y * y + z * z
+                local status = getElementData(elevator, "status")
+                if status and ELEVATOR_ALLOWS_VEHICLES[status[1]] and (not nearest or distance < nearestDistance) then
+                    nearest, nearestDistance = pickup, distance
+                end
+            end
+        end
+    end
+    return nearest
+end
+
+function checkVehicleElevator()
+    local theVehicle = getPedOccupiedVehicle(localPlayer)
+    local pickup = theVehicle and getVehicleOccupant(theVehicle, 0) == localPlayer and getElevatorAtVehicle(theVehicle) or nil
+    if pickup then
+        vehiclePickup = pickup
+        usePickup(pickup)
+    elseif vehiclePickup then
+        vehiclePickup = nil
+        usePickup(isElement(touchedPickup) and touchedPickup or nil)
+    end
+end
+setTimer(checkVehicleElevator, 200, 0)
 
 local scrWidth, scrHeight = guiGetScreenSize()
 local yOffset = scrHeight-130 -- MS: Adjusted from 110 to 130 to account for a new line of text for address (Avoid clipping at bottom of screen)
@@ -117,6 +179,11 @@ function renderInteriorName()
         local intName = "Elevator"
         if isLastSourceInterior then
             intName = getElementData(theInterior, "name")
+        elseif intStatus and intStatus[1] == 2 then
+            intName = "Vehicle Elevator"
+            if not getPedOccupiedVehicle(localPlayer) then
+                intInst = "Only for vehicles"
+            end
         end
         local intName_width = dxGetTextWidth ( intName, 1, intNameFont )+textShadowDistance*2
         local intName_left = (scrWidth-intName_width)/2
