@@ -14,10 +14,16 @@ function triggerTheAlarm(thePlayer)
 	end
 	--]]
 
+	soundAlarm(exports.global:getPlayerName(thePlayer) .. " has triggered the LSFD alarm.")
+end
+addCommandHandler("alarm", triggerTheAlarm)
+
+-- The siren at the station, and the message on the beepers.
+function soundAlarm(message)
 	--Play alarm at FD
 	local dist = 100 --distance for FD alarm
 	local colshape = createColSphere(x1, y1, z1, dist)
-	triggerClientEvent(getElementsWithinColShape(colshape, "player"), "playAlarmAroundTheArea", thePlayer, x1, y1, z1, dist)
+	triggerClientEvent(getElementsWithinColShape(colshape, "player"), "playAlarmAroundTheArea", resourceRoot, x1, y1, z1, dist)
 	destroyElement(colshape)
 
 	--Notify FD members with a beeper
@@ -25,7 +31,7 @@ function triggerTheAlarm(thePlayer)
 	local sendSoundTo = {} -- {playerToPlaySoundFor, playerWhosBeeperIsBeeping}
 	for k, v in ipairs(exports.factions:getPlayersInFaction(FDID)) do
 		if exports.global:hasItem(v, 217) then
-			outputChatBox("[BEEPER] " .. exports.global:getPlayerName(thePlayer) .. " has triggered the LSFD alarm.", v, 245, 40, 135)
+			outputChatBox("[BEEPER] " .. message, v, 245, 40, 135)
 			triggerEvent('sendAme', v, "'s beeper beeps.")
 			table.insert(beepers, v)
 		end
@@ -50,4 +56,3 @@ function triggerTheAlarm(thePlayer)
 		triggerClientEvent(v[1], "playPagerSfxAround", v[2])
 	end
 end
-addCommandHandler("alarm", triggerTheAlarm)
