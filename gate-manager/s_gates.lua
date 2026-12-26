@@ -2,52 +2,31 @@
 mysql = exports.mysql
 gates = { }
 
-function newGate(thePlayer, commandName, itemID)
-	if exports.integration:isPlayerTrialAdmin(thePlayer) or exports.integration:isPlayerSupporter(thePlayer) or expots.integration:isPlayerMappingTeamMember(thePlayer) then
-		if not itemID or not tonumber(itemID) then
-			outputChatBox("Syntax: /"..commandName.." <itemID>", thePlayer)
-			return
-		end
-		local playerX, playerY, playerZ = getElementPosition(thePlayer)
+-- Gates saved before the 3D editor existed turn the opposite way of the opened rotation saved with them.
+-- They are marked in the database, so that they keep opening the way they always did.
+local migrations = {
+	"ALTER TABLE `gates` ADD `mirroredTurn` TINYINT NOT NULL DEFAULT 1;",
+}
 
-		local tempObject = createObject(itemID, playerX, playerY, playerZ, 0, 0, 0)
-		if tempObject then
-			local tempTable = { }
-			tempTable["startPosition"] = { playerX, playerY, playerZ, 0, 0, 0 }
-			tempTable["endPosition"] = { playerX, playerY, playerZ, 0, 0, 0 }
-			tempTable["state"] = false -- false is closed, true is opened
-			tempTable["timer"] = false
-			tempTable["type"] = 1
-			tempTable["autocloseTime"] = -1
-			tempTable["movementTime"] = 3500
-			tempTable["gateSecurityParameters"] = ""
-			exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:parameters", tempTable, false)
-			exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:id", -1, false)
-			exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:edit", true, false)
-			table.insert(gates, tempObject)
-			triggerClientEvent(thePlayer, "gates:startedit", thePlayer, tempObject, tempTable, -1)
-		else
-			outputChatBox("Failed to spawn object", thePlayer, 255, 0,0)
-		end
+local function getMirroredRotation(closed, opened)
+	local turn = closed - opened
+	while turn < -360 do
+		turn = turn + 360
 	end
-end
-addCommandHandler("newgate", newGate)
-
-function cancelGateEdit()
-	if source then
-		if isElement(source) then
-			local dbid = getElementData(source, "gate:id")
-			if dbid and dbid == -1 then
-				destroyElement(source)
-			end
-			outputChatBox("Edit cancelled", client, 255, 0,0)
-		end
+	while turn > 360 do
+		turn = turn - 360
 	end
+	if turn > 180 then
+		turn = 180 - turn
+	elseif turn < -180 then
+		turn = -180 - turn
+	end
+	return closed + turn
 end
-addEvent("gates:canceledit", true)
-addEventHandler("gates:canceledit", getRootElement(), cancelGateEdit)
 
 function startGateSystem(res)
+	exports.mysql:createMigrations(getResourceName(getThisResource()), migrations)
+
 	local result = mysql:query("SELECT `id` FROM `gates` ORDER BY `id` ASC")
 	if (result) then
 		while true do
@@ -70,6 +49,11 @@ function loadOneGate(gateID)
 			local tempTable = { }
 			tempTable["startPosition"] = { tonumber(row["startX"]), tonumber(row["startY"]), tonumber(row["startZ"]), tonumber(row["startRX"]), tonumber(row["startRY"]), tonumber(row["startRZ"]) }
 			tempTable["endPosition"] = { tonumber(row["endX"]), tonumber(row["endY"]), tonumber(row["endZ"]), tonumber(row["endRX"]), tonumber(row["endRY"]), tonumber(row["endRZ"]) }
+			if tonumber(row["mirroredTurn"]) ~= 0 then
+				for index = 4, 6 do
+					tempTable["endPosition"][index] = getMirroredRotation(tempTable["startPosition"][index], tempTable["endPosition"][index])
+				end
+			end
 			tempTable["state"] = false -- false is closed, true is opened
 			tempTable["timer"] = false
 			tempTable["type"] = tonumber(row["gateType"])
@@ -77,6 +61,7 @@ function loadOneGate(gateID)
 			tempTable["movementTime"] = tonumber(row["movementTime"])
 			tempTable["gateSecurityParameters"] = row["gateSecurityParameters"]
 			exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:parameters", tempTable, false)
+			exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:closed", tempTable["startPosition"], true)
 			exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:id", row["id"], true)
 			exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:description", row["adminNote"], true)
 			exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:edit", false, false)
@@ -117,6 +102,7 @@ function createGate(model,x,y,z,rx,ry,rz,x2,y2,z2,rx2,ry2,rz2,int,dim,autocloseT
 		tempTable["movementTime"] = movementTime or 3500
 		tempTable["gateSecurityParameters"] = securityParameters or ""
 		exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:parameters", tempTable, false)
+		exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:closed", tempTable["startPosition"], true)
 		exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:id", -1, false)
 		exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:edit", false, false)
 		exports.anticheat:changeProtectedElementDataEx(tempObject, "gate:busy", false, false)

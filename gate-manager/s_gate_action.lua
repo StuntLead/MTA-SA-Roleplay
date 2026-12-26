@@ -1,5 +1,26 @@
 local affectedByGate = {}
 
+-- Players measure the distance to the middle of the gate. The server only knows the gate's own position,
+-- which can be at one end of it, so it allows this many metres more.
+local REACH_MARGIN = 25
+
+local function isPlayerNearGate(thePlayer, theGate)
+	if getElementDimension(thePlayer) ~= getElementDimension(theGate) or getElementInterior(thePlayer) ~= getElementInterior(theGate) then
+		return false
+	end
+
+	local range
+	if isPedInVehicle(thePlayer) then
+		range = getElementData(theGate, "gate:triggerDistanceVehicle") or Gates.DEFAULT_CAR_RANGE
+	else
+		range = getElementData(theGate, "gate:triggerDistance") or Gates.DEFAULT_FOOT_RANGE
+	end
+
+	local x, y, z = getElementPosition(thePlayer)
+	local closed = getElementData(theGate, "gate:parameters")["startPosition"]
+	return range > 0 and getDistanceBetweenPoints3D(x, y, z, closed[1], closed[2], closed[3]) <= range + REACH_MARGIN
+end
+
 addEvent("gate:trigger", true)
 function triggerGate(password)
 	if not source or not client then
@@ -10,18 +31,7 @@ function triggerGate(password)
 	if not isGate then
 		return
 	end
-	local playerX, playerY, playerZ = getElementPosition(client)
-	local gateX, gateY, gateZ = getElementPosition(source)
-	local reachedit = true --false
-	--[[
-	if ( getDistanceBetweenPoints3D(playerX, playerY, playerZ, gateX, gateY, gateZ) <= 5 ) then
-		reachedit = true
-	end
-	if ( isPedInVehicle (client) and getDistanceBetweenPoints3D(playerX, playerY, playerZ, gateX, gateY, gateZ) <= 25 ) then
-		reachedit = true
-	end
-	--]]
-	if reachedit then
+	if isPlayerNearGate(client, source) then
 		local isGateBusy = getElementData(source, "gate:busy")
 		if not (isGateBusy) then
 			--[[local gateType = getProtectionType(source)
@@ -39,6 +49,9 @@ end
 addEventHandler("gate:trigger", getRootElement(), triggerGate)
 
 function moveGate(theGate, secondtime)
+	if not isElement(theGate) then -- deleted or saved again before it closed by itself
+		return
+	end
 	if not secondtime then
 		secondtime = false
 	end
@@ -56,9 +69,9 @@ function moveGate(theGate, secondtime)
 			newX = startPosition[1]
 			newY = startPosition[2]
 			newZ = startPosition[3]
-			offsetRX = endPosition[4] - startPosition[4]
-			offsetRY = endPosition[5] - startPosition[5]
-			offsetRZ = endPosition[6] - startPosition[6]
+			offsetRX = Gates.getTurn(endPosition[4], startPosition[4])
+			offsetRY = Gates.getTurn(endPosition[5], startPosition[5])
+			offsetRZ = Gates.getTurn(endPosition[6], startPosition[6])
 			gateParameters["state"] = false
 			local x, y, z = getElementPosition(theGate)
 			local int = getElementInterior(theGate)
@@ -77,9 +90,9 @@ function moveGate(theGate, secondtime)
 			newX = endPosition[1]
 			newY = endPosition[2]
 			newZ = endPosition[3]
-			offsetRX = startPosition[4] - endPosition[4]
-			offsetRY = startPosition[5] - endPosition[5]
-			offsetRZ = startPosition[6] - endPosition[6]
+			offsetRX = Gates.getTurn(startPosition[4], endPosition[4])
+			offsetRY = Gates.getTurn(startPosition[5], endPosition[5])
+			offsetRZ = Gates.getTurn(startPosition[6], endPosition[6])
 			gateParameters["state"] = true
 			local x, y, z = getElementPosition(theGate)
 			local int = getElementInterior(theGate)
@@ -96,10 +109,6 @@ function moveGate(theGate, secondtime)
 		end
 
 		movementTime = gateParameters["movementTime"] * 100
-
-		offsetRX = fixRotation(offsetRX)
-		offsetRY = fixRotation(offsetRY)
-		offsetRZ = fixRotation(offsetRZ)
 
 		moveObject ( theGate, movementTime, newX, newY, newZ, offsetRX, offsetRY, offsetRZ )
 
@@ -120,34 +129,6 @@ function moveGate(theGate, secondtime)
 	end
 end
 
-function fixRotation(value)
-	local invert = true
-	if value < 0 then
-		--invert = true
-		--value = value - value - value
-		while value < -360 do
-			value = value + 360
-		end
-		if value < -180 then
-			value = value + 180
-			value = value - value - value
-		end
-	else
-		while value > 360 do
-			value = value - 360
-		end
-		if value > 180 then
-			value = value - 180
-			value = value - value - value
-		end
-	end
-
-	--[[if invert then
-		value = 360 - value
-	end--]]
-	return value
-end
-
 function resetGateSound(theGate)
 	if affectedByGate[theGate] then
 		for k,v in ipairs(affectedByGate[theGate]) do
@@ -158,6 +139,9 @@ function resetGateSound(theGate)
 end
 
 function resetBusyState(theGate)
+	if not isElement(theGate) then
+		return
+	end
 	local isGateBusy = getElementData(theGate, "gate:busy")
 	if (isGateBusy) then
 		exports.anticheat:changeProtectedElementDataEx(theGate, "gate:busy", false, false)

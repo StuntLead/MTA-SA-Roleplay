@@ -1,10 +1,12 @@
 <meta>
 	<info author="UG MTA Scripting Team" type="script" description="Gate Manager by Maxime"/>
+	<script src="g_gates.lua" type="shared"/>
 	<script src="s_gate_action.lua" type="server"/>
 	<script src="s_gates.lua" type="server"/>
-	<script src="c_gates.lua" type="client"/>
 	<script src="c_gate_action.lua" type="client"/>
-	<script src="c_gate_manager.lua" type="client"/> 
+	<script src="c_gate_manager.lua" type="client"/>
+	<script src="c_gate_models.lua" type="client"/>
+	<script src="c_gate_editor.lua" type="client"/>
 	<script src="s_gate_manager.lua" type="server"/>
 	<export function="createGate" type="server"/>
 	<export function="removeGate" type="server"/>	
