@@ -1,4 +1,3 @@
-local centerOfMass = {}
 local realVeh = nil
 
 function math.round(number, decimals, method)
@@ -12,340 +11,64 @@ function playError()
 	playSoundFrontEnd(4)
 end
 
-local wHandling, wEdit, bSave , handlingList, theVehicle = nil, nil, nil, nil, nil
-local saveToSQL = nil
-local btn = {}
-function createHandlingWindow(mode)
-	--outputDebugString(tostring(mode))
-	theVehicle = getPedOccupiedVehicle(localPlayer)
-	if not theVehicle or not mode then
-		return false
-	end
-	saveToSQL = mode
-	local width, height = 400, 400
-	local scrWidth, scrHeight = guiGetScreenSize()
-	local x = 0
-	local y = scrHeight-height
-	
-	local vehicle_shop_id = getElementData(theVehicle, "vehicle_shop_id")
-	local vehName = exports.global:getVehicleName( theVehicle )
-	local title =  ""
-	if mode == 0 then
-		title = "ALL instances of #"..vehicle_shop_id.." ("..vehName..")"
-	elseif mode == 1 then
-		title = "Unique Handling of vehicle ID#"..getElementData(theVehicle, "dbid").." ("..vehName..")"
-	elseif mode == 2 then
-		title = "Vehicle Stats - "..vehName
-	else
-		title =  ""
-	end
-	
-	if wHandling and isElement(wHandling) then
-		closeHandlingWindows()
-	end
-	
-	local handlingCurrent = getVehicleHandling(theVehicle)
-	
-	wHandling = guiCreateWindow(x, y, width, height, title, false)
-	guiWindowSetMovable(wHandling,false)
-	guiWindowSetSizable(wHandling,false)
-	--guiCreateStaticImage(0.05, 0.02, 0.9, 0.25, "logo.png", true, wHandling)
+local statsWindow
 
-	handlingList = guiCreateGridList(0, 0.05, 1, 0.875, true, wHandling)
-	guiGridListSetSortingEnabled(handlingList, false)
-	nameColumn = guiGridListAddColumn(handlingList, "Name", 0.73)
-	valueColumn = guiGridListAddColumn(handlingList, "Value", 0.2)
-	
-	-- Engine Handling Lines
-	maxVelocity = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, maxVelocity, nameColumn, "Max Speed (Km/h)", false, false)
-		guiGridListSetItemText(handlingList, maxVelocity, valueColumn, ""..tostring(math.round(handlingCurrent["maxVelocity"], 0)).."", false, false)
-	acceleration = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, acceleration, nameColumn, "Acceleration", false, false)
-		guiGridListSetItemText(handlingList, acceleration, valueColumn, ""..tostring(math.round(handlingCurrent["engineAcceleration"], 1)).."", false, false)
-	engineInertia = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, engineInertia, nameColumn, "Engine Inertia", false, false)
-		guiGridListSetItemText(handlingList, engineInertia, valueColumn, ""..tostring(math.round(handlingCurrent["engineInertia"], 1)).."", false, false)
-	
-	-- Suspension Handling Lines
-	lowerLimit = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, lowerLimit, nameColumn, "Suspension Height", false, false)
-		guiGridListSetItemText(handlingList, lowerLimit, valueColumn, ""..tostring(handlingCurrent["suspensionLowerLimit"]).."", false, false)
-	suspensionBias = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, suspensionBias, nameColumn, "Suspension Bias", false, false)
-		guiGridListSetItemText(handlingList, suspensionBias, valueColumn, ""..tostring(math.round(handlingCurrent["suspensionFrontRearBias"], 1)).."", false, false)
-	suspensionForce = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, suspensionForce, nameColumn, "Suspension Force", false, false)
-		guiGridListSetItemText(handlingList, suspensionForce, valueColumn, ""..tostring(math.round(handlingCurrent["suspensionForceLevel"], 3)).."", false, false)
-	suspensionDamping = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, suspensionDamping, nameColumn, "Suspension Damping", false, false)
-		guiGridListSetItemText(handlingList, suspensionDamping, valueColumn, ""..tostring(math.round(handlingCurrent["suspensionDamping"], 5)).."", false, false)
-	steeringLock = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, steeringLock, nameColumn, "Steering Lock", false, false)
-		guiGridListSetItemText(handlingList, steeringLock, valueColumn, ""..tostring(math.round(handlingCurrent["steeringLock"], 1)).."", false, false)
-	driveType = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, driveType, nameColumn, "Drive Type", false, false)
-		guiGridListSetItemText(handlingList, driveType, valueColumn, ""..tostring(handlingCurrent["driveType"]).."", false, false)
-	massWeight = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, massWeight, nameColumn, "Mass Weight (Kg)", false, false)
-		guiGridListSetItemText(handlingList, massWeight, valueColumn, ""..tostring(math.round(handlingCurrent["mass"], 0)).."", false, false)
-	massX = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, massX, nameColumn, "Center of Mass X", false, false)
-		guiGridListSetItemText(handlingList, massX, valueColumn, ""..math.round(handlingCurrent["centerOfMass"][1], 2).."", false, false)
-	massY = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, massY, nameColumn, "Center of Mass Y", false, false)
-		guiGridListSetItemText(handlingList, massY, valueColumn, ""..math.round(handlingCurrent["centerOfMass"][2], 2).."", false, false)
-	massZ = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, massZ, nameColumn, "Center of Mass Z", false, false)
-		guiGridListSetItemText(handlingList, massZ, valueColumn, ""..math.round(handlingCurrent["centerOfMass"][3], 2).."", false, false)
-	dragCoeff = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, dragCoeff, nameColumn, "Drag Coefficiency", false, false)
-		guiGridListSetItemText(handlingList, dragCoeff, valueColumn, ""..tostring(math.round(handlingCurrent["dragCoeff"], 1)).."", false, false)
-	brakeForce = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, brakeForce, nameColumn, "Braking Power", false, false)
-		guiGridListSetItemText(handlingList, brakeForce, valueColumn, ""..tostring(math.round(handlingCurrent["brakeDeceleration"], 1)).."", false, false)
-	brakeBias = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, brakeBias, nameColumn, "Braking Bias", false, false)
-		guiGridListSetItemText(handlingList, brakeBias, valueColumn, ""..tostring(math.round(handlingCurrent["brakeBias"], 1)).."", false, false)
-	tracMultiply = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, tracMultiply, nameColumn, "Traction Multiplier", false, false)
-		guiGridListSetItemText(handlingList, tracMultiply, valueColumn, ""..tostring(math.round(handlingCurrent["tractionMultiplier"], 2)).."", false, false)
-	tracBias = guiGridListAddRow(handlingList)
-		guiGridListSetItemText(handlingList, tracBias, nameColumn, "Traction Bias", false, false)
-		guiGridListSetItemText(handlingList, tracBias, valueColumn, ""..tostring(math.round(handlingCurrent["tractionBias"], 2)).."", false, false)
-		
-	if mode == 0 then -- All Instances
-		bReset = guiCreateButton(0.05, 0.925, 0.45, 0.05, "Load Default", true, wHandling)
-		addEventHandler( "onClientGUIClick", bReset,
-			function( button )
-				if button == "left" then
-					triggerServerEvent("handlingSystem:resetHandling", getLocalPlayer(), theVehicle, mode)
-					playSuccess()
-				end
-			end,
-		false)
-		guiSetEnabled(bReset, false)
-		
-		bSave = guiCreateButton(0.5, 0.925, 0.45, 0.05, "Save To Database", true, wHandling)
-		addEventHandler( "onClientGUIClick", bSave,
-			function( button )
-				if button == "left" then
-					applyHandling(theVehicle, saveToSQL)
-					showConfirmReloadAllInstances(vehicle_shop_id, vehName)
-				end
-			end,
-		false)
-		guiSetEnabled(bSave, false)
-	elseif mode == 1 or mode == 2 then -- Car shop test drive or Edit Unique Handling
-		local btnW = 0.2
-		btn["close"] = guiCreateButton(0.01, 0.925, btnW , 0.05, "Close", true, wHandling)
-		addEventHandler( "onClientGUIClick", btn["close"],
-			function( button )
-				if button == "left" then
-					closeHandlingWindows()
-					--triggerServerEvent("handlingSystem:resetHandling", getLocalPlayer(), theVehicle, mode)
-					--playSuccess()
-				end
-			end,
-		false)
-		--guiSetEnabled(btn["close"] , false)
-		
-		if mode == 1 then -- Edit Unique Handling
-			btn["reset"] = guiCreateButton(0.01+(btnW*1+0.005), 0.925, btnW, 0.05, "Reset", true, wHandling)
-			addEventHandler( "onClientGUIClick", btn["reset"],
-				function( button )
-					if button == "left" then
-						closeHandlingWindows()
-						triggerServerEvent("handlingSystem:resetHandling", getLocalPlayer(), theVehicle, mode)
-						playSuccess()
-					end
-				end,
-			false)
-			guiSetEnabled(btn["reset"] , false)
-			
-			btn["save"]  = guiCreateButton(0.01+(btnW*2+0.005), 0.925, btnW*2, 0.05, "Save To Database", true, wHandling)
-			addEventHandler( "onClientGUIClick", btn["save"],
-				function( button )
-					if button == "left" then
-						applyHandling(theVehicle, mode)
-						--showConfirmSaveUniqueHandling(theVehicle, mode)
-					end
-				end,
-			false)
-			guiSetEnabled(btn["save"] , false)
-		end
-	end
-	
-	addEventHandler("onClientGUIDoubleClick", handlingList, editHandlingWindow)
-	if (exports.integration:isPlayerVehicleConsultant(localPlayer) or exports.integration:isPlayerAdmin(localPlayer)) then
-		if btn["save"] and isElement(btn["save"]) then
-			guiSetEnabled(btn["save"] , true)
-		end
-		if btn["reset"] and isElement(btn["reset"]) then
-			guiSetEnabled(btn["reset"] , true)
-		end
-		if bSave and isElement(bSave) then
-			guiSetEnabled(bSave, true)
-		end
-		if bReset and isElement(bReset) then
-			guiSetEnabled(bReset, true)
-		end
-	elseif exports.integration:isPlayerVCTMember(localPlayer) then
-		if bReset and isElement(bReset) then
-			guiSetEnabled(bReset, true)
-		end
-	else
-		removeEventHandler("onClientGUIDoubleClick", handlingList, editHandlingWindow)
+-- mode 0 edits all vehicles of this kind, 1 edits only this vehicle, 2 shows the values to a customer of a car shop.
+function createHandlingWindow(mode)
+	local vehicle = getPedOccupiedVehicle(localPlayer)
+	if not vehicle or not mode then
+		return false
 	end
 
 	if mode == 2 then
-		exports.social:showCursor(false)
+		showVehicleStats(vehicle)
+	else
+		openHandlingEditor(vehicle, mode)
 	end
 end
 addEvent("veh-manager:handling:edithandling", true)
-addEventHandler("veh-manager:handling:edithandling",localPlayer, createHandlingWindow)
---addCommandHandler("edithandling", createHandlingWindow)
+addEventHandler("veh-manager:handling:edithandling", localPlayer, createHandlingWindow)
+
+function showVehicleStats(vehicle)
+	closeHandlingWindows()
+
+	local _, screenHeight = guiGetScreenSize()
+	local width, height = 400, 400
+	statsWindow = guiCreateWindow(0, screenHeight - height, width, height, "Vehicle Stats - " .. exports.global:getVehicleName(vehicle), false)
+	guiWindowSetMovable(statsWindow, false)
+	guiWindowSetSizable(statsWindow, false)
+
+	local list = guiCreateGridList(0, 0.05, 1, 0.875, true, statsWindow)
+	guiGridListSetSortingEnabled(list, false)
+	guiGridListAddColumn(list, "Name", 0.73)
+	guiGridListAddColumn(list, "Value", 0.2)
+	local values = Handling.read(vehicle)
+	for _, value in ipairs(handlingValues) do
+		local row = guiGridListAddRow(list)
+		guiGridListSetItemText(list, row, 1, value[1], false, false)
+		guiGridListSetItemText(list, row, 2, tostring(math.round(values[value.ref], 2)), false, false)
+	end
+	local row = guiGridListAddRow(list)
+	guiGridListSetItemText(list, row, 1, "Drive Type", false, false)
+	guiGridListSetItemText(list, row, 2, values.driveType, false, false)
+
+	local closeButton = guiCreateButton(0.01, 0.925, 0.2, 0.05, "Close", true, statsWindow)
+	addEventHandler("onClientGUIClick", closeButton, function(button)
+		if button == "left" then
+			closeHandlingWindows()
+		end
+	end, false)
+
+	exports.social:showCursor(false)
+end
 
 function closeHandlingWindows()
-	if wHandling and isElement(wHandling) then
-		destroyElement(wHandling)
-		wHandling = nil
+	if statsWindow and isElement(statsWindow) then
+		destroyElement(statsWindow)
 	end
-	closeEditWindow()
+	statsWindow = nil
+	closeHandlingEditor()
 	closeConfirmReloadAllInstances()
-end
-
-function applyHandling(veh, saveToSQL)
-	local maxVelocityS = guiGridListGetItemText(handlingList, maxVelocity, valueColumn )
-	local accelerationS = guiGridListGetItemText(handlingList, acceleration, valueColumn )
-	local engineInertiaS = guiGridListGetItemText(handlingList, engineInertia, valueColumn )
-	local lowerLimitS = guiGridListGetItemText(handlingList, lowerLimit, valueColumn )
-	local suspensionBiasS = guiGridListGetItemText(handlingList, suspensionBias, valueColumn )
-	local suspensionForceS = guiGridListGetItemText(handlingList, suspensionForce, valueColumn )
-	local suspensionDampingS = guiGridListGetItemText(handlingList, suspensionDamping, valueColumn )
-	local steeringLockS = guiGridListGetItemText(handlingList, steeringLock, valueColumn )
-	local driveTypeS = guiGridListGetItemText(handlingList, driveType, valueColumn )
-	local massWeightS = guiGridListGetItemText(handlingList, massWeight, valueColumn )
-	local dragCoeffS = guiGridListGetItemText(handlingList, dragCoeff, valueColumn )
-	local brakeForceS = guiGridListGetItemText(handlingList, brakeForce, valueColumn )
-	local brakeBiasS = guiGridListGetItemText(handlingList, brakeBias, valueColumn )
-	local tracMultiplyS = guiGridListGetItemText(handlingList, tracMultiply, valueColumn )
-	local tracBiasS = guiGridListGetItemText(handlingList, tracBias, valueColumn )
-	
-	local massXS = guiGridListGetItemText(handlingList, massX, valueColumn )
-	local massYS = guiGridListGetItemText(handlingList, massY, valueColumn )
-	local massZS = guiGridListGetItemText(handlingList, massZ, valueColumn )
-	local centerOfMass = {}
-	table.insert(centerOfMass, 1, massXS)
-	table.insert(centerOfMass, 2, massYS)
-	table.insert(centerOfMass, 3, massZS)
-	-- Limits
-	if tonumber(engineInertiaS) < 0.1 or tonumber(engineInertiaS) > 30 then -- Engine Intertia 0.1 - 30
-		outputChatBox("Error: Engine Intertia must be between 0.1 and 30.", 255, 0, 0)
-		playError()
-		return
-	elseif tonumber(suspensionDampingS) < 0.01 or tonumber(suspensionDampingS) > 0.2 then -- Suspension Damping 0.01 - 0.2
-		outputChatBox("Error: Suspension Damping must be between 0.01 and 0.2.", 255, 0, 0)
-		playError()
-		return
-	end
-
-	playSuccess() -- If continues play success sound.
-	triggerServerEvent("handlingSystem:setHandling", getLocalPlayer(), veh, saveToSQL, maxVelocityS, accelerationS, engineInertiaS, lowerLimitS, suspensionBiasS, suspensionForceS, suspensionDampingS, steeringLockS, driveTypeS, massWeightS, dragCoeffS, brakeForceS, brakeBiasS, tracMultiplyS, tracBiasS, centerOfMass)
-end
-
-function editHandlingWindow()
-	if saveToSQL == 1 or saveToSQL == 0 then
-		local width = 200
-		local height = 125
-		local screenwidth, screenheight = guiGetScreenSize()
-		local x = (screenwidth - width)/2
-		local y = (screenheight - height)/2
-		
-		if not (wEdit) then
-			sr, sc = guiGridListGetSelectedItem(handlingList)
-			name = guiGridListGetItemText(handlingList, sr, sc)
-			value = guiGridListGetItemText(handlingList, sr, valueColumn)
-			if (source == handlingList) and not (name == "") then
-				guiSetInputEnabled(true)
-				
-				wEdit = guiCreateWindow(x, y, width, height, "Edit Handling - ".. name .."", false)
-				
-				newValue = guiCreateEdit(0.03, 0.20, 2.0, 0.3, ""..value.."", true, wEdit)
-				
-				finishEdit = guiCreateButton(0.6, 0.75, 0.4, 0.2, "Done", true, wEdit)
-				addEventHandler("onClientGUIClick", finishEdit, newHandling)
-				
-				cancelEdit = guiCreateButton(0.05, 0.75, 0.4, 0.2, "Cancel", true, wEdit)
-				addEventHandler("onClientGUIClick", cancelEdit, cancelHandling)
-				
-				if name == "Drive Type" then
-					info = guiCreateLabel(0.05,0.55,0.9,0.2, "rwd/fwd/awd", true, wEdit)
-					guiLabelSetHorizontalAlign(info, "center", true)
-				else
-					for k, v in pairs(handlingValues) do
-						if name == tostring(v[1]) then
-							info = guiCreateLabel(0.05,0.55,0.9,0.2, "Min: "..v[2].." Max: "..v[3].."", true, wEdit)
-							guiLabelSetHorizontalAlign(info, "center", true)
-						end
-					end
-				end
-				addEventHandler("onClientGUIChanged", newValue, checkValues)
-			end
-		end
-	end
-end
-
-function closeEditWindow()
-	if wEdit and isElement(wEdit) then
-		destroyElement(wEdit)
-		wEdit = nil
-	end
-end
-
-function checkValues()
-	for k, v in pairs(handlingValues) do
-		if name == tostring(v[1]) then
-			if string.len(guiGetText(source)) > 0 then
-				if tonumber(guiGetText(source)) > v[2] - 0.0001 and tonumber(guiGetText(source)) < v[3] + 0.0001 then
-					guiSetEnabled(finishEdit, true)
-				else
-					guiSetEnabled(finishEdit, false)
-				end
-			else
-				guiSetEnabled(finishEdit, false)
-			end
-		elseif name == "Drive Type" then
-			if tostring(guiGetText(source)) == "rwd" or tostring(guiGetText(source)) == "fwd" or tostring(guiGetText(source)) == "awd" then
-				guiSetEnabled(finishEdit, true)
-			else
-				guiSetEnabled(finishEdit, false)
-			end
-		end
-	end
-end
-
-function newHandling()
-	if (source==finishEdit) and (newValue) then
-		local data = guiGetText(newValue)
-		guiGridListSetItemText(handlingList, sr, valueColumn, data, false, false)
-		applyHandling(theVehicle, false)
-		destroyElement(wEdit)
-		wEdit = nil
-		guiSetInputEnabled(false)
-		showCursor(false)
-		playSuccess()
-	end
-end
-
-function cancelHandling()
-	if (source==cancelEdit) then
-		guiSetInputEnabled(false)
-		destroyElement(wEdit)
-		wEdit = nil
-		guiSetInputEnabled(false)
-		showCursor(false)
-	end
 end
 
 local GUIEditor_Window = {}
