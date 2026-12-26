@@ -140,7 +140,7 @@ Gates, barriers and doors that open and close. Staff place them in a 3D editor, 
 | `/gate [code]` | Opens or closes the gates you are close enough to. The code is only needed for gates with a password or keypad code. Clicking a gate does the same without a code. |
 | `/newgate` | Opens the 3D editor with a new gate in front of you |
 | `/editgate [ID]` | Opens the 3D editor for a gate. Without an ID it takes the nearest one, up to 30 metres away. |
-| `/gates` | Lists every gate, nearest first, with a search box. Double-click one to edit it. |
+| `/gates` | Lists every gate, nearest first, with a search box. Double-click one to edit it, or press Duplicate to copy it. |
 | `/gotogate [ID]` | Teleports you to a gate |
 | `/nearbygates` | Shows the IDs of the gates within 10 metres |
 | `/delgate [ID]` | Deletes a gate for good, without asking again |
@@ -194,6 +194,13 @@ If you were typing in the panel, click in the world first, so that the keys move
 | Save | Saves the gate and closes the editor |
 
 The red zones are measured from the middle of the closed gate, and stay there while it is open.
+
+**Duplicate**
+
+Select a gate in `/gates` and press Duplicate. The 3D editor opens with a copy that has all the same settings, including the way it opens and who can open it. The original doesn't change, and the copy only exists once you press Save.
+
+- **Within 20 metres of the gate:** the copy starts right next to it, in line, at the same height and turned the same way.
+- **Farther away, or in another interior or dimension:** the copy starts in front of you. So you can also stand where you want the copy, and then duplicate any gate from the list.
 
 **Opens for**
 

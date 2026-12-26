@@ -14,6 +14,7 @@ local TURN_STEP, BIG_TURN_STEP = 1, 15 -- degrees, the same. Shift also makes th
 local PICK_DISTANCE = 10 -- pixels
 local NEW_GATE_MODEL = 980
 local NEW_GATE_DISTANCE = 8 -- metres in front of the player
+local COPY_DISTANCE = 20 -- metres. A copy goes next to a gate this close, and otherwise in front of the player.
 local TEST_PAUSE = 1000 -- ms the gate stays open during a test
 
 local CAMERA_SPEED, FAST_CAMERA_SPEED = 4, 12 -- metres per second, and with Shift held
@@ -1315,6 +1316,31 @@ local function readGate(data)
 	return gate
 end
 
+local function isNearPlayer(gate)
+	local x, y, z = getElementPosition(localPlayer)
+	return gate.interior == getElementInterior(localPlayer) and gate.dimension == getElementDimension(localPlayer)
+		and getDistanceBetweenPoints3D(x, y, z, gate.x, gate.y, gate.z) <= COPY_DISTANCE
+end
+
+local function putOnGround()
+	local gate = editor.gate
+	local lowest = getExtents()
+	gate.z = getGround(gate.x, gate.y, gate.z - PLAYER_HEIGHT) - lowest[3]
+end
+
+-- Moves a copy off the original, so that the two stand in line.
+local function putNextToOriginal()
+	local gate = editor.gate
+	local lowest, highest = getExtents()
+	local width, depth = highest[1] - lowest[1], highest[2] - lowest[2]
+	if width >= depth then
+		depth = 0
+	else
+		width = 0
+	end
+	gate.x, gate.y, gate.z = Gates.toWorld(getGateAxes(), width, depth, 0)
+end
+
 local function findRealGate(id)
 	for _, object in ipairs(getElementsByType("object", resourceRoot)) do
 		if id and tonumber(getElementData(object, "gate:id")) == id then
@@ -1336,6 +1362,15 @@ addEventHandler("gates:openEditor", resourceRoot, function(data)
 	end
 
 	local gate = data and readGate(data) or getNewGate()
+	local isCopy = data and data.copyOf
+	local isNextToOriginal = isCopy and isNearPlayer(gate)
+	if isCopy and not isNextToOriginal then
+		local spot = getNewGate()
+		for _, field in ipairs({ "interior", "dimension", "x", "y", "z", "rz" }) do
+			gate[field] = spot[field]
+		end
+	end
+
 	local objects = {}
 	for _, state in ipairs(STATES) do
 		local object = createObject(gate.model, gate.x, gate.y, gate.z)
@@ -1358,11 +1393,16 @@ addEventHandler("gates:openEditor", resourceRoot, function(data)
 		state = "closed", tool = "move", changed = false,
 	}
 	setRealGateHidden(true)
-	editor.gui = createPanel(gate.id and "Gate #" .. gate.id or "New gate")
+	editor.gui = createPanel(gate.id and "Gate #" .. gate.id or isCopy and "Copy of gate #" .. isCopy or "New gate")
 
-	if not data then
-		local lowest = getExtents()
-		gate.z = getGround(gate.x, gate.y, gate.z - PLAYER_HEIGHT) - lowest[3]
+	if isNextToOriginal then
+		putNextToOriginal()
+	elseif not gate.id then
+		putOnGround()
+	end
+	if isCopy then
+		markChanged() -- it can be saved right away
+	elseif not data then
 		usePreset("Slide")
 		setState("closed")
 	end
