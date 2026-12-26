@@ -24,6 +24,14 @@
 	<script src="vehicle-handling-editor/c_handling_feel.lua" type="client" />
 	<script src="vehicle-handling-editor/c_handling_editor.lua" type="client" />
 	
+	<script src="tuning/g_tuning.lua" type="server" />
+	<script src="tuning/g_tuning.lua" type="client" />
+	<script src="tuning/s_tuning.lua" type="server" />
+	<script src="tuning/s_overheat.lua" type="server" />
+	<script src="tuning/s_tuning_shop.lua" type="server" />
+	<script src="tuning/c_overheat.lua" type="client" />
+	<script src="tuning/c_tuning_shop.lua" type="client" />
+	
 	<export function="addVehicleLogs" type="server"/>
 	<export function="loadCustomVehProperties" type="server"/>
 	<export function="getInfoFromVehShopID" type="server"/>

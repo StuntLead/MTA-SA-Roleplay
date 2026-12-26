@@ -254,6 +254,7 @@ addEventHandler("vehlib:deleteVehicle", getRootElement(), deleteVehicleFromLibra
 	}]]
 
 local function setCustomVehProperties( theVehicle, toBeSet )
+	VehicleTuning.release( theVehicle )
 	if toBeSet and toBeSet.brand then
 		-- element data.
 		exports.anticheat:setEld( theVehicle, "brand", toBeSet.brand, 'all' )
@@ -275,10 +276,12 @@ local function setCustomVehProperties( theVehicle, toBeSet )
 			end
 		end
 	end
+	VehicleTuning.apply( theVehicle )
 end
 
 function loadCustomVehProperties( theVehicle )
 	if theVehicle and isElement( theVehicle ) then
+		VehicleTuning.apply( theVehicle )
 		dbQuery( function( qh, theVehicle )
 			local res, rows, err = dbPoll( qh,0 )
 			if res and rows > 0 then

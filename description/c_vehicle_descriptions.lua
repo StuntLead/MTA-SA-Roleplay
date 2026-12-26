@@ -134,6 +134,32 @@ function togglePinVD()
 	end
 end
 
+-- The engine can only be seen with an open hood. Vehicles without a hood, like bikes, always show it.
+local isEngineCovered = {}
+local function isEngineVisible(vehicle)
+	local model = getElementModel(vehicle)
+	if isEngineCovered[model] == nil then
+		local door = exports.vehicle:getDoorsFor(model, -1)[1]
+		isEngineCovered[model] = door ~= nil and door[2] == 0
+	end
+	return not isEngineCovered[model] or getVehicleDoorOpenRatio(vehicle, 0) >= 0.5 or getVehicleDoorState(vehicle, 0) == 4
+end
+
+-- The parts from the tuning shop, see tuning/ in vehicle_manager.
+local typesWithTuning = { Automobile = true, Bike = true, Quad = true, ["Monster Truck"] = true }
+local function getTuningLines(vehicle)
+	local tuning, tuningLines = getElementData(vehicle, "tuning") or {}, {}
+	if typesWithTuning[getVehicleType(vehicle)] then
+		if isEngineVisible(vehicle) then
+			table.insert(tuningLines, "Engine: "..(tuning.engine or "Stock"))
+			table.insert(tuningLines, "Turbo: "..(tuning.turbo or "None"))
+		end
+		table.insert(tuningLines, "Brakes: "..(tuning.brakes or "Stock"))
+		table.insert(tuningLines, "Tires: "..(tuning.tires or "Stock"))
+	end
+	return tuningLines
+end
+
 function showText()
 	--[[if not showing then
 		if getKeyState('lalt') then
@@ -364,6 +390,17 @@ function showText()
 									end
 								end
 							end
+
+							--GET TUNING
+							for _, line in ipairs(getTuningLines(theVehicle)) do
+								local len = dxGetTextWidth(line)
+								if len > fontWidth then
+									fontWidth = len
+								end
+								toBeShowed = toBeShowed.."\n"..line
+								lines = lines + 1
+							end
+
 							local adminDesc = getElementData(theVehicle, "description:admin")
 							if adminDesc and adminDesc ~= "" and adminDesc ~= "\n" and adminDesc ~= "\t" then
 								local len = dxGetTextWidth(adminDesc)
