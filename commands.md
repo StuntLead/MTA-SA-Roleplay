@@ -305,3 +305,67 @@ Two connected markers. Pressing F at one brings you to the other.
 ### The elevator remote
 
 You get one for every elevator you make. Use it from your inventory within 6 metres of a marker to switch who can use the elevator: only players on foot, players and vehicles, only vehicles, or nobody.
+
+## Hunger and thirst
+
+Every character has a Hunger and a Thirst percentage, shown at the top left next to the health. 100% is full, 0% is empty. They are saved per character.
+
+### Who can use what
+
+| Role | `/sethunger` | `/setthirst` |
+|---|:---:|:---:|
+| Scripter | Yes | Yes |
+| Trial Scripter | No | No |
+| Everyone else, including admins | No | No |
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `/sethunger [player] [0-100]` | Changes the hunger of a player |
+| `/setthirst [player] [0-100]` | Changes the thirst of a player |
+| `/sethunger [0-100]`, `/setthirst [0-100]` | Changes your own |
+
+Go off staff duty to try it on yourself: staff on duty don't notice hunger and thirst.
+
+### How it works
+
+- **Speed:** a full Hunger lasts 3 hours of playing and a full Thirst 2 hours. Sprinting uses extra thirst, about 7.5% per minute.
+- **Paused:** nothing goes down while offline, dead, AFK, in admin jail or on staff duty.
+- **Hunger at 20% or lower:** the vision fades out and in again. The lower the hunger, the darker, longer and more often. At 0% it is almost black for a moment, about every 6 seconds. Nothing else happens.
+- **Thirst:** decides how long someone can sprint before they are tired: about 2 minutes at 100%, 1 minute at 50% and 5 seconds at 0%. While tired they can't sprint for 10 seconds. The time left is shown at the top left.
+- **Health:** food and drinks don't change it. Only medics, medicine and staff commands do.
+- **After dying:** hunger and thirst are at least 50%.
+
+### What food and drinks give
+
+| Item | Hunger | Thirst |
+|---|---:|---:|
+| Turkey | 60% | |
+| Mixed Dinner Tray | 50% | |
+| Burger | 35% | |
+| Pinnekjott | 35% | |
+| Generic Food | 30% | |
+| Sandwich | 25% | |
+| Hotdog | 20% | |
+| Christmas Pudding | 20% | |
+| Taco | 15% | |
+| Pancake | 15% | |
+| Donut | 10% | |
+| Cookie | 5% | |
+| Fruit | 10% | 10% |
+| Vegetable | 10% | 5% |
+| Cabbage | 10% | 5% |
+| Water | | 45% |
+| Generic Drink | | 30% |
+| Coca-Cola Christmas | | 25% |
+| Softdrink | | 20% |
+| Small Juice Carton | | 20% |
+| Small Milk Carton | 5% | 20% |
+| Eggnog | 5% | 15% |
+| Coffee | | 15% |
+| Beer | | 10% |
+| Vodka | | -5% |
+| Whiskey | | -5% |
+
+The portions are at the top of `item-system/s_item_system.lua`, and the speeds in `realism/needs/g_needs.lua`.
