@@ -444,3 +444,50 @@ Go off staff duty to try it on yourself: staff on duty don't notice hunger and t
 | Whiskey | | -5% |
 
 The portions are at the top of `item-system/s_item_system.lua`, and the speeds in `realism/needs/g_needs.lua`.
+
+## Tesla taxi
+
+A self-driving taxi that players order with the Tesla app ("T") on their phone. There is no command for it. It is the vehicle with ID 37 of the Government of Los Santos.
+
+### Who can use what
+
+| What | Who |
+|---|---|
+| Order a ride | Everyone with a phone |
+| Drive the car by hand while nobody has ordered it | Government of Los Santos, Scripters, Trial Admins and higher |
+
+### How to order
+
+1. Go outside, close to a road.
+2. Open the phone and press the **Tesla** app.
+3. Choose **Pershing Square**, **Unity Station** or **Pick on the map**, and **Bank** or **Cash**.
+4. Check the price and the distance, then press **Order**. The money is taken right away and goes to the Government of Los Santos.
+5. Wait at the red arrow. The car is the red dot on the map, and the app shows how long it takes.
+6. Get in as a passenger. The car leaves 6 seconds later. Friends can get in after the customer.
+
+### Price
+
+- $1,500 for the first kilometre, then $500 for each extra kilometre. A started kilometre counts as a full one.
+- The distance is measured along the roads, from where the player orders to the destination.
+- The price is fixed when ordering. If it changed because the player moved, the app shows the new one first and takes nothing.
+- The car picks the customer up within 300 metres of where they ordered.
+
+### Pick on the map
+
+- Drag the map to move it. Zoom with the mouse wheel or the **+** and **-** buttons. **Where I am** goes back to the player (blue dot).
+- Click anywhere to choose a place. The car stops on the closest road, shown by the red dot and the street name. The road can be up to 120 metres away.
+- The price is on the **Go here** button. Press it, then order as usual.
+
+### How it works
+
+- **Driving:** the car keeps to its lane, the speed limits and the traffic lights, and uses its turn signals.
+- **Something in the way:** it stops, honks after 5 seconds and drives around it after 9 seconds. If there is no way around, it passes through after 40 seconds.
+- **Closed gates:** with people inside, the car never goes through a gate. If nobody opens it within 30 seconds, the ride ends there.
+- **Car is busy:** the order gets a place in line, and the app shows how many rides are before it.
+- **Waiting:** the car waits 3 minutes for the customer, then it leaves.
+- **Money back:** never, except when the car can't make it or the `gps` resource is restarted.
+- **Getting out early:** press **Stop here** in the app. Nobody can get out while the car drives.
+- **Damage:** the car can't be damaged or stolen.
+- **After the ride:** it drives back to its parking spot. Use `/park` to put that spot next to a road.
+
+The prices and the destinations are at the top of `gps/tesla/g_tesla_route.lua`.

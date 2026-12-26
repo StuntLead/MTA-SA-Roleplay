@@ -21,6 +21,15 @@
 	<script src="vehiclenodes_g.lua"  type="shared"/>
 	<script src="functions_g.lua" type="shared"/>
 
+	<!-- self-driving taxi, ordered with the Tesla app of the phone -->
+	<script src="tesla/g_tesla_route.lua" type="shared"/>
+	<script src="tesla/s_tesla_roads.lua" type="server"/>
+	<script src="tesla/s_tesla_car.lua" type="server"/>
+	<script src="tesla/s_tesla_orders.lua" type="server"/>
+	<script src="tesla/c_tesla_driver.lua" type="client"/>
+	<script src="tesla/c_tesla_customer.lua" type="client"/>
+	<file src="tesla/horn.wav"/>
+
 	<export function="getPlayerStreetLocation" type="shared" />
 	<script src="c_street_names_on_f11_map.lua" type="client" />
 </meta>
