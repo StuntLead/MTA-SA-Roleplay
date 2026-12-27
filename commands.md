@@ -49,6 +49,29 @@ Commands.add("gate-manager", "Staff: World", {
 
 `access` says who can use it, one of the words is enough. All words are explained at the top of `s_list.lua`. Then use `restart help`.
 
+## Replaced vehicles
+
+The modloader replaces vehicles of the game with other models. Press **F4** (or type `/vehmods` or `/vmods`) to see which ones.
+
+**Access:** Everyone
+
+| Part | What it does |
+|---|---|
+| The list | Every replaced vehicle, with its file in `modloader/vehicles`, its model ID and if it is enabled |
+| Enable / Disable | Switches the selected vehicle. Double-clicking it does the same |
+| Enable all / Disable all | Switches all of them |
+
+- It only changes what you see yourself. Other players keep their own choice.
+- A disabled vehicle looks like the original one of the game.
+- Your choice is remembered, also after you leave the server.
+- With "Enable all" the vehicles come back one by one, so the game doesn't freeze.
+- A vehicle that is added to the modloader later is enabled at first.
+- Vehicles that are replaced by other resources aren't in the list, such as the ambulance and the fire truck in `mods`.
+
+### Adding a vehicle
+
+Put the `.dff` and `.txd` in `modloader/vehicles`, both with the original file name of the game in lowercase, such as `infernus.dff` and `infernus.txd`. Then type `restart modloader` in the server console. The modloader adds them to its `meta.xml` and restarts once more by itself.
+
 ## LSPD CCTV
 
 Cameras placed around the city that on-duty LSPD officers can watch remotely. Scripters place them and decide which ones are online.

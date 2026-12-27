@@ -10,6 +10,7 @@ add("help", "Controls", {
 	{ "", "", "Takes a screenshot. It is saved in the \"screenshots\" folder of MTA.", key = "F12" },
 })
 add("factions", "Controls", { { "", "", "Opens or closes the menu of your factions.", key = "F3", access = "faction" } })
+add("modloader", "Controls", { { "", "", "Shows which vehicles are replaced by the server, to turn them off or on for yourself.", key = "F4" } })
 add("language-system", "Controls", { { "", "", "Opens your languages. You choose the language you speak there.", key = "F6" } })
 add("apps", "Controls", { { "", "", "Opens the player applications.", key = "F7", access = "trial supporter" } })
 add("account", "Controls", { { "", "", "Opens the main menu, with your settings, your characters and more.", key = "F10" } })
@@ -186,6 +187,7 @@ add("carradio", "Vehicles", {
 	{ "radios", "", "Opens the radio stations. You can buy your own station there with GameCoins." },
 })
 add("glue-system", "Vehicles", { { "glue", "", "Fixes you, or the vehicle you drive, to the vehicle you stand on. Use it again to come loose." } })
+add("modloader", "Vehicles", { { "vehmods vmods", "", "Shows which vehicles are replaced by the server, to turn them off or on for yourself.", key = "F4" } })
 add("gps", "Vehicles", { { "gps", "[zip code]", "Shows the way to a zip code. Without one it clears the route. You need a GPS." } })
 add("heligrab", "Vehicles", {
 	{ "grab", "", "Hangs on to the skids of a helicopter you stand next to." },

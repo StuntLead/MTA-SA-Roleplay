@@ -57,6 +57,105 @@ end
 
 
 
+----------------------------------------------------------------------------------------------------
+-- Every player can turn the replaced vehicles off and on for themselves, in the F4 window (gui_c.lua)
+----------------------------------------------------------------------------------------------------
+
+local SETTINGS_FILE = "@vehicle_mods.xml" -- the vehicles that this player turned off
+local SWITCH_INTERVAL = 100 -- ms between two vehicles, the game would freeze for seconds with all of them at once
+
+vehicleMods = {} -- [file name] = model ID, all vehicles that the server replaces
+local disabledVehicles = {} -- [file name] = true
+local switchTimer = nil
+
+local function loadSettings ( )
+    local xml = fileExists ( SETTINGS_FILE ) and xmlLoadFile ( SETTINGS_FILE )
+    if xml then
+        for _,node in ipairs ( xmlNodeGetChildren ( xml ) ) do
+            disabledVehicles[xmlNodeGetAttribute ( node, "name" )] = true
+        end
+        xmlUnloadFile ( xml )
+    end
+end
+
+local function saveSettings ( )
+    local xml = xmlCreateFile ( SETTINGS_FILE, "disabled_vehicles" )
+    if xml then
+        for file in pairs ( disabledVehicles ) do
+            xmlNodeSetAttribute ( xmlCreateChild ( xml, "vehicle" ), "name", file )
+        end
+        xmlSaveFile ( xml )
+        xmlUnloadFile ( xml )
+    end
+end
+
+function isVehicleModEnabled ( file )
+    return not disabledVehicles[file]
+end
+
+function isVehicleModLoaded ( file )
+    return loadedVehicleElements[vehicleMods[file]] ~= nil
+end
+
+local function switchNextVehicle ( )
+    for file,model in pairs ( vehicleMods ) do
+        if isVehicleModEnabled ( file ) ~= isVehicleModLoaded ( file ) then
+            if isVehicleModEnabled ( file ) then
+                loadMod ( "vehicles", file, model )
+            else
+                unloadMod ( model )
+            end
+            
+            if updateVehicleModList then
+                updateVehicleModList ( )
+            end
+            return
+        end
+    end
+    
+    killTimer ( switchTimer )
+    switchTimer = nil
+end
+
+local function switchVehicles ( )
+    if not switchTimer then
+        switchTimer = setTimer ( switchNextVehicle, SWITCH_INTERVAL, 0 )
+    end
+end
+
+function setVehicleModEnabled ( file, enabled )
+    disabledVehicles[file] = not enabled or nil
+    saveSettings ( )
+    switchVehicles ( )
+end
+
+function setAllVehicleModsEnabled ( enabled )
+    for file in pairs ( vehicleMods ) do
+        disabledVehicles[file] = not enabled or nil
+    end
+    saveSettings ( )
+    switchVehicles ( )
+end
+
+-- Two files can be for the same vehicle, such as copcarla and police_la. Only one of them can be used.
+local function getOneModPerVehicle ( replacedVehicles )
+    local files, usedModels, result = {}, {}, {}
+    for file in pairs ( replacedVehicles ) do
+        table.insert ( files, file )
+    end
+    table.sort ( files )
+    for _,file in ipairs ( files ) do
+        local model = replacedVehicles[file]
+        if not usedModels[model] then
+            usedModels[model] = true
+            result[file] = model
+        end
+    end
+    return result
+end
+
+
+
 function replaceVehicleCollisions ( replacedVehicles )
     local totalReplaces = table.size ( replacedVehicles )
     local models = {}
@@ -72,13 +171,9 @@ function replaceVehicleCollisions ( replacedVehicles )
     
     
     function replace ( vehicle, file, model )
-        local txd = engineLoadTXD ( "vehicles/"..file..".txd" )
-        engineImportTXD ( txd, model )
-        
-        local dff = engineLoadDFF ( "vehicles/"..file..".dff", model )
-        local success = engineReplaceModel ( dff, model )
-        
-        outputDebugString ( "Replaced Collision DFF: "..tostring(success) )
+        if isVehicleModEnabled ( file ) then
+            loadMod ( "vehicles", file, model )
+        end
         
         destroyElement ( vehicle )
     end
@@ -133,31 +228,13 @@ addEvent ( "replaceModels", true )
 addEventHandler ( "replaceModels", root, function ( replacedVehicles, replacedWeapons, replacedSkins )
     outputDebugString ( "modloader client: Replacing mods! #vehicles:"..tostring(table.size(replacedVehicles)).." | #weapons:"..tostring(table.size(replacedWeapons)).." | #skins:"..tostring(table.size(replacedSkins)) )
     
-    allVehicleMods = replacedVehicles or {}
-    local saved = (loadVehicleModsSettings and loadVehicleModsSettings()) or {}
-    vehicleStates = vehicleStates or {}
-
-    local totalVehicles = table.size ( replacedVehicles )
-    local scannedVehicles = 0
-    
     -- Vehicles
-    for modelName,modelID in pairs ( replacedVehicles ) do
-        scannedVehicles = scannedVehicles + 1
-        
-        local isEnabled = true
-        if saved[modelName] ~= nil then
-            isEnabled = saved[modelName]
-        end
-        vehicleStates[modelName] = isEnabled
-
-        if isEnabled then
-            loadMod ( "vehicles", modelName, modelID )
-            if allowCollisions and scannedVehicles == totalVehicles then
-                replaceVehicleCollisions ( replacedVehicles )
-            end
-        else
-            unloadMod ( modelID )
-        end
+    vehicleMods = getOneModPerVehicle ( replacedVehicles )
+    loadSettings ( )
+    if allowCollisions and next ( vehicleMods ) then
+        replaceVehicleCollisions ( vehicleMods )
+    else
+        switchVehicles ( )
     end
 
     -- Weapons
@@ -170,7 +247,7 @@ addEventHandler ( "replaceModels", root, function ( replacedVehicles, replacedWe
         loadMod ( "skins", modelName, modelID )
     end
 
-    if refreshVehicleList then
-        refreshVehicleList()
+    if fillVehicleModList then
+        fillVehicleModList ( )
     end
 end )

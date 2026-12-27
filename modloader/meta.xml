@@ -21,4 +21,5 @@
     <file src="vehicles/turismo.dff"></file>
     <file src="vehicles/comet.txd"></file>
     <file src="vehicles/comet.dff"></file>
+    <script src="gui_c.lua" type="client"></script>
 </meta>

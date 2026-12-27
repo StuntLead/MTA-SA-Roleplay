@@ -14,11 +14,23 @@ addEventHandler ( "onResourceStart", resourceRoot, function ( )
         
         local reload = false
         
+        local hasWindow = false
+        
         for index,node in pairs ( xmlNodeGetChildren ( meta ) ) do
             if xmlNodeGetName ( node ) == "file" then
                 mods[xmlNodeGetAttribute(node,"src")] = node
+            elseif xmlNodeGetAttribute ( node, "src" ) == "gui_c.lua" then
+                hasWindow = true
             end
         end  
+        
+        -- Older versions wrote their own copy of meta.xml back when they stopped, which removed the F4 window from it.
+        if not hasWindow then
+            reload = true
+            local newChild = xmlCreateChild ( meta, "script" )
+            xmlNodeSetAttribute ( newChild, "src", "gui_c.lua" )
+            xmlNodeSetAttribute ( newChild, "type", "client" )
+        end
         
         --------------------------------------------------
         
@@ -87,11 +99,8 @@ addEventHandler ( "onResourceStart", resourceRoot, function ( )
         end
         
         if reload then
-            xmlSaveFile ( meta )
-            xmlUnloadFile ( meta )
-            
             outputDebugString ( "New mods saved. Restarting resource.." )
-            restartResource ( resource )
+            restartResource ( )
             
             return true
         end
@@ -135,19 +144,15 @@ end )
 
 
 
-addEventHandler ( "onResourceStop", resourceRoot, function ( )
-    xmlSaveFile ( meta )
-    xmlUnloadFile ( meta )
-end )
-
-
-
+-- meta.xml is only saved when a mod was added or deleted. Saving it on every stop would undo changes that were made by hand.
 _restartResource = restartResource
 function restartResource ( )
+    if not xmlSaveFile ( meta ) then
+        outputDebugString ( "ModLoader can't save meta.xml, so it isn't restarted.", 1 )
+        return false
+    end
+    
     if hasObjectPermissionTo ( resource, "function.restartResource", true ) then
-        xmlSaveFile ( meta )
-        xmlUnloadFile ( meta )
-        
         setTimer ( function ( )
             _restartResource ( resource )
         end, 1000, 1 )
