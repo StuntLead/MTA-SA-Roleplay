@@ -70,6 +70,8 @@ function addLocalizedCommandHandler(command, ...)
 end
 
 -- Main chat: Local IC, Me Actions & Faction IC Radio
+addEvent("chat:said", false) -- what someone said or shouted in the local chat, for other resources
+
 function localIC(source, message, language)
 	if exports['freecam-tv']:isPlayerFreecamEnabled(source) then return end
 	local affectedElements = { }
@@ -115,6 +117,8 @@ function localIC(source, message, language)
 		table.insert(affectedElements, "in"..tostring(dimension))
 	end
 
+	-- pd-system: body cams and dash cams hear it too
+	triggerEvent("chat:said", source, playerName, message, language, languagename, 20, false, playerVehicle and exports.vehicle:isVehicleWindowUp(playerVehicle) and playerVehicle or nil)
 
 	for key, nearbyPlayer in ipairs(getElementsByType( "player" )) do
 		local dist = getElementDistance( source, nearbyPlayer )
@@ -1530,6 +1534,7 @@ function localShout(thePlayer, commandName, ...)
 				end
 			end
 			outputChatBox("[" .. languagename .. "] " .. playerName .. " shouts: " .. message .. "!", thePlayer, r, g, b)
+			triggerEvent("chat:said", thePlayer, playerName, message, language, languagename, 40, true)
 			for index, nearbyPlayer in ipairs(getElementsByType("player")) do
 				if getElementDistance( thePlayer, nearbyPlayer ) < 40 then
 					local nearbyPlayerDimension = getElementDimension(nearbyPlayer)

@@ -294,6 +294,7 @@ g_items = {
 	[273] = { "Generic Fish", "#v", 4, 1604, 0, 90, 0, 0.07, weight = 0.1, preventSpawn = true},
 	[274] = { "Ice Skates", "Perfect for skating on ice!", 6, 1852, 0, 0, 0, 1, weight = 0.1},
 	[275] = { "Bicycle Lock", "Bicycle Lock.", 4, 1271, 0, 0, 0, 0, weight = 0.1}, -- SjoerdPSV 
+	[276] = { "Dash Cam", "Records what happens in front of a vehicle. Put it in the vehicle's inventory to install it.", 7, 2886, 0, 0, 180, 0.1, weight = 0.2 },
 	[284] = { "ANPR System", "Automatic NumberPlate Recognition.", 4, 367, 270, 270, 0, 0, weight = 0.1},
 }
 

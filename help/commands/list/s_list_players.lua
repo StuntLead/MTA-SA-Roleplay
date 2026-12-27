@@ -402,7 +402,8 @@ add("mdc", "Factions", {
 })
 add("pd-system", "Factions", {
 	{ "backup", "", "Shows your colleagues where you are so they can help you, use it again to stop. On duty only.", access = EMERGENCY },
-	{ "checkcctv", "", "Opens the CCTV cameras of the city. The mouse wheel zooms, the arrow keys go to the next camera. On duty only.", access = "f:1" },
+	{ "checkcctv", "", "Opens the cameras of the LSPD: the CCTVs of the city, body cams, the dash cams of patrol cars, and recordings. The mouse wheel zooms, the arrow keys go to the next camera. On duty only.", access = "f:1" },
+	{ "bodycam", "", "Turns your body cam on or off. Officers on duty can watch it live with /checkcctv, and save its last 3 minutes. On duty only.", access = "f:1" },
 	{ "pdcodes", "", "Shows the radio codes of the police.", access = "f:1" },
 	{ "dispatch", "", "Opens the dispatch computer. You need a dispatch device.", access = "f:1 f:50" },
 	{ "ticket", "[vehicle ID]", "Writes a ticket for a player or a vehicle.", access = "f:1 f:2 f:50" },

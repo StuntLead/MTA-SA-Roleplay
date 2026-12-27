@@ -1,6 +1,7 @@
--- LSPD CCTV network: the camera list, the scripter's management list and the camera view.
+-- LSPD CCTV network: the camera window, the scripter's management list and the view of a CCTV.
 
 local WINDOW_WIDTH, WINDOW_HEIGHT = 560, 400
+local WATCH_WIDTH, WATCH_HEIGHT = 700, 460 -- for officers, with the tabs of cams/c_cams_window.lua
 
 local FIELD_OF_VIEW = Cctv.FIELD_OF_VIEW
 local MIN_FIELD_OF_VIEW = 10
@@ -89,6 +90,7 @@ local function destroyWindow()
 	if not gui then
 		return
 	end
+	CamsWindow.close()
 	destroyElement(gui.window)
 	gui = nil
 	confirmDeleteID = nil
@@ -140,7 +142,7 @@ local function onWindowClick(button)
 end
 
 addEvent("lspdcctv:openWindow", true)
-addEventHandler("lspdcctv:openWindow", resourceRoot, function(mode, list)
+addEventHandler("lspdcctv:openWindow", resourceRoot, function(mode, list, tab)
 	destroyWindow()
 
 	if getElementData(localPlayer, "exclusiveGUI") then
@@ -149,12 +151,22 @@ addEventHandler("lspdcctv:openWindow", resourceRoot, function(mode, list)
 		return
 	end
 
-	local title = mode == "manage" and "LSPD CCTV Management" or "LSPD CCTV Network"
-	local window = guiCreateWindow(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, title, false)
+	local isManaging = mode == "manage"
+	local title = isManaging and "LSPD CCTV Management" or "LSPD Camera Network"
+	local width, height = isManaging and WINDOW_WIDTH or WATCH_WIDTH, isManaging and WINDOW_HEIGHT or WATCH_HEIGHT
+	local window = guiCreateWindow(0, 0, width, height, title, false)
 	guiWindowSetSizable(window, false)
 	exports.global:centerWindow(window)
 
-	local grid = guiCreateGridList(10, 28, WINDOW_WIDTH - 20, WINDOW_HEIGHT - 82, false, window)
+	local grid, panel, cctvTab
+	local panelWidth, panelHeight = width - 20, height - 78
+	if isManaging then
+		grid = guiCreateGridList(10, 28, width - 20, height - 82, false, window)
+	else
+		panel = guiCreateTabPanel(10, 26, panelWidth, panelHeight, false, window)
+		cctvTab = guiCreateTab("CCTV", panel)
+		grid = guiCreateGridList(8, 8, panelWidth - 16, panelHeight - 82, false, cctvTab)
+	end
 	guiGridListSetSortingEnabled(grid, false)
 
 	gui = {
@@ -170,21 +182,24 @@ addEventHandler("lspdcctv:openWindow", resourceRoot, function(mode, list)
 		buttons = {},
 	}
 
-	local buttonY = WINDOW_HEIGHT - 44
-	if mode == "manage" then
+	local buttonY = height - 44
+	if isManaging then
 		gui.buttons.edit = guiCreateButton(10, buttonY, 129, 32, "Edit in 3D", false, window)
 		gui.buttons.toggle = guiCreateButton(147, buttonY, 129, 32, "Set offline", false, window)
 		gui.buttons.delete = guiCreateButton(284, buttonY, 129, 32, "Delete", false, window)
 	else
-		gui.buttons.view = guiCreateButton(10, buttonY, 170, 32, "View", false, window)
+		gui.buttons.view = guiCreateButton(8, panelHeight - 66, 150, 30, "View", false, cctvTab)
 		addEventHandler("onClientGUIDoubleClick", grid, viewSelected, false)
 	end
-	gui.buttons.close = guiCreateButton(WINDOW_WIDTH - 139, buttonY, 129, 32, "Close", false, window)
+	gui.buttons.close = guiCreateButton(width - 139, buttonY, 129, 32, "Close", false, window)
 	addEventHandler("onClientGUIClick", window, onWindowClick)
 
 	showCursor(true)
 	setElementData(localPlayer, "exclusiveGUI", true, false)
 	fillList(list)
+	if panel then
+		CamsWindow.open(panel, panelWidth, panelHeight, tab)
+	end
 end)
 
 addEvent("lspdcctv:refresh", true)
@@ -262,8 +277,16 @@ local KEYS = {
 	backspace = requestStop,
 }
 
+-- Turns off the cursor of the M key (/togglecursor), which stays on when a window closes. Also for the body and dash cams.
+function Cctv.hideCursor()
+	if isCursorShowing() then
+		executeCommandHandler("togglecursor")
+	end
+end
+
 local function onKey(key)
-	if not isChatBoxInputActive() and not isConsoleActive() and not isCursorShowing() then
+	-- They also work with the cursor on, or a player who has it on could not leave.
+	if not isChatBoxInputActive() and not isConsoleActive() then
 		KEYS[key](key)
 	end
 end
@@ -313,6 +336,7 @@ addEventHandler("lspdcctv:startView", resourceRoot, function(camera)
 	end
 
 	setElementData(localPlayer, "exclusiveGUI", true, false)
+	Cctv.hideCursor()
 	for key in pairs(KEYS) do
 		bindKey(key, "down", onKey)
 	end

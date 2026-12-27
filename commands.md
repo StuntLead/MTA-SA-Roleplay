@@ -145,7 +145,7 @@ Opens the management window, which lists every CCTV with its ID, name, location 
 
 **Access:** LSPD members who are on duty
 
-Opens the list of every CCTV, showing which are online and which are offline. Select an online one and click **View**, or double-click it, to watch it. Offline ones can't be watched.
+Opens the cameras of the LSPD. The first tab lists every CCTV, showing which are online and which are offline. Select an online one and click **View**, or double-click it, to watch it. Offline ones can't be watched. The other tabs are for [body cams, dash cams and recordings](#body-cams-and-dash-cams).
 
 You must be on foot, and you can't move while watching. Typing `/checkcctv` again while watching exits the camera.
 
@@ -157,6 +157,69 @@ You must be on foot, and you can't move while watching. Typing `/checkcctv` agai
 | Backspace | Exits back to the list |
 
 The camera disconnects by itself if you go off duty, leave the LSPD, die or change character, or if the CCTV is set offline or deleted.
+
+## Body cams and dash cams
+
+Officers can turn on a body cam, every LSPD car has a dash cam, and everyone can buy a dash cam for their own car. Each camera remembers its last 3 minutes, so something that just happened can still be watched again and saved.
+
+### Who sees what
+
+| Camera | Where it comes from | Who can watch it |
+|---|---|---|
+| Body cam | `/bodycam` | On-duty LSPD members, with `/checkcctv` |
+| Dash cam of an LSPD car | Built in | On-duty LSPD members, with `/checkcctv` |
+| Dash cam of a private car | Bought in a shop | Only the owner, with the **Dash Cam** app on their phone |
+| Dash cam of another faction's car | Bought in a shop | The leaders of that faction, with the app |
+
+### `/bodycam`
+
+**Access:** LSPD members who are on duty
+
+Turns your body cam on or off. People nearby see it in the chat, and "BODY CAM ON" is on your screen while it is on. It turns off by itself when you go off duty.
+
+### Buying a dash cam
+
+1. Buy the **Dash Cam** ($1,200) in the Electronics Store or at Rapid Auto Parts.
+2. Put it in the inventory of your car. It works right away, and stops when it is taken out.
+3. Open the **Dash Cam** app on your phone.
+
+| In the app | What it does |
+|---|---|
+| Live | Shows what the car sees now. You must be on foot |
+| Replay | Plays the last 3 minutes again |
+| Save | Keeps the last 3 minutes, in the tab **Recordings**. You can have 10 recordings |
+| Recordings: Watch | Plays a saved recording |
+| Recordings: To LSPD | Gives a copy to the LSPD, for example after a hit-and-run. Officers on duty get a message |
+| Recordings: Delete | Click twice. The LSPD keeps its copy |
+
+A dash cam records while someone is in the car or within 40 metres of it. The memory is empty again after a server restart, but saved recordings stay.
+
+### In `/checkcctv`
+
+| Tab | Button | What it does |
+|---|---|---|
+| Body & dash cams | Watch live | Shows what the officer or car sees now |
+| | Replay last 3 minutes | Plays them again |
+| | Save last 3 minutes | Puts them in the tab **Recordings**, for all officers |
+| Recordings | Watch | Plays a recording of an officer, or one that a player gave to the LSPD |
+| | Delete | Leaders of the LSPD only. Click twice |
+
+### Keys while watching
+
+| Key | Live | Recording |
+|---|---|---|
+| Mouse wheel | Zooms | Zooms |
+| Left / Right arrow | Previous / next camera in use | 10 seconds back / forward |
+| Space | | Pause and play |
+| Backspace | Exit | Exit |
+
+### Sound
+
+What people say or shout near a camera is shown to the ones who watch it, marked with `[CAM]`, and in recordings as subtitles. Whispers, `/me`, `/do` and the radio are not. In a car with closed windows, only a camera in that car hears it. Languages count: you only understand the ones your character speaks.
+
+### Recordings are not videos
+
+A recording keeps where the cars and people were, and plays that again. So cars look undamaged in it, and animations such as dancing or cuffs are not shown.
 
 ## Strobe lights
 

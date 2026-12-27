@@ -749,6 +749,8 @@ function useItem(itemSlot, additional)
 			outputChatBox("Nice duty belt you got there. ;)", source, 0, 255, 0)
 		elseif itemID == 130 then
 			outputChatBox("Place this alarm system in a vehicle inventory to install it.", source, 0, 255, 0)
+		elseif itemID == 276 then
+			outputChatBox("Place this dash cam in your vehicle's inventory to install it. Then watch it with the Dash Cam app on your phone.", source, 0, 255, 0)
 		elseif itemID == 132 then
 			takeItemFromSlot(source, itemSlot)
 			outputChatBox("You took your " .. itemValue .. " prescription.", source)

@@ -242,6 +242,7 @@ g_shops = {
 			{ name = "HVT 358 Portable Spark Nano 4.0 ((50 /chance))", description = "GPS HVT 358 Spark Nano 4.0 Portable ((50 /chance to be found)), by Viozy", price = 345 / priceReduce, itemID = 205, itemValue = "Viozy HVT 358 Portable Spark Nano 4.0 ((50 /chance))" },
 			{ name = "Hidden Vehicle Tracker 272 Micro ((30 /chance))", description = "GPS HVT 272 Micro, easy installation ((30 /chance to be found)), by Viozy", price = 840 / priceReduce, itemID = 204, itemValue = "Viozy Hidden Vehicle Tracker 272 Micro ((30 /chance))" },
 			{ name = "Hidden Vehicle Tracker 315 Pro ((Undetectable))", description = "GPS HVT 315 Pro, easy installation ((and undetectable)), by Viozy", price = 2229 / priceReduce, itemID = 203, itemValue = "Viozy Hidden Vehicle Tracker 315 Pro ((Undetectable))" },
+			{ name = "Dash Cam", description = "For your car: films the road and keeps the last 3 minutes. Watch it on your phone.", price = 1200 / priceReduce, itemID = 276 },
 		},
 		{
 			name = "Discount Tires",
@@ -289,6 +290,7 @@ g_shops = {
 			{ name = "Portable TV", description = "A portable TV to watch the TV.", price = 750, itemID = 104 },
 			{ name = "Toll Pass", description = "For your car: Automatically charges you when driving through a toll gate.", price = 400, itemID = 118 },
 			{ name = "Vehicle Alarm System", description = "Protect your vehicle with an alarm.", price = 1000, itemID = 130 },
+			{ name = "Dash Cam", description = "For your car: films the road and keeps the last 3 minutes. Watch it on your phone.", price = 1200, itemID = 276 },
 			{ name = "Car Battery Charger", description = "Can quickly charge almost every battery type, and it's a great choice for home mechanics and small shops.", price = 150, itemID = 232, itemValue = 1},
 			{ name = "Night Vision Goggles", description = "A robust, dependable, high-performance night vision system.", price = 4499, itemID = 115, itemValue = 44 },
 			{ name = "Infrared Goggles", description = "Lightweight, rugged and a top notch performer and an exceptional choice for hands-free usage.", price = 7499, itemID = 115, itemValue = 45 },
