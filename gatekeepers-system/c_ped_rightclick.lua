@@ -55,15 +55,8 @@ function clickPed(button, state, absX, absY, wx, wy, wz, element)
 						local isTollped = getElementData(element,"ped:tollped")
 						local isShopKeeper = getElementData(element,"shopkeeper") or false
 
-						if (ped=="Steven Pullman") then
-							triggerServerEvent( "startStevieConvo", getLocalPlayer())
-							if (getElementData(element, "activeConvo")~=1) then
-								triggerEvent ( "stevieIntroEvent", getLocalPlayer()) -- Trigger Client side function to create GUI.
-							end
-						elseif (ped=="Hunter") then
-							triggerServerEvent( "startHunterConvo", getLocalPlayer())
-						elseif (ped=="Rook") then
-							triggerServerEvent( "startRookConvo", getLocalPlayer())
+						if (ped=="Steven Pullman") or (ped=="Hunter") or (ped=="Rook") then
+							triggerServerEvent("dealers:talk", element)
 						elseif (ped=="Victoria Greene") then
 							triggerEvent("cSANGreeting", getLocalPlayer())
 						elseif (ped=="Jessie Smith") then

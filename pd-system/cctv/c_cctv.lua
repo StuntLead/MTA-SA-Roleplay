@@ -2,12 +2,10 @@
 
 local WINDOW_WIDTH, WINDOW_HEIGHT = 560, 400
 
-local FIELD_OF_VIEW = 70 -- not zoomed in
+local FIELD_OF_VIEW = Cctv.FIELD_OF_VIEW
 local MIN_FIELD_OF_VIEW = 10
 local ZOOM_STEP = 0.85 -- each wheel click narrows the view to 85%
 local MOUSE_SENSITIVITY = 0.1
-local START_PITCH = -15
-local MIN_PITCH, MAX_PITCH = -80, 25
 local MAX_TURN = 100 -- degrees to either side of where the camera points
 
 local CONTROLS = {
@@ -55,6 +53,7 @@ local function updateButtons()
 	if not camera or camera.id ~= confirmDeleteID then
 		confirmDeleteID = nil
 	end
+	guiSetEnabled(gui.buttons.edit, camera ~= nil)
 	guiSetEnabled(gui.buttons.toggle, camera ~= nil)
 	guiSetText(gui.buttons.toggle, camera and camera.online and "Set offline" or "Set online")
 	guiSetEnabled(gui.buttons.delete, camera ~= nil)
@@ -122,6 +121,8 @@ local function onWindowClick(button)
 	local camera = getSelectedCamera()
 	if camera and source == gui.buttons.view then
 		viewSelected()
+	elseif camera and source == gui.buttons.edit then
+		triggerServerEvent("lspdcctv:edit", resourceRoot, camera.id)
 	elseif camera and source == gui.buttons.toggle then
 		confirmDeleteID = nil
 		triggerServerEvent("lspdcctv:setOnline", resourceRoot, camera.id, not camera.online)
@@ -171,13 +172,14 @@ addEventHandler("lspdcctv:openWindow", resourceRoot, function(mode, list)
 
 	local buttonY = WINDOW_HEIGHT - 44
 	if mode == "manage" then
-		gui.buttons.toggle = guiCreateButton(10, buttonY, 170, 32, "Set offline", false, window)
-		gui.buttons.delete = guiCreateButton(190, buttonY, 170, 32, "Delete", false, window)
+		gui.buttons.edit = guiCreateButton(10, buttonY, 129, 32, "Edit in 3D", false, window)
+		gui.buttons.toggle = guiCreateButton(147, buttonY, 129, 32, "Set offline", false, window)
+		gui.buttons.delete = guiCreateButton(284, buttonY, 129, 32, "Delete", false, window)
 	else
 		gui.buttons.view = guiCreateButton(10, buttonY, 170, 32, "View", false, window)
 		addEventHandler("onClientGUIDoubleClick", grid, viewSelected, false)
 	end
-	gui.buttons.close = guiCreateButton(WINDOW_WIDTH - 180, buttonY, 170, 32, "Close", false, window)
+	gui.buttons.close = guiCreateButton(WINDOW_WIDTH - 139, buttonY, 129, 32, "Close", false, window)
 	addEventHandler("onClientGUIClick", window, onWindowClick)
 
 	showCursor(true)
@@ -220,7 +222,7 @@ local function onMouseMove(_, _, x, y)
 	local turn = view.turn - (x - screenWidth / 2) * sensitivity
 	local pitch = view.pitch - (y - screenHeight / 2) * sensitivity
 	view.turn = math.max(-MAX_TURN, math.min(MAX_TURN, turn))
-	view.pitch = math.max(MIN_PITCH, math.min(MAX_PITCH, pitch))
+	view.pitch = math.max(Cctv.MIN_PITCH, math.min(Cctv.MAX_PITCH, pitch))
 end
 
 local function drawText(text, y, scale, alignX)
@@ -292,7 +294,6 @@ addEventHandler("lspdcctv:startView", resourceRoot, function(camera)
 	local previous = view
 	view = camera
 	view.turn = 0
-	view.pitch = START_PITCH
 	view.fov = FIELD_OF_VIEW
 	view.skipFrames = 5
 

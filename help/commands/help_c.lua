@@ -9,46 +9,14 @@
 
 local myWindow = nil
 local loading = nil
-local tab, grid, col = {}, {}, {}
-local currentCate = "Chat"
+local windowWidth = 800
+local tabPanel, tabCommands
 function bindKeys()
 	bindKey("F1", "down", F1RPhelp)
-	triggerLatentServerEvent("sendCmdsHelpToClient", localPlayer)
 end
 addEventHandler("onClientResourceStart", resourceRoot, bindKeys)
 
 local gui = { reportWindow = {} }
-
-local cmds = {}
-function getCmdsHelpFromServer(cmds1)
-	if cmds1 and type(cmds1) == "table" then
-		cmds = cmds1
-	end
-	if myWindow and isElement( myWindow ) then
-		updateCmdList()
-	end
-end
-addEvent("getCmdsHelpFromServer", true)
-addEventHandler("getCmdsHelpFromServer", root, getCmdsHelpFromServer)
-
-local categories = {
-	[1] = "Chat",
-	[2] = "Factions",
-	[3] = "Vehicles",
-	[4] = "Properties",
-	[5] = "Items",
-	[6] = "Jobs",
-	[7] = "Misc",
-}
-
-function getCateIDFromName(name)
-	for i, cate in pairs(categories) do
-		if cate == name then
-			return i
-		end
-	end
-	return 1
-end
 
 local perms = {
 	[0] = "Player",
@@ -81,18 +49,19 @@ function F1RPhelp( key, keyState )
 		local xmlOverview = xmlLoadFile( "commands/overview.xml" )
 		local xmlRules = xmlLoadFile( "commands/rules.xml" )
 
-		myWindow = guiCreateWindow ( 0, 0, 800, 600, "OwlGaming - Help Center", false )
+		windowWidth = math.max(800, math.min(1000, (guiGetScreenSize()) - 20)) -- wider when it fits, so more of the commands can be read
+		myWindow = guiCreateWindow ( 0, 0, windowWidth, 600, "OwlGaming - Help Center", false )
 		exports.global:centerWindow(myWindow)
 		guiWindowSetSizable(myWindow, false)
-		local tabPanel = guiCreateTabPanel ( 0, 0.04, 1, 1, true, myWindow )
+		tabPanel = guiCreateTabPanel ( 0, 0.04, 1, 0.95, true, myWindow )
 
 		gui.reportWindow.main = guiCreateTab( "Report Center", tabPanel )
         -- draw the upper part of the tab.
         populateReportCenter()
 
 
-		local tabCommands = guiCreateTab( "Commands & Controls Help", tabPanel )
-		local tabCommands2, newCmdBtn = nil, nil
+		tabCommands = guiCreateTab( "Commands & Controls Help", tabPanel )
+		createCommandsTab(tabCommands)
 
 		local tabRules = guiCreateTab( "Server Rules", tabPanel )
 		--[[local memoRules = guiCreateMemo (  0.02, 0.02, 0.96, 0.96, getElementData(getResourceRootElement(getResourceFromName("account-system")), "rules:text") or "Error fetching rules...", true, tabRules )
@@ -123,56 +92,6 @@ function F1RPhelp( key, keyState )
 		xmlUnloadFile( xmlExplained )
 		xmlUnloadFile( xmlOverview )
 
-
-		if canEditCmds() then
-			tabCommands2 = guiCreateTabPanel ( 0, 0, 1, 0.95, true, tabCommands )
-			newCmdBtn = guiCreateButton(0, 0.95, 1 , 0.05, "Create a new command",true,tabCommands)
-			guiSetFont(newCmdBtn, "default-bold-small")
-			addEventHandler("onClientGUIClick", newCmdBtn, function()
-				if source == newCmdBtn then
-					openNewCommand()
-				end
-			end)
-		else
-			tabCommands2 = guiCreateTabPanel ( 0, 0, 1, 1, true, tabCommands )
-		end
-
-		for i, cateName in ipairs(categories) do
-			tab[i] = guiCreateTab( cateName, tabCommands2 )
-		end
-
-		addEventHandler("onClientGUITabSwitched", root, tabSwitch)
-
-		for category = 1, 7 do
-			grid[category] = guiCreateGridList(0, 0, 1, 1, true, tab[category])
-			col[category] = {}
-			col[category][1] = guiGridListAddColumn (grid[category], "ID", 0.06)
-			col[category][2] = guiGridListAddColumn (grid[category], "Command", 0.15)
-			col[category][3] = guiGridListAddColumn (grid[category], "Hotkey", 0.15)
-			col[category][4] = guiGridListAddColumn (grid[category], "Explanation", 0.5)
-			col[category][5] = guiGridListAddColumn (grid[category], "Permission", 0.1)
-			if canEditCmds() then
-				addEventHandler( "onClientGUIDoubleClick", grid[category],
-					function( button )
-						if button == "left" then
-							local row, col = -1, -1
-							local row, col = guiGridListGetSelectedItem(grid[category])
-							if row ~= -1 and col ~= -1 then
-								local id = guiGridListGetItemText( grid[category] , row, 1 )
-								local cmd = guiGridListGetItemText( grid[category] , row, 2 )
-								local key = guiGridListGetItemText( grid[category] , row, 3 )
-								local ex = guiGridListGetItemText( grid[category] , row, 4 )
-								local perm = guiGridListGetItemText( grid[category] , row, 5 )
-								openNewCommand(id, perm, cmd, key, ex)
-							else
-								exports.global:playSoundError()
-							end
-						end
-					end,
-				false)
-			end
-		end
-		updateCmdList()
 
 		local tabMantis = guiCreateTab( "Bug Reporter", tabPanel )
 		local browserMantis = guiCreateBrowser(0.02, 0.02, 0.96, 0.96, false, false, true, tabMantis)
@@ -290,7 +209,7 @@ function populateReportCenter( submited )
 	end
 
 	local margin = 20
-	gui.reportWindow.topPanel = guiCreateScrollPane(10+margin, 8+margin, 762, 454, false, gui.reportWindow.main)
+	gui.reportWindow.topPanel = guiCreateScrollPane(10+margin+(windowWidth-800)/2, 8+margin, 762, 454, false, gui.reportWindow.main)
 	local pending_report = getElementData( localPlayer, "reportNum")
 	if submited then
 		local l = guiCreateLabel ( 0, 0, 1, 1, "Thank you for submitting your report. Please allow us a couple of minutes to reach back to you.", true, gui.reportWindow.topPanel )
@@ -357,25 +276,6 @@ function populateReportCenter( submited )
 	end
 end
 
-function updateCmdList()
-	for i, cateName in ipairs(categories) do
-		guiGridListClear(grid[i])
-	end
-
-	for i, cmd in ipairs(cmds) do
-		local canAccess, requiredRank = getCmdPerms(tonumber(cmd["permission"]))
-		if canAccess or exports.integration:isPlayerScripter(localPlayer) then
-			local category = tonumber(cmd["category"]) or 0
-			local row = guiGridListAddRow ( grid[category] )
-			guiGridListSetItemText ( grid[category], row, 1, cmd["id"], false, true)
-			guiGridListSetItemText ( grid[category], row, 2, cmd["command"], false, false)
-			guiGridListSetItemText ( grid[category], row, 3, cmd["hotkey"] or "N/A", false, false)
-			guiGridListSetItemText ( grid[category], row, 4, cmd["explanation"] or "N/A", false, false)
-			guiGridListSetItemText ( grid[category], row, 5, requiredRank , false, false)
-		end
-	end
-end
-
 function togF1Menu(state)
 	if myWindow and isElement(myWindow) then
 		guiSetEnabled(myWindow, state)
@@ -384,7 +284,6 @@ end
 
 function closeF1RPhelp()
 	if myWindow and isElement(myWindow) and not loading then
-		removeEventHandler("onClientGUITabSwitched", root, tabSwitch)
 		destroyElement(myWindow)
 		myWindow = nil
 		showCursor(false)
@@ -394,29 +293,13 @@ function closeF1RPhelp()
 	end
 end
 
-function getCmdPerms(perm)
-	if perm >=0 and perm <=10 then --Admins
-		local adminLevel = getElementData(localPlayer, "admin_level") or 0
-		if adminLevel >= perm then
-			return true, exports.global:getAdminTitles()[perm] or "Player"
-		else
-			return false, exports.global:getAdminTitles()[perm] or "Player"
-		end
-	elseif perm >=11 and perm <=20 then --Supporters
-		return exports.integration:isPlayerSupporter(localPlayer) or exports.integration:isPlayerTrialAdmin(localPlayer), "Supporter"
-	elseif perm >=21 and perm <=30 then --VCTs
-		return exports.integration:isPlayerVCTMember(localPlayer) or exports.integration:isPlayerAdmin(localPlayer), "VCT Member"
-	elseif perm >=31 and perm <=40 then --Mappers
-		return exports.integration:isPlayerMappingTeamMember(localPlayer) or exports.integration:isPlayerTrialAdmin(localPlayer), "Mapper"
-	elseif perm >=41 and perm <=50 then --Scripter
-		return exports.integration:isPlayerScripter(localPlayer), "Scripter"
-	else
-		return false, "Player"
-	end
-end
-
 local gui = {}
-function openNewCommand(id, perm, cmd, key, ex)
+-- Without a command it makes a new one
+function openNewCommand(command)
+	command = command or {}
+	local id, cmd, key, ex = command.id, command.command, command.key, command.text
+	local perm = perms[command.permission] or "Player"
+	local currentCate = Commands.CATEGORIES[command.category] or getSelectedCategoryName()
 	closeNewCommand()
 	togF1Menu(false)
 	exports.global:playSoundSuccess()
@@ -435,8 +318,8 @@ function openNewCommand(id, perm, cmd, key, ex)
 	gui.l5 = guiCreateLabel(margin, margin+lineH2, col1, lineH, "Category:", false, gui.wNewStation)
 	guiSetFont(gui.l5, "default-bold-small")
 	guiLabelSetVerticalAlign(gui.l5, "center", true)
-	gui.eCate = guiCreateComboBox(margin+col1, margin+lineH2, w-margin*2-col1, lineH, currentCate or "Chat", false, gui.wNewStation)
-	for i, cateName in ipairs(categories) do
+	gui.eCate = guiCreateComboBox(margin+col1, margin+lineH2, w-margin*2-col1, lineH, currentCate, false, gui.wNewStation)
+	for i, cateName in ipairs(Commands.CATEGORIES) do
 		guiComboBoxAddItem(gui.eCate, cateName)
 	end
 	exports.global:guiComboBoxAdjustHeight(gui.eCate, 5)
@@ -486,8 +369,8 @@ function openNewCommand(id, perm, cmd, key, ex)
 	addEventHandler("onClientGUIClick", gui.bOk, function()
 		if source == gui.bOk then
 			exports.global:playSoundCreate()
-			local cate1 = guiComboBoxGetItemText(gui.eCate, guiComboBoxGetSelected ( gui.eCate )) or currentCate or "Chat"
-			cate1 = getCateIDFromName(cate1)
+			local cate1 = guiComboBoxGetItemText(gui.eCate, guiComboBoxGetSelected ( gui.eCate )) or currentCate
+			cate1 = Commands.getCategoryID(cate1) or Commands.getCategoryID(currentCate)
 			local perm1 = guiComboBoxGetItemText(gui.ePerm, guiComboBoxGetSelected ( gui.ePerm )) or perm or "Player"
 			perm1 = getPermIDFromName(perm1)
 			local cmd1 = guiGetText(gui.eName)
@@ -535,15 +418,14 @@ function closeNewCommand()
 	end
 end
 
-function tabSwitch(theTab)
-	for i, cateName in ipairs(categories) do
-		if theTab == tab[i] then
-			currentCate = cateName
-			break
-		end
-	end
+function canEditCmds()
+	return exports.integration:isPlayerTrialAdmin(localPlayer) -- the server only takes changes from them
 end
 
-function canEditCmds()
-	return exports.integration:isPlayerTrialAdmin(localPlayer) or exports.integration:isPlayerSupporter(localPlayer)
-end
+-- While you type in the search box, the key F1 doesn't reach its bind. It should still close the window.
+addEventHandler("onClientKey", root, function(key, isPressed)
+	if key == "F1" and isPressed and myWindow and guiGetInputEnabled() and guiGetSelectedTab(tabPanel) == tabCommands and guiGetEnabled(myWindow) then
+		cancelEvent()
+		closeF1RPhelp()
+	end
+end)

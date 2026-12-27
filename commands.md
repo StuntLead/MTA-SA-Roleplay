@@ -1,5 +1,54 @@
 # Commands
 
+## F1 help
+
+Press **F1** and open the tab **Commands & Controls Help**. It lists the commands and keys of the server, and everyone only sees the ones they can use.
+
+### What everyone sees
+
+| Player | Sees |
+|---|---|
+| Everyone | Controls, chat, phone, vehicles, properties, items, animations and other commands for all players |
+| Faction member | Also the commands of their own factions. Leaders also see what their permissions allow, such as `/hq` |
+| Someone with a job or a donator perk | Also the commands of that job or perk |
+| Staff | Also the commands of their own ranks: Trial Admin to Head Admin, Supporter, Vehicle Team, Mapping Team, Faction Team |
+| Script Tester, Trial Scripter and Scripter | Also the scripter commands of their rank |
+
+- Someone with more than one rank sees the commands of all of them.
+- A command that only works on duty is also shown off duty. Its text says so.
+- Commands of a resource that isn't running are hidden.
+- The list is made again each time the window opens, so a new rank or faction shows the next time you press F1.
+
+### The window
+
+| Part | What it does |
+|---|---|
+| Categories, left | Shows one category, with the number of commands in it |
+| Search | Finds a command by its name, key or description, in the chosen category |
+| Click a command | Shows how to type it, the full description and who can use it |
+| Create a new command | Adds your own line to the list. Trial Admin and higher |
+| Double-click a line that staff added | Changes or deletes it. Trial Admin and higher |
+
+A line that staff added for a command that is already in the server's list isn't shown. The server's own line is used.
+
+### Adding a new command to the list
+
+The list doesn't fill itself. After making a new command, add a line in `help/commands/list/`:
+
+| File | For |
+|---|---|
+| `s_list_players.lua` | Players, factions, jobs and controls |
+| `s_list_animations.lua` | Animations |
+| `s_list_staff.lua` | Staff and scripters |
+
+```lua
+Commands.add("gate-manager", "Staff: World", {
+	{ "gates", "", "Opens the list of gates.", access = "trial scripter mapper" },
+})
+```
+
+`access` says who can use it, one of the words is enough. All words are explained at the top of `s_list.lua`. Then use `restart help`.
+
 ## LSPD CCTV
 
 Cameras placed around the city that on-duty LSPD officers can watch remotely. Scripters place them and decide which ones are online.
@@ -20,11 +69,11 @@ Cameras placed around the city that on-duty LSPD officers can watch remotely. Sc
 
 **Access:** Scripter (not Trial Scripter)
 
-Places a new CCTV where you are standing, looking the way you are facing. It is online straight away and stays after a server restart.
+Opens the 3D editor to place a new CCTV. Nothing is added until you click **Save**. It is online straight away and stays after a server restart.
 
-- `name` is optional, up to 50 characters. Without one, the list shows the CCTV's number, such as "CCTV #4".
-- The location shown in the list is filled in automatically from where you are standing.
-- To put it on a wall, stand with your back against the wall.
+- `name` is optional, up to 50 characters, and can still be changed in the editor. Without one, the list shows the CCTV's number, such as "CCTV #4".
+- Stand in front of a wall: the CCTV starts on that wall, about 3 metres above the ground. Without a wall it starts in front of you.
+- The location shown in the list is filled in automatically.
 - It also works inside interiors.
 
 Examples:
@@ -34,6 +83,28 @@ Examples:
 /addcctvlspd Bank Entrance
 ```
 
+**The 3D editor**
+
+| Control | What it does |
+|---|---|
+| Move | Drag the red (out), green (side) or blue (up) arrow. |
+| Turn | Drag a ring: blue turns, green tilts up and down, red leans. Hold Shift for steps of 15 degrees. |
+| On a wall | The CCTV follows the mouse and lies flat on any wall, ceiling or floor. Click to put it there. |
+| - / + and the text boxes | Exact numbers. Shift makes the steps bigger. |
+| See what the LSPD sees | Looks through the CCTV. The buttons keep working, so you can aim it. |
+| Save / Close | Close asks once more when there are unsaved changes. |
+
+| Key | Editor camera |
+|---|---|
+| W A S D | Moves |
+| Q / E | Down / up |
+| Shift | Faster |
+| Hold right mouse | Turns |
+| Mouse wheel | Zooms |
+| Home | Back to the CCTV |
+
+The yellow lines show what the LSPD sees first. The height above the ground is shown in the panel.
+
 ### `/showcctvlspd`
 
 **Access:** Scripter (not Trial Scripter)
@@ -42,6 +113,7 @@ Opens the management window, which lists every CCTV with its ID, name, location 
 
 | Button | What it does |
 |---|---|
+| Edit in 3D | Opens the selected CCTV in the 3D editor, to move, turn or rename it. You must be in the same interior and dimension. An officer who is watching sees the new view after you save. |
 | Set online / Set offline | Changes the status of the selected CCTV. Setting it offline disconnects any officer watching it. |
 | Delete | Permanently removes the selected CCTV. Click twice to confirm. |
 | Close | Closes the window. |
@@ -491,3 +563,125 @@ A self-driving taxi that players order with the Tesla app ("T") on their phone. 
 - **After the ride:** it drives back to its parking spot. Use `/park` to put that spot next to a road.
 
 The prices and the destinations are at the top of `gps/tesla/g_tesla_route.lua`.
+
+## Illegal NPCs
+
+Three NPCs that sell illegal things: Stevie (guns, by phone), Hunter (tools for crime) and Rook (drug ingredients).
+
+### Who can use what
+
+| What | Who |
+|---|---|
+| Buy from Hunter and Rook, and the street package of Stevie | Everyone, except police on duty |
+| Gang package | Members and leaders of a gang or mafia |
+| Leader package | Leaders of a gang or mafia |
+| `/makeped` | Trial Admin and higher |
+| `/settrust`, `/steviespot` | Scripter (not Trial Scripter) |
+
+### Placing them
+
+Stand at the place, look the way the NPC should look, and type one of these. The name and the skin are filled in. To change them, right-click the NPC and choose **ADM: Edit**.
+
+- `/makeped mission.pullman` for Stevie
+- `/makeped mission.hunter` for Hunter
+- `/makeped mission.rook` for Rook
+
+### Stevie
+
+1. Right-click him and choose **Talk**. After a short talk he gives a card with his phone number. Talk to him again if the card is lost.
+2. Call the number. Say the package with `/p street`, `/p gang` or `/p leader`.
+3. He hides a bag somewhere in the city. The place is on the map, and there are 15 minutes to get there.
+4. Stand at the bag and press **E**. This leaves the cash, takes the bag and shows what was in it.
+
+**Street package, $1,500**
+
+| Level | Prize | Chance |
+|---|---|---:|
+| Common | Gas mask + 2 flashbangs | 15% |
+| Common | Radar detector + ski mask | 15% |
+| Common | Katana + handcuffs + blindfold | 15% |
+| Uncommon | Colt 45 + 2 boxes of ammo | 20% |
+| Uncommon | Thin body armor + ski mask + gloves | 15% |
+| Rare | Silenced pistol + 2 boxes + ski mask | 8% |
+| Rare | Desert Eagle + 1 box | 8% |
+| Jackpot | Tec-9 + 2 boxes + thin body armor | 3% |
+| Legendary | LS Government Badge "Secret Service" | 1% |
+
+**Gang package, $3,000**
+
+| Level | Prize | Chance |
+|---|---|---:|
+| Common | Desert Eagle + 2 boxes + ski mask | 14% |
+| Common | Silenced pistol + 2 boxes + gloves | 14% |
+| Common | Colt 45 + 1 box + handcuffs + blindfold + rope | 14% |
+| Uncommon | Shotgun + 2 boxes | 12% |
+| Uncommon | Sawed-off shotgun + 2 boxes + ski mask | 12% |
+| Uncommon | Thin body armor + gas mask + 3 flashbangs + radar detector | 11% |
+| Rare | Tec-9 + 2 boxes | 7% |
+| Rare | Uzi + 2 boxes | 7% |
+| Rare | Silenced pistol + 2 boxes + Kevlar body armor | 5% |
+| Jackpot | AK-47 + 2 boxes + thin body armor | 4% |
+
+**Leader package, $6,000**
+
+| Level | Prize | Chance |
+|---|---|---:|
+| Common | Tec-9 + 3 boxes + thin body armor | 14% |
+| Common | Uzi + 3 boxes + thin body armor | 14% |
+| Common | Desert Eagle + 2 boxes + Kevlar body armor + gas mask + 3 flashbangs | 14% |
+| Uncommon | MP5 + 3 boxes + gas mask | 18% |
+| Uncommon | Combat shotgun + 3 boxes + ski mask + handcuffs | 17% |
+| Rare | AK-47 + 3 boxes + Kevlar body armor | 17% |
+| Jackpot | M4A1 + 3 boxes + military body armor | 2% |
+| Jackpot | Sniper rifle + 3 boxes + military body armor | 2% |
+| Legendary | LSPD Badge "[LSPD] Investigator \| #32179", with a random number | 2% |
+
+- **Body armor:** thin protects 49%, Kevlar 74%, military 100%. Each one can be used once.
+- **Radar detector:** works when it is in the inventory of a car.
+- **Fake badges:** they look the same as real ones when worn, but give no police duty. They do open what the badge item opens: the LSPD badge the locked toll booths, and both badges the gates that are set to accept them.
+- **Bad luck:** after 5 common packages in a row, the next one is always better.
+- **Waiting:** one package every 6 hours. After 5 deals Stevie trusts the character, then every 3 hours.
+- **Not picking it up:** costs no money, but counts as one deal less, and the next order has to wait 30 minutes.
+- **Leaving the server:** cancels the order without a penalty.
+
+### Hunter and Rook
+
+Right-click them and choose **Talk**. They hand over the item right away, for cash. They sell more after more deals, and only one deal per hour counts.
+
+| Hunter | Price | Deals needed |
+|---|---:|---:|
+| Gloves | $10 | 0 |
+| Rope | $30 | 0 |
+| Ski Mask | $40 | 0 |
+| Thin Body Armor (49%) | $2,500 | 5 |
+| Kevlar Body Armor (74%) | $5,000 | 10 |
+
+| Rook | Price | Deals needed |
+|---|---:|---:|
+| Cannabis Sativa | $100 | 0 |
+| Lysergic Acid | $250 | 3 |
+| Cocaine Alkaloid | $400 | 5 |
+| Unprocessed PCP | $500 | 8 |
+
+### The police
+
+- On-duty police are always sent away, also on the phone.
+- Some deals give the LSPD an anonymous tip. Everyone in the LSPD with a turned-on radio hears it 10 to 30 seconds later, with only the part of the city.
+- The chance of a tip: street package 10%, gang package 25%, leader package 40%, Hunter 3%, Rook 5%.
+- The guns and the ammo have a serial number that belongs to the buyer. All deals are in the logs.
+
+### `/settrust [player] [stevie / hunter / rook] [deals]`
+
+**Access:** Scripter (not Trial Scripter)
+
+Sets how many deals a character has with an NPC. It also ends the waiting time for the next package of Stevie, so it is handy for testing.
+
+Example: `/settrust Jizzy_dev stevie 0`
+
+### `/steviespot [1-26]`
+
+**Access:** Scripter (not Trial Scripter)
+
+Brings you to one of the hiding places of Stevie, to check whether players can get there.
+
+The packages, prices, chances, waiting times and hiding places are in `ped-system/dealers/g_dealers.lua`.

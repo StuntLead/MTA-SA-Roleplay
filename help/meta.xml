@@ -21,6 +21,13 @@
 	<config src="7.xml" type="client" />
 	<config src="8.xml" type="client" />
 	
+	<script src="commands/list/g_categories.lua" type="shared"/>
+	<script src="commands/list/s_list.lua" type="server"/>
+	<script src="commands/list/s_list_players.lua" type="server"/>
+	<script src="commands/list/s_list_animations.lua" type="server"/>
+	<script src="commands/list/s_list_staff.lua" type="server"/>
+	<script src="commands/list/s_access.lua" type="server"/>
+	<script src="commands/c_commands.lua" type="client"/>
 	<script src="commands/help_c.lua" type="client"/>
 	<script src="commands/help_s.lua" type="server"/>
 	

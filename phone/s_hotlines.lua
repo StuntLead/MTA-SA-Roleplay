@@ -437,7 +437,30 @@ local function finishCall(caller)
 	removeElementData(caller.element, "callprogress")
 end
 
+-- Stevie decides himself what he says and when he hangs up: ped-system/dealers/s_dealers_stevie.lua
+local function handleStevieCall(caller, startingCall, message)
+	local player, number = caller.element, caller.called
+	local reply, goesOn, hint = exports["ped-system"]:answerStevieCall(player, not startingCall and message)
+	outputChatBox("Stevie [Phone]: " .. (reply or "Not now."), player, 200, 255, 200)
+	if hint then
+		outputChatBox("(( " .. hint .. " ))", player, 200, 200, 200)
+	end
+	exports.anticheat:changeProtectedElementDataEx(player, "callprogress", 1, false)
+	if not goesOn then
+		-- A moment later, otherwise the phone isn't ready for it when he hangs up immediately.
+		setTimer(function()
+			if isElement(player) and tonumber(getElementData(player, "calling")) == number then
+				finishCall(caller)
+			end
+		end, 2500, 1)
+	end
+end
+
 function handleEasyHotlines(caller, callingPhoneNumber, startingCall, message)
+	if callingPhoneNumber == getSecretLine("stevie") then
+		return handleStevieCall(caller, startingCall, message)
+	end
+
 	local hotline = easyHotlines[callingPhoneNumber]
 	if not hotline then
 		return "error"

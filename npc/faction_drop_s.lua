@@ -3,7 +3,17 @@ FORUM_AMMUNATION = 285
 
 --MAXIME
 local purchaseLogs = {}
+
+-- The window is only hidden for others, so the server has to check it too: source could be anyone, client is who really asked.
+local function canChangeProducts()
+	return client and source == client and canPlayerAdminShop(client)
+end
+
 function factionDropCreateItem(npcID, itemID, itemValue, itemPrice, itemQuan, itemCaliber, itemDesc, itemRestock, selectedItem)
+	if not canChangeProducts() then
+		return false
+	end
+
 	if not npcID or not tonumber(npcID) then
 		triggerClientEvent(source, "shop:factionDropResponseFromServer", source, false, "Could not allocate NPC ID.")
 		return false
@@ -85,7 +95,14 @@ function refreshFactionDropWeaponList(thePlayer,id)
 end
 
 function factionDropWeaponBuy(proID, theShop, reasonToBuy)
+	if not client or source ~= client then
+		return false
+	end
+	proID = tonumber(proID)
 	local valid, why = isPlayerUsingThisShop(source, theShop)
+	if valid and (getElementData(theShop, "shoptype") ~= 19 or not canPlayerViewShop(source, theShop)) then
+		valid, why = false, "This NPC doesn't sell anything to you."
+	end
 	if not valid or not proID or not tonumber(proID) then
 		triggerClientEvent(source, "shop:factionDropResponseFromServer:2", source, false, why)
 		return false
@@ -220,6 +237,10 @@ function createForumThread(logs, npcID, npcName, createInForumID)
 end
 
 function factionDropTakeDown(proID, theShop)
+	if not canChangeProducts() then
+		return false
+	end
+	proID = tonumber(proID)
 	local valid, why = isPlayerUsingThisShop(client, theShop)
 	if not valid or not proID or not tonumber(proID) then
 		triggerClientEvent(client, "shop:factionDropResponseFromServer:2", client, false, why)
@@ -250,6 +271,9 @@ addEvent("shop:factionDropTakeDown", true )
 addEventHandler("shop:factionDropTakeDown", root, factionDropTakeDown)
 
 function saveFactionDropNPCConfigs(theShop, faction_belong, faction_access)
+	if not canChangeProducts() then
+		return false
+	end
 	if exports.anticheat:changeProtectedElementDataEx(theShop, "faction_belong", faction_belong, true) and exports.anticheat:changeProtectedElementDataEx(theShop, "faction_access", faction_access, true) then
 		outputChatBox("Faction Drop NPC's Configurations have been saved successfully.", source)
 	else
