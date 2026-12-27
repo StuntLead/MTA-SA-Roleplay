@@ -490,12 +490,12 @@ Makes a vehicle drive the way you want. The car can drive itself, measure how fa
 
 ### Who can use what
 
-| Role | Open the handling editor | Change and save handling | Load default |
-|---|:---:|:---:|:---:|
-| Vehicle Consultant, Admin and higher | Yes | Yes | Yes |
-| Vehicle Team member | Yes | No | Yes |
-| Trial Admin | Yes | No | No |
-| Everyone else | No | No | No |
+| Role | Open the handling editor | Try tuning parts | Change and save handling | Load default |
+|---|:---:|:---:|:---:|:---:|
+| Vehicle Consultant, Admin and higher | Yes | Yes | Yes | Yes |
+| Vehicle Team member | Yes | Yes | No | Yes |
+| Trial Admin | Yes | Yes | No | No |
+| Everyone else | No | No | No | No |
 
 ### How to open it
 
@@ -526,6 +526,16 @@ Type the results you want, then press **Find handling**. The car drives itself, 
 
 Drive, then click what is wrong, such as "Slides too much" or "Rolls over". Each click changes the values that belong to it by a small step.
 
+**Tuning**
+
+Puts the parts of the tuning shop on the car, to feel how it drives with them. The part in green is the one that is chosen.
+
+- **Best parts** chooses the best part of every row. **Take them off** and **Put them on** switch all chosen parts at once. While driving, the key **;** does the same.
+- **Measure with and without parts** lets the car drive itself two times and shows both results next to each other.
+- **The parts are only for trying.** "Save to database" always saves the handling without them, and they are gone when you close the editor.
+- All other tabs work while the parts are on. The numbers in "Values" are the ones without parts.
+- **Find handling** takes the parts off while it looks, and puts them on again after it.
+
 **Compare**
 
 **Keep this version** remembers how the car is now. While driving, **[** and **]** switch between the kept versions. They are gone when you close the editor.
@@ -542,6 +552,43 @@ All values one by one, with a slider, - and + (with Shift for big steps), or by 
 | Load default | Gives the test car the normal handling of the game |
 | Reset | Only for one vehicle: deletes its own saved handling. Needs a second click. |
 | Save to database | Saves the handling. Until then, only the car you are in has it. |
+
+## Vehicle tuning
+
+Players buy parts for their own vehicle in the tuning shop with GameCoins. Staff can change the parts of any vehicle for free with **ADM: Tuning**.
+
+### Who can use what
+
+| Role | Tuning shop | ADM: Tuning |
+|---|:---:|:---:|
+| Trial Admin and higher, on duty | Own vehicles | Yes |
+| Scripter, on duty | Own vehicles | Yes |
+| Everyone else | Own vehicles. Leaders of a faction can upgrade its vehicles too. | No |
+
+### ADM: Tuning
+
+1. Go on duty.
+2. Press **M** and right-click the vehicle. You have to stand next to it or sit in it.
+3. Choose **ADM: Tuning**.
+
+- The part in green is what the vehicle has now. **One click on another part puts it on at once.** It works in both directions, also back to stock.
+- **Best parts** puts on the best part of every row. **All stock** takes everything off and asks for a second click.
+- It costs nothing. Nobody gets GameCoins back for a part that you take off, also not if the owner has paid for it.
+- An engine that isn't faster than the vehicle already is can't be chosen, the same as in the shop.
+- It works for cars, trucks, bikes and quads, also for temporary vehicles from `/veh`. Those lose their parts when they are deleted.
+- Every change is in the vehicle history (`/checkveh`) and in the staff logs, with what was on the vehicle before.
+- To only try parts, use the **Tuning** tab in the handling editor. See [Handling](#handling).
+
+### The parts
+
+| | Best | Middle | First | Without |
+|---|---|---|---|---|
+| **Engine** | V12, 220 km/h, 200 GCs | V8, 160 km/h, 150 GCs | V6, 120 km/h, 100 GCs | Stock |
+| **Turbo** | Turbo Charger, 250 GCs | Twin Turbo, 200 GCs | Turbo, 150 GCs | None |
+| **Brakes** | Brembo, 100 GCs | Wilwood, 80 GCs | EBC, 50 GCs | Stock |
+| **Tires** | Toyo, 150 GCs | Yokohama, 120 GCs | Kumho, 60 GCs | Stock |
+
+The speed of an engine is the limit before it overheats.
 
 ## Elevators
 

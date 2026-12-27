@@ -224,10 +224,15 @@ function setHandling(theVehicle, changes, saveToSQL)
 			changes[ref] = nil
 		end
 	end
-	Handling.write(theVehicle, changes)
+	VehicleTuning.changeHandling(theVehicle, changes)
 
 	if saveToSQL == 0 or saveToSQL == 1 then
+		-- Without the tuning parts, or they would get into the database.
+		VehicleTuning.release(theVehicle)
 		saveHandling(theVehicle, saveToSQL, client)
+		if isElement(theVehicle) then
+			VehicleTuning.apply(theVehicle)
+		end
 	end
 end
 addEvent("handlingSystem:setHandling", true)
@@ -241,8 +246,11 @@ function resetHandling(theVehicle, mode)
 
 	if theVehicle and (mode == 1 or mode == 0) then
 		if mode == 0 then
+			-- The editor reads the handling now, so the tuning parts have to be off until then.
+			VehicleTuning.release(theVehicle)
 			setVehicleHandling(theVehicle, true)
 			triggerClientEvent(client, "veh-manager:handling:edithandling", client, mode)
+			VehicleTuning.apply(theVehicle)
 		elseif mode == 1 then
 			deleteUniqueHandling(theVehicle, client)
 		end

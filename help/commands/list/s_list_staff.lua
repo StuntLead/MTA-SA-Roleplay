@@ -205,6 +205,7 @@ add("vehicle_manager", "Staff: Vehicles", {
 	{ "vehs vehicles", "", "Opens the vehicle manager, with every vehicle of the server.", access = "trial vct scripter" },
 	{ "vehlib vehiclelibrary", "", "Opens the vehicle library: all models with their price, name and handling.", access = "trial supporter scripter vct" },
 	{ "editveh editvehicle", "", "Changes the vehicle you are in: its name, price, handling (3D editor) and more.", access = "lead vct" },
+	{ "", "", "Changes the engine, turbo, brakes and tires of a vehicle for free: go on duty, right-click the vehicle and choose ADM: Tuning.", key = "M", access = "trial scripter" },
 	{ "checkveh checkvehicle", "[vehicle ID]", "Opens everything about a vehicle. Without an ID it is the one you are in.", access = "trial supporter vctleader" },
 	{ "veh", "[ID from the library] [color] [color]", "Makes a temporary vehicle. /vehlib shows the IDs.", access = "trial scripter" },
 	{ "gotoveh gotocar", "[vehicle ID]", "Teleports you to a vehicle.", access = "trial supporter scripter vctleader" },
