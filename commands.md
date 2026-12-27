@@ -1,5 +1,54 @@
 # Commands
 
+## F1 help
+
+Press **F1** and open the tab **Commands & Controls Help**. It lists the commands and keys of the server, and everyone only sees the ones they can use.
+
+### What everyone sees
+
+| Player | Sees |
+|---|---|
+| Everyone | Controls, chat, phone, vehicles, properties, items, animations and other commands for all players |
+| Faction member | Also the commands of their own factions. Leaders also see what their permissions allow, such as `/hq` |
+| Someone with a job or a donator perk | Also the commands of that job or perk |
+| Staff | Also the commands of their own ranks: Trial Admin to Head Admin, Supporter, Vehicle Team, Mapping Team, Faction Team |
+| Script Tester, Trial Scripter and Scripter | Also the scripter commands of their rank |
+
+- Someone with more than one rank sees the commands of all of them.
+- A command that only works on duty is also shown off duty. Its text says so.
+- Commands of a resource that isn't running are hidden.
+- The list is made again each time the window opens, so a new rank or faction shows the next time you press F1.
+
+### The window
+
+| Part | What it does |
+|---|---|
+| Categories, left | Shows one category, with the number of commands in it |
+| Search | Finds a command by its name, key or description, in the chosen category |
+| Click a command | Shows how to type it, the full description and who can use it |
+| Create a new command | Adds your own line to the list. Trial Admin and higher |
+| Double-click a line that staff added | Changes or deletes it. Trial Admin and higher |
+
+A line that staff added for a command that is already in the server's list isn't shown. The server's own line is used.
+
+### Adding a new command to the list
+
+The list doesn't fill itself. After making a new command, add a line in `help/commands/list/`:
+
+| File | For |
+|---|---|
+| `s_list_players.lua` | Players, factions, jobs and controls |
+| `s_list_animations.lua` | Animations |
+| `s_list_staff.lua` | Staff and scripters |
+
+```lua
+Commands.add("gate-manager", "Staff: World", {
+	{ "gates", "", "Opens the list of gates.", access = "trial scripter mapper" },
+})
+```
+
+`access` says who can use it, one of the words is enough. All words are explained at the top of `s_list.lua`. Then use `restart help`.
+
 ## LSPD CCTV
 
 Cameras placed around the city that on-duty LSPD officers can watch remotely. Scripters place them and decide which ones are online.
