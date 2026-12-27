@@ -19,4 +19,5 @@
 	<script src='editor/c_map_editor.lua' type='client'/>
 	<file src="editor/objects.txt" download="false" />
 	<file src="editor/maps/lspd_interior.json" download="false" />
+	<file src="editor/maps/city_hall.json" download="false" />
 </meta>	

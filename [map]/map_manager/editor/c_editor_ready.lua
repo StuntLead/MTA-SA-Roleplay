@@ -7,6 +7,7 @@
 
 EditorReady = { maps = {
 	{ id = "LSPD", name = "LSPD interior (modern)", objects = 295, file = "editor/maps/lspd_interior.json" },
+	{ id = "HALL", name = "City Hall exterior", objects = 393, file = "editor/maps/city_hall.json" },
 } }
 
 local callbacks = {} -- by file, while it is being downloaded

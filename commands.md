@@ -466,12 +466,24 @@ Maps that come with the server are at the top of the list, with the status "Read
 | Map | Where to open it | What's in it |
 |---|---|---|
 | LSPD interior (modern) | In the LSPD: interior 6, dimension 6 | 261 objects. Lobby with security check, dispatch desk, detectives' office, boss office, briefing room, armory, interrogation room behind glass, break room, lockers, and furnished cells. It takes away 34 old desks, chairs, cabinets and boards of the game. |
+| City Hall exterior | Outside at City Hall: interior 0, dimension 0 | 362 objects. Parking lot with 48 public and 32 staff spaces, guard huts, a helipad and a terrace on the roof, press desk with flags and speakers, fountains, gardens, a monument, phones, food carts and a bus stop. It takes away the shops behind City Hall and what stood around them (28 things). |
 
 About the LSPD map:
 
 - **The boss office has no door in the game.** The map adds one on both sides and closes the room with four walls that players can't see. They look like faint fences in the editor. To make the door work, do this once: `/setxyz 236.1 71.2 1005.1` (in front of the door), `/adde`, `/setxyz 236.1 69 1005.1` (inside the office), `/adde`. After that, F takes players in and out.
 - The weapons in the armory are only for looks.
 - The old furniture disappears in every dimension of this interior, but the new furniture is only in dimension 6.
+
+About the City Hall map:
+
+- **The shops behind City Hall disappear.** If there are interiors with an entrance in those shops, move them first with `/setintentrance`. If not, their markers stand in the parking lot.
+- **Helipad:** the door on the roof is only for looks, so make an elevator. Outside, type `/setxyz 1436.6 -1790.2 33.4`, then `/adde`. Type `/setxyz 1481.5 -1764 18.8` to get down to the front door, go inside, stand where the elevator should be, and type `/adde` again.
+- **Roof terrace:** the same, with `/setxyz 1527.1 -1790.2 33.4` for the first point.
+- **Barrier of the staff parking:** the two orange posts are in the map, the arm is not, so that it can open. Make it with `/newgate`: model 968, closed position X 1558.604, Y -1845.05, Z 13.28 and turn 0, 270, 90. For the open position, turn 0, 0, 90. For "Opens for", choose Faction and type 3, the Government.
+- The public part has a way in on the west side and a way out to the south road. A fence keeps the staff part apart.
+- The guard huts can't be entered. The microphones, cameras and food carts are only for looks.
+- Newspaper boxes, lamps and signs can be knocked over by cars, like the ones in the city.
+
 ## Handling
 
 Makes a vehicle drive the way you want. The car can drive itself, measure how fast it is, and find the right values.
