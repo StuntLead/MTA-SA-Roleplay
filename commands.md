@@ -459,6 +459,19 @@ A map in another interior or dimension can only be opened while you are there. A
 
 An object of another map can be copied, but only changed by opening its own map. The panel shows which map that is.
 
+### Ready-made maps
+
+Maps that come with the server are at the top of the list, with the status "Ready-made". Opening one starts a new map with everything in it. Look around, change what you like, and press Save, or Turn on to save it and show it to everyone. The ready-made one stays in the list, and yours gets a row of its own.
+
+| Map | Where to open it | What's in it |
+|---|---|---|
+| LSPD interior (modern) | In the LSPD: interior 6, dimension 6 | 261 objects. Lobby with security check, dispatch desk, detectives' office, boss office, briefing room, armory, interrogation room behind glass, break room, lockers, and furnished cells. It takes away 34 old desks, chairs, cabinets and boards of the game. |
+
+About the LSPD map:
+
+- **The boss office has no door in the game.** The map adds one on both sides and closes the room with four walls that players can't see. They look like faint fences in the editor. To make the door work, do this once: `/setxyz 236.1 71.2 1005.1` (in front of the door), `/adde`, `/setxyz 236.1 69 1005.1` (inside the office), `/adde`. After that, F takes players in and out.
+- The weapons in the armory are only for looks.
+- The old furniture disappears in every dimension of this interior, but the new furniture is only in dimension 6.
 ## Handling
 
 Makes a vehicle drive the way you want. The car can drive itself, measure how fast it is, and find the right values.
