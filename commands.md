@@ -587,6 +587,54 @@ A self-driving taxi that players order with the Tesla app ("T") on their phone. 
 
 The prices and the destinations are at the top of `gps/tesla/g_tesla_route.lua`.
 
+## Casino
+
+Slot machines, blackjack, roulette and wheels of fortune in the casino interior (interior 10, dimension 8). They use the tables and machines that already stand there. Everything is played with in-game cash.
+
+### Who can use what
+
+| What | Who |
+|---|---|
+| Play the games | Everyone |
+| `/casino` | Government of Los Santos from rank 15, Lead Admins and higher, Scripters |
+
+### How to play
+
+1. Stand in front of a machine or table and press **E**.
+2. Click a chip to choose its value, then click where to bet. Right click takes a chip back. At blackjack, clicking the chips adds them to your bet.
+3. Press the **Bet** or **Spin** button, or **Space**.
+4. **Leave** or **Esc** ends the game. Bets that are already placed still count, and wins are paid even if you leave the server.
+
+### The games
+
+| Game | Tables | Players | Bets | What it pays |
+|---|---|---|---|---|
+| Slot machine | 92 | 1 | $50 to $1,000 | Up to 200 times the bet. On average 94.5% goes back to the players |
+| Blackjack | 2 normal, 2 high roller | 5 | $100 to $5,000, high roller $5,000 to $50,000 | 2 times the bet, a blackjack 2.5 times |
+| Roulette | 3 normal, 1 high roller | 8 | $100 to $5,000, high roller $5,000 to $50,000 | 36 times on a number, 3 times on a dozen or column, 2 times on the rest |
+| Wheel of fortune | 3 | 10 | $100 to $5,000 | 2 to 25 times, depending on the color |
+
+What a game pays includes your own bet.
+
+- **Slot machine:** three of a kind wins. Two cherries give 2 times the bet, and one cherry gives the bet back.
+- **Blackjack:** the first bet starts a countdown of 15 seconds. Every turn takes 20 seconds at most, then the dealer stands for you. The dealer stands on 17. You can double on your first two cards and split once. Split aces get one card each.
+- **Roulette:** one zero. The first bet starts a countdown of 25 seconds, and the wheel spins earlier when everyone at the table has bet. One number takes up to $500, or $5,000 at the high roller table.
+- **Wheel of fortune:** the countdown is 20 seconds, and everyone in the casino can watch the wheel turn. Red and Jackpot take up to $1,000.
+
+### The money
+
+- What players lose goes to the bank account of the Government of Los Santos, and wins are paid from it. The finances of the Government show it as one line every 10 minutes.
+- If the Government doesn't have enough money for the highest possible win, the casino refuses the bet before taking it.
+- A win of $25,000 or more is told to everyone in the casino, and so are three sevens or three diamonds.
+- When the `activities` resource is restarted, open bets are paid back.
+- Whoever doesn't bet for 4 minutes has to stand up, so the place is free.
+
+### `/casino [open or close]`
+
+Shows how much was bet and paid out since the last restart. With `open` or `close` it also opens or closes the casino. Rounds that already started are finished.
+
+The place, the limits and what the games pay are at the top of `activities/casino/g_casino.lua`.
+
 ## Illegal NPCs
 
 Three NPCs that sell illegal things: Stevie (guns, by phone), Hunter (tools for crime) and Rook (drug ingredients).

@@ -73,7 +73,12 @@ add("parachute", "Controls", {
 	{ "", "", "Opens your parachute while you fall.", key = "Fire" },
 	{ "", "", "Lets go of your parachute.", key = "F or Enter" },
 })
-add("activities", "Controls", { { "", "", "Steps into or out of a cabin of the Ferris wheel.", key = "H" } })
+add("activities", "Controls", {
+	{ "", "", "Steps into or out of a cabin of the Ferris wheel.", key = "H" },
+	{ "", "", "In the casino: plays at the slot machine, blackjack table, roulette table or wheel of fortune in front of you.", key = "E" },
+	{ "", "", "In the casino: places your bet or spins.", key = "Space" },
+	{ "", "", "In the casino: leaves the game.", key = "Esc" },
+})
 add("death", "Controls", { { "", "", "Shows the names on the graves at the graveyard. Keep it pressed.", key = "Left Alt" } })
 add("roadblock-system", "Controls", {
 	{ "", "", "While you place a roadblock: higher and lower.", key = "Page Up and Page Down", access = "type:2 type:3 type:4 f:4 f:47 f:83 f:74" },
@@ -362,6 +367,7 @@ add("factions", "Factions", {
 	{ "setwelfare", "[money]", "Changes how much people without a job get.", access = "rank:3:15" },
 	{ "govlicense", "[type] [business name]", "Makes a business license. Without anything behind it, it shows the types.", access = "rank:3:15" },
 })
+add("activities", "Factions", { { "casino", "[open or close]", "Shows how much the casino earned, and opens or closes it.", access = "rank:3:15 lead leadscripter" } })
 add("duty", "Factions", { { "duty", "", "Goes on or off duty, at a duty point of your faction.", access = "faction" } })
 add("chat-system", "Factions", {
 	{ "f", "[message]", "The out of character chat of your first faction. /f2 to /f5 are your other factions.", access = "faction", also = "f1 f2 f3 f4 f5" },

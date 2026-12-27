@@ -17,4 +17,28 @@
 	<script src="snowball/s_snowball.lua" type="server" />
 	<script src="snowball/c_snowball.lua" type="client" />
 	<file src="snowball/snowballhit.wav" />
+
+	<!-- Casino -->
+	<script src="casino/g_casino.lua" type="shared" />
+	<script src="casino/s_casino_bank.lua" type="server" />
+	<script src="casino/s_casino.lua" type="server" />
+	<script src="casino/s_casino_slots.lua" type="server" />
+	<script src="casino/s_casino_tables.lua" type="server" />
+	<script src="casino/s_casino_blackjack.lua" type="server" />
+	<script src="casino/c_casino_ui.lua" type="client" />
+	<script src="casino/c_casino.lua" type="client" />
+	<script src="casino/c_casino_bets.lua" type="client" />
+	<script src="casino/c_casino_slots.lua" type="client" />
+	<script src="casino/c_casino_roulette.lua" type="client" />
+	<script src="casino/c_casino_wheel.lua" type="client" />
+	<script src="casino/c_casino_blackjack.lua" type="client" />
+	<file src="casino/files/cards.png" />
+	<file src="casino/files/symbols.png" />
+	<file src="casino/files/roulette.png" />
+	<file src="casino/files/chip.png" />
+	<file src="casino/files/ball.png" />
+	<file src="casino/files/chip.wav" />
+	<file src="casino/files/tick.wav" />
+	<file src="casino/files/win.wav" />
+	<file src="casino/files/card.wav" />
 </meta>
