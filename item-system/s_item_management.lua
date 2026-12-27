@@ -49,8 +49,31 @@ local function sendItems( element, to, noload )
 	triggerClientEvent( to, "recieveItems", element, itemconv( saveditems[ element ] ) )
 end
 
+-- pd-system keeps a list of the vehicles with a dash cam, so it hears when one is put in or taken out
+local DASH_CAM = 276
+local dashCams = {}
+addEvent( "dashcam:installed", false )
+
+local function checkDashCam( element )
+	if not isElement( element ) or getElementType( element ) ~= "vehicle" or not saveditems[ element ] then
+		return
+	end
+	local isInstalled = nil
+	for _, item in ipairs( saveditems[ element ] ) do
+		if item[1] == DASH_CAM then
+			isInstalled = true
+			break
+		end
+	end
+	if dashCams[ element ] ~= isInstalled then
+		dashCams[ element ] = isInstalled
+		triggerEvent( "dashcam:installed", element, isInstalled == true )
+	end
+end
+
 -- notify all subscribers on inventory change
 local function notify( element, noload )
+	checkDashCam( element )
 	if subscribers[ element ] then
 		for subscriber in pairs( subscribers[ element ] ) do
 			sendItems( element, subscriber, noload )
@@ -71,6 +94,7 @@ end
 -- Free Items Table as necessary
 local function destroyInventory( element )
 	saveditems[element] = nil
+	dashCams[element] = nil
 	notify( element )
 
 

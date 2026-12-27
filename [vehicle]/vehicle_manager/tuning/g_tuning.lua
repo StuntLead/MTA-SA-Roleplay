@@ -80,6 +80,16 @@ function VehicleTuning.getCategory(key)
 	end
 end
 
+-- Whether there is anything on it that isn't stock.
+function VehicleTuning.hasParts(installed)
+	for _, category in ipairs(VehicleTuning.CATEGORIES) do
+		if category.parts[installed[category.key]] then
+			return true
+		end
+	end
+	return false
+end
+
 -- The speed in km/h where the air resistance becomes too strong for this acceleration. The game stops there, even if
 -- Max Speed is higher.
 local function getDragSpeed(handling)

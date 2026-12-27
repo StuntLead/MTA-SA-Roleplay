@@ -11,6 +11,7 @@ apps = {
 	"banking",
 	"browser",
 	"tesla",
+	"dashcam",
 	"settings",
 	"power_off",
 }
@@ -129,6 +130,9 @@ function clientClickApp()
 				elseif clickedAppName == "tesla" then
 					toggleOffEverything()
 					toggleTesla(true)
+				elseif clickedAppName == "dashcam" then
+					toggleOffEverything()
+					toggleDashCam(true)
 				elseif clickedAppName == "messages" then
 					toggleOffEverything()
 					--drawOneSMSThread()

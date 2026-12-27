@@ -3,13 +3,11 @@
 
 	/addcctvlspd [name]	Scripter: place a new camera with the 3D editor.
 	/showcctvlspd		Scripter: edit cameras, set them online or offline, or delete them.
-	/checkcctv			LSPD on duty: list the cameras and watch the ones that are online.
+	/checkcctv			LSPD on duty: list the cameras and watch the ones that are online. The same window has the body
+						cams, dash cams and recordings of cams/.
 ]]
 
 local LSPD_FACTION_ID = 1
-
--- Time for the area around the player to load again before they can move.
-local UNFREEZE_DELAY = 2000
 
 -- CCTVs always hung straight before the 3D editor existed.
 local migrations = {
@@ -17,9 +15,8 @@ local migrations = {
 }
 
 local cameras = {} -- [id] = { id, name, area, x, y, z, rx, ry, rz, interior, dimension, online, object }
-local sessions = {} -- [player] = what to restore when they stop watching
+local watched = {} -- [player] = the camera they are watching
 local openWindows = {} -- [player] = "watch" or "manage"
-local unfreezeTimers = {} -- [player] = timer
 
 -- isPlayerScripter also accepts Trial Scripters; isPlayerLeadScripter starts at the "Scripter" staff rank.
 local function isScripter(player)
@@ -47,9 +44,10 @@ local function getCameraList()
 	return list
 end
 
-local function openWindow(player, mode)
+-- The tab is the one to show first: "live" or "recordings", or nothing for the CCTVs.
+local function openWindow(player, mode, tab)
 	openWindows[player] = mode
-	triggerClientEvent(player, "lspdcctv:openWindow", resourceRoot, mode, getCameraList())
+	triggerClientEvent(player, "lspdcctv:openWindow", resourceRoot, mode, getCameraList(), tab)
 end
 
 local function closeWindow(player)
@@ -95,40 +93,24 @@ local function spawnCamera(row)
 	return camera
 end
 
+-- For cams/, which uses the same window
+Cctv.canWatch = canWatch
+
+function Cctv.openWindow(player, tab)
+	openWindow(player, "watch", tab)
+end
+
+function Cctv.closeWindow(player)
+	if openWindows[player] then
+		closeWindow(player)
+	end
+end
+
 -- WATCHING
 
-local function cancelUnfreeze(player)
-	if not unfreezeTimers[player] then
-		return false
-	end
-	if isTimer(unfreezeTimers[player]) then
-		killTimer(unfreezeTimers[player])
-	end
-	unfreezeTimers[player] = nil
-	return true
-end
-
-local function isWhereSessionPutThem(player, session)
-	return getElementInterior(player) == session.camera.interior and getElementDimension(player) == session.camera.dimension
-end
-
-local function showCamera(player, session, camera)
-	-- Players only receive what happens in their own dimension, so the watcher has to be in the camera's.
-	local moved = camera.interior ~= session.interior or camera.dimension ~= session.dimension
-	if moved and not session.moved then
-		session.alpha = getElementAlpha(player)
-		setElementAlpha(player, 0)
-		setElementCollisionsEnabled(player, false)
-	end
-	setElementInterior(player, camera.interior)
-	setElementDimension(player, camera.dimension)
-	setCameraInterior(player, camera.interior)
-	if session.moved and not moved then
-		setElementCollisionsEnabled(player, true)
-		setElementAlpha(player, session.alpha)
-	end
-	session.moved = moved
-	session.camera = camera
+local function showCamera(player, camera)
+	Watching.show(player, camera.interior, camera.dimension)
+	watched[player] = camera
 
 	local lensX, lensY, lensZ, heading, pitch = Cctv.getLens(camera)
 	triggerClientEvent(player, "lspdcctv:startView", resourceRoot, {
@@ -144,77 +126,33 @@ local function showCamera(player, session, camera)
 end
 
 local function startWatching(player, camera)
-	local x, y, z = getElementPosition(player)
-	local interior, dimension = getElementInterior(player), getElementDimension(player)
-
-	local session = {
-		interior = interior,
-		dimension = dimension,
-		-- A player still waiting to be unfrozen from the last camera was not frozen by anything else.
-		frozen = not cancelUnfreeze(player) and isElementFrozen(player),
-		moved = false,
-	}
-	sessions[player] = session
-
-	-- saveplayer-system saves this position instead of the current one, and item-system blocks dropping items.
-	setElementData(player, "viewingInterior", { dimension, interior, x, y, z })
-	setElementFrozen(player, true)
-	showCamera(player, session, camera)
+	Watching.start(player, camera.interior, camera.dimension, function()
+		watched[player] = nil
+		triggerClientEvent(player, "lspdcctv:stopView", resourceRoot)
+	end)
+	showCamera(player, camera)
 end
 
 local function stopWatching(player, message, unfreezeNow)
-	local session = sessions[player]
-	if not session then
-		return false
-	end
-	sessions[player] = nil
-
-	removeElementData(player, "viewingInterior")
-
-	if session.moved then
-		-- Leave the player alone if something else, such as an admin, has moved them since.
-		if isWhereSessionPutThem(player, session) then
-			setElementInterior(player, session.interior)
-			setElementDimension(player, session.dimension)
-		end
-		setElementCollisionsEnabled(player, true)
-		setElementAlpha(player, session.alpha)
-	end
-	setCameraInterior(player, getElementInterior(player))
-	setCameraTarget(player, player)
-
-	if not session.frozen then
-		if unfreezeNow then
-			setElementFrozen(player, false)
-		else
-			unfreezeTimers[player] = setTimer(function()
-				unfreezeTimers[player] = nil
-				if isElement(player) then
-					setElementFrozen(player, false)
-				end
-			end, UNFREEZE_DELAY, 1)
-		end
-	end
-
-	triggerClientEvent(player, "lspdcctv:stopView", resourceRoot)
-	if message then
-		outputChatBox(message, player, 255, 194, 14)
-	end
-	return true
+	return watched[player] ~= nil and Watching.stop(player, message, unfreezeNow)
 end
 
 local function stopWatchersOf(camera, message)
-	for player, session in pairs(sessions) do
-		if session.camera == camera then
-			stopWatching(player, message)
+	local players = {}
+	for player, watchedCamera in pairs(watched) do
+		if watchedCamera == camera then
+			table.insert(players, player)
 		end
+	end
+	for _, player in ipairs(players) do
+		stopWatching(player, message)
 	end
 end
 
 addEvent("lspdcctv:view", true)
 addEventHandler("lspdcctv:view", resourceRoot, function(cameraID)
 	local player = client
-	if not player or sessions[player] then
+	if not player or watched[player] then
 		return
 	end
 
@@ -230,14 +168,9 @@ addEventHandler("lspdcctv:view", resourceRoot, function(cameraID)
 		return
 	end
 
-	if isPedDead(player) or getPedOccupiedVehicle(player) then
-		outputChatBox("You must be on foot to watch a CCTV.", player, 255, 0, 0)
-		return
-	end
-
-	-- Already in recon, freecam, TV, an interior preview or something similar.
-	if getCameraTarget(player) ~= player or getElementData(player, "viewingInterior") or isElementAttached(player) then
-		outputChatBox("You can't watch a CCTV at the moment.", player, 255, 0, 0)
+	local problem = Watching.getProblem(player, "a CCTV")
+	if problem then
+		outputChatBox(problem, player, 255, 0, 0)
 		return
 	end
 
@@ -265,20 +198,20 @@ end
 addEvent("lspdcctv:switch", true)
 addEventHandler("lspdcctv:switch", resourceRoot, function(direction)
 	local player = client
-	local session = player and sessions[player]
-	if not session then
+	local current = player and watched[player]
+	if not current then
 		return
 	end
 
 	-- An admin moved them, so don't pull them back to a camera.
-	if not canWatch(player) or not isWhereSessionPutThem(player, session) then
+	if not canWatch(player) or not Watching.isInPlace(player) then
 		stopWatching(player)
 		return
 	end
 
-	local camera = getNeighbourCamera(session.camera, direction == -1 and -1 or 1)
+	local camera = getNeighbourCamera(current, direction == -1 and -1 or 1)
 	if camera then
-		showCamera(player, session, camera)
+		showCamera(player, camera)
 	else
 		outputChatBox("No other CCTV is online.", player, 255, 194, 14)
 	end
@@ -300,8 +233,8 @@ addEventHandler("lspdcctv:windowClosed", resourceRoot, function()
 end)
 
 addCommandHandler("checkcctv", function(player)
-	if getElementType(player) ~= "player" or stopWatching(player) then
-		return
+	if getElementType(player) ~= "player" or Watching.stop(player) then
+		return -- they were watching something
 	end
 
 	if not canWatch(player) then
@@ -318,7 +251,7 @@ addCommandHandler("addcctvlspd", function(player, commandName, ...)
 		return
 	end
 
-	if sessions[player] then
+	if watched[player] then
 		outputChatBox("Stop watching the CCTV first.", player, 255, 0, 0)
 		return
 	end
@@ -425,9 +358,9 @@ local function changeCamera(player, camera, place)
 			setElementRotation(camera.object, camera.rx, camera.ry, camera.rz)
 		end
 
-		for watcher, session in pairs(sessions) do
-			if session.camera == camera and isWhereSessionPutThem(watcher, session) then
-				showCamera(watcher, session, camera)
+		for watcher, watchedCamera in pairs(watched) do
+			if watchedCamera == camera and Watching.isInPlace(watcher) then
+				showCamera(watcher, camera)
 			end
 		end
 		refreshWindows()
@@ -476,7 +409,7 @@ addCommandHandler("showcctvlspd", function(player)
 		return
 	end
 
-	if sessions[player] then
+	if watched[player] then
 		outputChatBox("Stop watching the CCTV first.", player, 255, 0, 0)
 		return
 	end
@@ -541,31 +474,15 @@ addEventHandler("onElementDataChange", root, function(key)
 	if openWindows[source] and not canUseWindow(source, openWindows[source]) then
 		closeWindow(source)
 	end
-	if sessions[source] and not canWatch(source) then
+	if watched[source] and not canWatch(source) then
 		local loggedOut = getElementData(source, "loggedin") ~= 1
 		stopWatching(source, not loggedOut and "You are no longer on duty, so the CCTV was disconnected." or nil, loggedOut)
 	end
 end)
 
-addEventHandler("onPlayerWasted", root, function()
-	stopWatching(source, nil, true)
-end)
-
 addEventHandler("onPlayerQuit", root, function()
-	cancelUnfreeze(source)
-	sessions[source] = nil
+	watched[source] = nil
 	openWindows[source] = nil
-end)
-
-addEventHandler("onResourceStop", resourceRoot, function()
-	for player in pairs(sessions) do
-		stopWatching(player, nil, true)
-	end
-	for player in pairs(unfreezeTimers) do
-		if isElement(player) then
-			setElementFrozen(player, false)
-		end
-	end
 end)
 
 addEventHandler("onResourceStart", resourceRoot, function(resource)

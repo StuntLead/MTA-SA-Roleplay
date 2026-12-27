@@ -1,279 +1,148 @@
---[[
-    ModLoader - Vehicle Mods Manager GUI [F4]
-    Allows players to toggle individual vehicle mods or enable/disable all vehicle mods.
-]]
+-- The F4 window: shows which vehicles are replaced, and turns them off or on.
+-- It only changes what this player sees. The switching itself is in replacer_c.lua.
 
-local SETTINGS_FILE = "@vehicle_mods.xml"
+local WINDOW_WIDTH, WINDOW_HEIGHT = 520, 430
+local MARGIN = 15
+local GREEN, RED, YELLOW = { 80, 220, 80 }, { 235, 90, 80 }, { 255, 194, 14 }
 
--- Global tables shared with replacer_c.lua
-allVehicleMods = allVehicleMods or {}
-vehicleStates = vehicleStates or {}
+local gui = {}
+local rows = {} -- [row] = file name
 
--- Load saved user preferences from client XML file
-function loadVehicleModsSettings()
-    local states = {}
-    local xml = xmlLoadFile(SETTINGS_FILE)
-    if xml then
-        local children = xmlNodeGetChildren(xml) or {}
-        for _, node in ipairs(children) do
-            if xmlNodeGetName(node) == "mod" then
-                local name = xmlNodeGetAttribute(node, "name")
-                local enabled = xmlNodeGetAttribute(node, "enabled")
-                if name then
-                    states[name] = (enabled == "true")
-                end
-            end
-        end
-        xmlUnloadFile(xml)
-    end
-    return states
+local function getName ( file )
+    return getVehicleNameFromModel ( vehicleMods[file] ) or file
 end
 
--- Save user preferences to client XML file
-function saveVehicleModsSettings(states)
-    local xml = xmlLoadFile(SETTINGS_FILE)
-    if not xml then
-        xml = xmlCreateFile(SETTINGS_FILE, "vehicle_mods")
+local function getStatus ( file )
+    local enabled, loaded = isVehicleModEnabled ( file ), isVehicleModLoaded ( file )
+    if enabled ~= loaded then
+        return enabled and "Turning on..." or "Turning off...", YELLOW
+    elseif enabled then
+        return "Enabled", GREEN
     end
-    if xml then
-        local children = xmlNodeGetChildren(xml) or {}
-        for _, node in ipairs(children) do
-            xmlDestroyNode(node)
-        end
-        for name, enabled in pairs(states) do
-            local node = xmlCreateChild(xml, "mod")
-            xmlNodeSetAttribute(node, "name", tostring(name))
-            xmlNodeSetAttribute(node, "enabled", enabled and "true" or "false")
-        end
-        xmlSaveFile(xml)
-        xmlUnloadFile(xml)
-    end
+    return "Disabled", RED
 end
 
--- Enable or disable a single vehicle mod
-function setVehicleModEnabled(modName, modelID, enable, isBulk)
-    if enable then
-        loadMod("vehicles", modName, modelID)
-        vehicleStates[modName] = true
-        if not isBulk then
-            local vehName = getVehicleNameFromModel(modelID) or modName
-            outputChatBox("[ModLoader] Enabled mod for: " .. vehName .. " (" .. modName .. ")", 100, 255, 100)
-            saveVehicleModsSettings(vehicleStates)
-        end
-    else
-        unloadMod(modelID)
-        vehicleStates[modName] = false
-        if not isBulk then
-            local vehName = getVehicleNameFromModel(modelID) or modName
-            outputChatBox("[ModLoader] Disabled mod for: " .. vehName .. " (" .. modName .. ")", 255, 120, 100)
-            saveVehicleModsSettings(vehicleStates)
-        end
-    end
+local function getSelectedFile ( )
+    return rows[guiGridListGetSelectedItem ( gui.list )]
 end
 
-----------------------------------------------------------------------------------------------------
--- GUI Setup
-----------------------------------------------------------------------------------------------------
+local function updateButtons ( )
+    local file = getSelectedFile ( )
+    guiSetEnabled ( gui.switch, file ~= nil )
+    guiSetText ( gui.switch, ( file and not isVehicleModEnabled ( file ) ) and "Enable" or "Disable" )
+end
 
-local screenW, screenH = guiGetScreenSize()
-local windowW, windowH = 540, 450
-local posX = math.floor((screenW - windowW) / 2)
-local posY = math.floor((screenH - windowH) / 2)
-
-local modWindow = guiCreateWindow(posX, posY, windowW, windowH, "Vehicle Mods Manager [F4]", false)
-guiWindowSetSizable(modWindow, false)
-guiSetVisible(modWindow, false)
-
--- Instructions label
-local lblInfo = guiCreateLabel(15, 26, windowW - 30, 20, "Select a vehicle mod to toggle, or use Enable All / Disable All below.", false, modWindow)
-guiLabelSetColor(lblInfo, 210, 210, 210)
-
--- Grid list for vehicle mods
-local gridMods = guiCreateGridList(15, 50, windowW - 30, 275, false, modWindow)
-guiGridListSetSortingEnabled(gridMods, false)
-
-local colVehicle = guiGridListAddColumn(gridMods, "Vehicle", 0.35)
-local colModFile = guiGridListAddColumn(gridMods, "Mod File", 0.25)
-local colModelID = guiGridListAddColumn(gridMods, "Model ID", 0.16)
-local colStatus  = guiGridListAddColumn(gridMods, "Status", 0.20)
-
--- Status / Counter label
-local lblStats = guiCreateLabel(15, 332, windowW - 30, 20, "Total: 0 | Enabled: 0 | Disabled: 0", false, modWindow)
-guiSetFont(lblStats, "default-bold-small")
-
--- Action Buttons (Y = 360, Height = 34)
-local btnToggle     = guiCreateButton(15, 360, 125, 34, "Toggle Selected", false, modWindow)
-local btnEnableAll  = guiCreateButton(148, 360, 110, 34, "Enable All", false, modWindow)
-local btnDisableAll = guiCreateButton(266, 360, 110, 34, "Disable All", false, modWindow)
-local btnClose      = guiCreateButton(384, 360, 141, 34, "Close (F4)", false, modWindow)
-
--- Bottom tip label
-local lblHint = guiCreateLabel(15, 408, windowW - 30, 20, "Tip: You can also double-click any row in the list to toggle its status.", false, modWindow)
-guiLabelSetColor(lblHint, 140, 140, 140)
-guiSetFont(lblHint, "default-small")
-
-----------------------------------------------------------------------------------------------------
--- GUI Population & Refresh
-----------------------------------------------------------------------------------------------------
-
-function refreshVehicleList()
-    if not isElement(gridMods) then return end
-
-    -- Remember current selected mod so selection doesn't reset
-    local selectedRow = guiGridListGetSelectedItem(gridMods)
-    local selectedMod = nil
-    if selectedRow and selectedRow ~= -1 then
-        selectedMod = guiGridListGetItemData(gridMods, selectedRow, colVehicle)
+-- Only the status, so the selected row and the scroll bar stay where they are.
+function updateVehicleModList ( )
+    if not gui.window then
+        return
     end
 
-    guiGridListClear(gridMods)
-
-    local total = 0
-    local enabledCount = 0
-    local disabledCount = 0
-
-    -- Sort vehicle mods alphabetically by vehicle name
-    local sorted = {}
-    for modName, modelID in pairs(allVehicleMods) do
-        table.insert(sorted, { name = modName, id = modelID })
-    end
-    table.sort(sorted, function(a, b)
-        local nameA = getVehicleNameFromModel(a.id) or a.name
-        local nameB = getVehicleNameFromModel(b.id) or b.name
-        return nameA:lower() < nameB:lower()
-    end)
-
-    local restoredRow = nil
-
-    for _, item in ipairs(sorted) do
-        local modName = item.name
-        local modelID = item.id
-        local isEnabled = (vehicleStates[modName] ~= false)
-        local vehName = getVehicleNameFromModel(modelID) or "Unknown Vehicle"
-
-        local row = guiGridListAddRow(gridMods)
-        guiGridListSetItemText(gridMods, row, colVehicle, vehName, false, false)
-        guiGridListSetItemText(gridMods, row, colModFile, modName, false, false)
-        guiGridListSetItemText(gridMods, row, colModelID, tostring(modelID), false, true)
-
-        if isEnabled then
-            guiGridListSetItemText(gridMods, row, colStatus, "Enabled", false, false)
-            guiGridListSetItemColor(gridMods, row, colStatus, 50, 220, 50)
-            guiGridListSetItemColor(gridMods, row, colVehicle, 240, 240, 240)
-            enabledCount = enabledCount + 1
-        else
-            guiGridListSetItemText(gridMods, row, colStatus, "Disabled", false, false)
-            guiGridListSetItemColor(gridMods, row, colStatus, 230, 60, 60)
-            guiGridListSetItemColor(gridMods, row, colVehicle, 150, 150, 150)
-            disabledCount = disabledCount + 1
-        end
-
-        guiGridListSetItemData(gridMods, row, colVehicle, modName)
-
-        if selectedMod and selectedMod == modName then
-            restoredRow = row
-        end
-
+    local total, enabled = 0, 0
+    for row, file in pairs ( rows ) do
+        local text, color = getStatus ( file )
+        guiGridListSetItemText ( gui.list, row, gui.status, text, false, false )
+        guiGridListSetItemColor ( gui.list, row, gui.status, unpack ( color ) )
         total = total + 1
+        enabled = enabled + ( isVehicleModEnabled ( file ) and 1 or 0 )
     end
 
-    if restoredRow then
-        guiGridListSetSelectedItem(gridMods, restoredRow, colVehicle)
-    end
-
-    guiSetText(lblStats, string.format("Total Vehicle Mods: %d   |   Enabled: %d   |   Disabled: %d", total, enabledCount, disabledCount))
+    guiSetText ( gui.info, total == 0 and "No vehicles are replaced."
+        or total .. " vehicles are replaced: " .. enabled .. " enabled, " .. total - enabled .. " disabled." )
+    guiSetEnabled ( gui.enableAll, enabled < total )
+    guiSetEnabled ( gui.disableAll, enabled > 0 )
+    updateButtons ( )
 end
 
-----------------------------------------------------------------------------------------------------
--- Button Actions
-----------------------------------------------------------------------------------------------------
-
-local function onToggleSelected()
-    local selectedRow = guiGridListGetSelectedItem(gridMods)
-    if not selectedRow or selectedRow == -1 then
-        outputChatBox("[ModLoader] Please select a vehicle mod from the list first.", 255, 180, 0)
+function fillVehicleModList ( )
+    if not gui.window then
         return
     end
 
-    local modName = guiGridListGetItemData(gridMods, selectedRow, colVehicle)
-    if not modName then return end
-    local modelID = allVehicleMods[modName]
-    if not modelID then return end
+    local files = {}
+    for file in pairs ( vehicleMods ) do
+        table.insert ( files, file )
+    end
+    table.sort ( files, function ( a, b )
+        return getName ( a ) < getName ( b )
+    end )
 
-    local currentState = (vehicleStates[modName] ~= false)
-    local newState = not currentState
-    setVehicleModEnabled(modName, modelID, newState, false)
-    refreshVehicleList()
+    rows = {}
+    guiGridListClear ( gui.list )
+    for _, file in ipairs ( files ) do
+        local row = guiGridListAddRow ( gui.list, getName ( file ), file, tostring ( vehicleMods[file] ), "" )
+        rows[row] = file
+    end
+    updateVehicleModList ( )
 end
 
-addEventHandler("onClientGUIClick", btnToggle, onToggleSelected, false)
-
-addEventHandler("onClientGUIDoubleClick", gridMods, function(button, state)
-    if button == "left" then
-        onToggleSelected()
-    end
-end, false)
-
-addEventHandler("onClientGUIClick", btnEnableAll, function()
-    local count = 0
-    for modName, modelID in pairs(allVehicleMods) do
-        setVehicleModEnabled(modName, modelID, true, true)
-        count = count + 1
-    end
-    saveVehicleModsSettings(vehicleStates)
-    refreshVehicleList()
-    outputChatBox("[ModLoader] All vehicle mods (" .. count .. ") have been enabled.", 100, 255, 100)
-end, false)
-
-addEventHandler("onClientGUIClick", btnDisableAll, function()
-    local count = 0
-    for modName, modelID in pairs(allVehicleMods) do
-        setVehicleModEnabled(modName, modelID, false, true)
-        count = count + 1
-    end
-    saveVehicleModsSettings(vehicleStates)
-    refreshVehicleList()
-    outputChatBox("[ModLoader] All vehicle mods (" .. count .. ") have been disabled (default models restored).", 255, 150, 100)
-end, false)
-
-addEventHandler("onClientGUIClick", btnClose, function()
-    toggleVehicleModsGUI()
-end, false)
-
-----------------------------------------------------------------------------------------------------
--- Window Toggle & Keybinds
-----------------------------------------------------------------------------------------------------
-
-function toggleVehicleModsGUI()
-    if not isElement(modWindow) then return end
-
-    -- Avoid opening while player is typing in chat or console
-    if isChatBoxInputActive() or isConsoleActive() then
-        return
-    end
-
-    local isVisible = guiGetVisible(modWindow)
-    local newState = not isVisible
-
-    guiSetVisible(modWindow, newState)
-    showCursor(newState)
-
-    if newState then
-        guiBringToFront(modWindow)
-        refreshVehicleList()
-        -- If mods table is empty, request replacements from server
-        if not next(allVehicleMods) then
-            triggerServerEvent("requestReplacements", localPlayer)
-        end
+local function switchSelected ( )
+    local file = getSelectedFile ( )
+    if file then
+        setVehicleModEnabled ( file, not isVehicleModEnabled ( file ) )
+        updateVehicleModList ( )
     end
 end
 
-bindKey("F4", "down", toggleVehicleModsGUI)
-addCommandHandler("vehmods", toggleVehicleModsGUI)
-addCommandHandler("vmods", toggleVehicleModsGUI)
+local function switchAll ( enabled )
+    setAllVehicleModsEnabled ( enabled )
+    updateVehicleModList ( )
+end
 
-addEventHandler("onClientResourceStop", resourceRoot, function()
-    if isElement(modWindow) and guiGetVisible(modWindow) then
-        showCursor(false)
+local function closeWindow ( )
+    destroyElement ( gui.window )
+    gui, rows = {}, {}
+    showCursor ( false )
+end
+
+local function openWindow ( )
+    local screenWidth, screenHeight = guiGetScreenSize ( )
+    local width = WINDOW_WIDTH - MARGIN * 2
+
+    gui.window = guiCreateWindow ( ( screenWidth - WINDOW_WIDTH ) / 2, ( screenHeight - WINDOW_HEIGHT ) / 2, WINDOW_WIDTH, WINDOW_HEIGHT, "Replaced vehicles", false )
+    guiWindowSetSizable ( gui.window, false )
+
+    gui.info = guiCreateLabel ( MARGIN, 28, width, 18, "", false, gui.window )
+
+    gui.list = guiCreateGridList ( MARGIN, 52, width, 300, false, gui.window )
+    guiGridListAddColumn ( gui.list, "Vehicle", 0.36 )
+    guiGridListAddColumn ( gui.list, "File", 0.23 )
+    guiGridListAddColumn ( gui.list, "ID", 0.11 )
+    gui.status = guiGridListAddColumn ( gui.list, "Status", 0.23 )
+    guiGridListSetSortingEnabled ( gui.list, false )
+
+    local buttonWidth = ( width - 3 * 10 ) / 4
+    local function createButton ( index, text )
+        return guiCreateButton ( MARGIN + ( index - 1 ) * ( buttonWidth + 10 ), 364, buttonWidth, 32, text, false, gui.window )
     end
-end)
+    gui.switch = createButton ( 1, "Disable" )
+    gui.enableAll = createButton ( 2, "Enable all" )
+    gui.disableAll = createButton ( 3, "Disable all" )
+    gui.close = createButton ( 4, "Close (F4)" )
+
+    local hint = guiCreateLabel ( MARGIN, 402, width, 18, "Double-clicking works too. Disabled vehicles look like the original ones. Only you see the change.", false, gui.window )
+    guiLabelSetColor ( hint, 170, 170, 170 )
+    guiSetFont ( hint, "default-small" )
+
+    addEventHandler ( "onClientGUIClick", gui.list, updateButtons, false )
+    addEventHandler ( "onClientGUIDoubleClick", gui.list, switchSelected, false )
+    addEventHandler ( "onClientGUIClick", gui.switch, switchSelected, false )
+    addEventHandler ( "onClientGUIClick", gui.enableAll, function ( ) switchAll ( true ) end, false )
+    addEventHandler ( "onClientGUIClick", gui.disableAll, function ( ) switchAll ( false ) end, false )
+    addEventHandler ( "onClientGUIClick", gui.close, closeWindow, false )
+
+    showCursor ( true )
+    fillVehicleModList ( )
+end
+
+local function toggleWindow ( )
+    if gui.window then
+        closeWindow ( )
+    elseif getElementData ( localPlayer, "loggedin" ) == 1 then
+        openWindow ( )
+    end
+end
+
+bindKey ( "F4", "down", toggleWindow )
+addCommandHandler ( "vehmods", toggleWindow )
+addCommandHandler ( "vmods", toggleWindow )

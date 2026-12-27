@@ -3,12 +3,15 @@
 
 	The parts change the handling only while the vehicle is on the map. The database keeps the handling without them, so
 	the handling editor always has to see a vehicle without parts: startEditing takes them off and stopEditing puts them
-	on again.
+	on again. In the editor, parts can be tried on the vehicle. They are gone when it is closed.
+
+	Temporary vehicles have an id below 0. Their parts are not in the database and are gone with the vehicle.
 ]]
 
 local installedParts = {} -- [vehicle id] = { engine = level, turbo = level, brakes = level, tires = level }
 local stockHandling = {} -- [vehicle] = the values that the parts have changed, as they were before
 local editors = {} -- [vehicle] = the player who has it open in the handling editor
+local triedParts = {} -- [vehicle] = the parts that this player tries on it, like in installedParts
 
 local function writeHandling(vehicle, values)
 	for _, property in ipairs(VehicleTuning.HANDLING) do
@@ -35,24 +38,37 @@ end
 -- Has to be called again after the handling of the vehicle was loaded.
 function VehicleTuning.apply(vehicle)
 	VehicleTuning.release(vehicle)
-	local installed = installedParts[getElementData(vehicle, "dbid")]
-	if not installed or not VehicleTuning.isTunable(vehicle) then
+	if not VehicleTuning.isTunable(vehicle) then
 		return
 	end
 
-	-- For the vehicle information.
-	local names = {}
-	for _, category in ipairs(VehicleTuning.CATEGORIES) do
-		local part = category.parts[installed[category.key]]
-		names[category.key] = part and part.name
+	local installed = installedParts[getElementData(vehicle, "dbid")]
+	if installed then
+		-- For the vehicle information.
+		local names = {}
+		for _, category in ipairs(VehicleTuning.CATEGORIES) do
+			local part = category.parts[installed[category.key]]
+			names[category.key] = part and part.name
+		end
+		exports.anticheat:setEld(vehicle, "tuning", names, "all")
 	end
-	exports.anticheat:setEld(vehicle, "tuning", names, "all")
 
-	if not editors[vehicle] then
+	local parts = installed
+	if editors[vehicle] then
+		parts = triedParts[vehicle]
+	end
+	if parts and VehicleTuning.hasParts(parts) then
 		local handling = readHandling(vehicle)
 		stockHandling[vehicle] = handling
-		writeHandling(vehicle, VehicleTuning.calculate(handling, installed, getVehicleType(vehicle)))
+		writeHandling(vehicle, VehicleTuning.calculate(handling, parts, getVehicleType(vehicle)))
 	end
+end
+
+-- Changes handling values, no matter if there are parts on the vehicle. They come on top of the new values.
+function VehicleTuning.changeHandling(vehicle, changes)
+	VehicleTuning.release(vehicle)
+	Handling.write(vehicle, changes)
+	VehicleTuning.apply(vehicle)
 end
 
 function VehicleTuning.getInstalled(vehicle)
@@ -64,13 +80,18 @@ function VehicleTuning.getStockLimit(vehicle)
 	return VehicleTuning.getLimit(stockHandling[vehicle] or getVehicleHandling(vehicle))
 end
 
-function VehicleTuning.install(vehicle, category, level)
+-- parts holds the new level of each category that changes, 0 is stock.
+function VehicleTuning.install(vehicle, parts)
 	local id = getElementData(vehicle, "dbid")
 	local installed = installedParts[id] or {}
 	installedParts[id] = installed
-	installed[category] = level
-	dbExec(exports.mysql:getConn("mta"), "REPLACE INTO vehicle_tuning SET vehicle_id=?, engine=?, turbo=?, brakes=?, tires=?",
-		id, installed.engine or 0, installed.turbo or 0, installed.brakes or 0, installed.tires or 0)
+	for category, level in pairs(parts) do
+		installed[category] = level
+	end
+	if id > 0 then
+		dbExec(exports.mysql:getConn("mta"), "REPLACE INTO vehicle_tuning SET vehicle_id=?, engine=?, turbo=?, brakes=?, tires=?",
+			id, installed.engine or 0, installed.turbo or 0, installed.brakes or 0, installed.tires or 0)
+	end
 	VehicleTuning.apply(vehicle)
 end
 
@@ -94,9 +115,28 @@ end
 local function stopEditing(vehicle, player)
 	if isElement(vehicle) and editors[vehicle] == player then
 		editors[vehicle] = nil
+		triedParts[vehicle] = nil
 		VehicleTuning.apply(vehicle)
 	end
 end
+
+-- Puts parts on a vehicle that is open in the handling editor, only to try them. Without parts it takes them off again.
+addEvent("tuning:try", true)
+addEventHandler("tuning:try", resourceRoot, function(vehicle, parts)
+	if not isElement(vehicle) or type(parts) ~= "table" or getPedOccupiedVehicle(client) ~= vehicle or getVehicleController(vehicle) ~= client then
+		return
+	elseif getElementData(vehicle, "isTestDriveCar") == client and (canAccessVehicleManager(client) or exports.integration:isPlayerSupporter(client)) then
+		editors[vehicle] = client -- a test drive from the vehicle library, not one from a car shop
+	elseif editors[vehicle] ~= client then
+		return
+	end
+
+	triedParts[vehicle] = {}
+	for _, category in ipairs(VehicleTuning.CATEGORIES) do
+		triedParts[vehicle][category.key] = category.parts[parts[category.key]] and parts[category.key]
+	end
+	VehicleTuning.apply(vehicle)
+end)
 
 addEvent("handlingSystem:closed", true)
 addEventHandler("handlingSystem:closed", root, function(vehicle)
@@ -120,6 +160,13 @@ end)
 addEventHandler("onElementDestroy", root, function()
 	stockHandling[source] = nil
 	editors[source] = nil
+	triedParts[source] = nil
+	if getElementType(source) == "vehicle" then
+		local id = tonumber(getElementData(source, "dbid"))
+		if id and id < 0 then
+			installedParts[id] = nil
+		end
+	end
 end)
 
 addEventHandler("onResourceStart", resourceRoot, function()

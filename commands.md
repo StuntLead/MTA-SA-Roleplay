@@ -49,6 +49,29 @@ Commands.add("gate-manager", "Staff: World", {
 
 `access` says who can use it, one of the words is enough. All words are explained at the top of `s_list.lua`. Then use `restart help`.
 
+## Replaced vehicles
+
+The modloader replaces vehicles of the game with other models. Press **F4** (or type `/vehmods` or `/vmods`) to see which ones.
+
+**Access:** Everyone
+
+| Part | What it does |
+|---|---|
+| The list | Every replaced vehicle, with its file in `modloader/vehicles`, its model ID and if it is enabled |
+| Enable / Disable | Switches the selected vehicle. Double-clicking it does the same |
+| Enable all / Disable all | Switches all of them |
+
+- It only changes what you see yourself. Other players keep their own choice.
+- A disabled vehicle looks like the original one of the game.
+- Your choice is remembered, also after you leave the server.
+- With "Enable all" the vehicles come back one by one, so the game doesn't freeze.
+- A vehicle that is added to the modloader later is enabled at first.
+- Vehicles that are replaced by other resources aren't in the list, such as the ambulance and the fire truck in `mods`.
+
+### Adding a vehicle
+
+Put the `.dff` and `.txd` in `modloader/vehicles`, both with the original file name of the game in lowercase, such as `infernus.dff` and `infernus.txd`. Then type `restart modloader` in the server console. The modloader adds them to its `meta.xml` and restarts once more by itself.
+
 ## LSPD CCTV
 
 Cameras placed around the city that on-duty LSPD officers can watch remotely. Scripters place them and decide which ones are online.
@@ -122,7 +145,7 @@ Opens the management window, which lists every CCTV with its ID, name, location 
 
 **Access:** LSPD members who are on duty
 
-Opens the list of every CCTV, showing which are online and which are offline. Select an online one and click **View**, or double-click it, to watch it. Offline ones can't be watched.
+Opens the cameras of the LSPD. The first tab lists every CCTV, showing which are online and which are offline. Select an online one and click **View**, or double-click it, to watch it. Offline ones can't be watched. The other tabs are for [body cams, dash cams and recordings](#body-cams-and-dash-cams).
 
 You must be on foot, and you can't move while watching. Typing `/checkcctv` again while watching exits the camera.
 
@@ -134,6 +157,86 @@ You must be on foot, and you can't move while watching. Typing `/checkcctv` agai
 | Backspace | Exits back to the list |
 
 The camera disconnects by itself if you go off duty, leave the LSPD, die or change character, or if the CCTV is set offline or deleted.
+
+## Body cams and dash cams
+
+Officers can turn on a body cam, every LSPD car has a dash cam, and everyone can buy a dash cam for their own car. Each camera remembers its last 3 minutes, so something that just happened can still be watched again and saved.
+
+### Who sees what
+
+| Camera | Where it comes from | Who can watch it |
+|---|---|---|
+| Body cam | `/bodycam` | On-duty LSPD members, with `/checkcctv` |
+| Dash cam of an LSPD car | Built in | On-duty LSPD members, with `/checkcctv` |
+| Dash cam of a private car | Bought in a shop | Only the owner, with the **Dash Cam** app on their phone |
+| Dash cam of another faction's car | Bought in a shop | The leaders of that faction, with the app |
+
+### `/bodycam`
+
+**Access:** LSPD members who are on duty
+
+Turns your body cam on or off. People nearby see it in the chat, and "BODY CAM ON" is on your screen while it is on. It turns off by itself when you go off duty.
+
+### Buying a dash cam
+
+1. Buy the **Dash Cam** ($1,200) in the Electronics Store or at Rapid Auto Parts.
+2. Put it in the inventory of your car. It works right away, and stops when it is taken out.
+3. Open the **Dash Cam** app on your phone.
+
+| In the app | What it does |
+|---|---|
+| Live | Shows what the car sees now. You must be on foot |
+| Replay | Plays the last 3 minutes again |
+| Save | Keeps the last 3 minutes, in the tab **Recordings**. You can have 10 recordings |
+| Recordings: Watch | Plays a saved recording |
+| Recordings: To LSPD | Gives a copy to the LSPD, for example after a hit-and-run. Officers on duty get a message |
+| Recordings: Delete | Click twice. The LSPD keeps its copy |
+
+A dash cam records while someone is in the car or within 40 metres of it. The memory is empty again after a server restart, but saved recordings stay.
+
+### In `/checkcctv`
+
+| Tab | Button | What it does |
+|---|---|---|
+| Body & dash cams | Watch live | Shows what the officer or car sees now |
+| | Replay last 3 minutes | Plays them again |
+| | Save last 3 minutes | Puts them in the tab **Recordings**, for all officers |
+| Recordings | Watch | Plays a recording of an officer, or one that a player gave to the LSPD |
+| | Delete | Leaders of the LSPD only. Click twice |
+
+### Keys while watching
+
+| Key | Live | Recording |
+|---|---|---|
+| Mouse wheel | Zooms | Zooms |
+| Left / Right arrow | Previous / next camera in use | 10 seconds back / forward |
+| Space | | Pause and play |
+| Backspace | Exit | Exit |
+
+### Sound
+
+What people say or shout near a camera is shown to the ones who watch it, marked with `[CAM]`, and in recordings as subtitles. Whispers, `/me`, `/do` and the radio are not. In a car with closed windows, only a camera in that car hears it. Languages count: you only understand the ones your character speaks.
+
+### Recordings are not videos
+
+A recording keeps where the cars and people were, and plays that again. So cars look undamaged in it, and animations such as dancing or cuffs are not shown.
+
+## Riot barricade
+
+The S.W.A.T. (vehicle 601) can fold out a wall of 8 metres wide and 4.5 metres high in front of it, to hold back a crowd.
+
+**Access:** Everyone who can lock that S.W.A.T.: the people in it, members of its faction and whoever has its key. From outside, it must be unlocked.
+
+1. Press **M** for the mouse cursor.
+2. Right-click the S.W.A.T., from inside or standing next to it.
+3. Choose **Fold Out Riot Barricade**, or **Fold In Riot Barricade** when it is out. It takes 4 seconds.
+
+- It only folds out when the vehicle stands still and there are 8 metres of free space.
+- Players, vehicles and bullets don't get through the wall. Bullets can go through the wire mesh at the top.
+- With the wall out, the S.W.A.T. drives 25 km/h at most, and it stops when the wall would go through a building.
+- The driver sees through the wall while driving. For everyone else it stays solid.
+- It stays out when everyone leaves the vehicle, so it can also close a street.
+- It is gone when the vehicle blows up or respawns.
 
 ## Strobe lights
 
@@ -356,18 +459,43 @@ A map in another interior or dimension can only be opened while you are there. A
 
 An object of another map can be copied, but only changed by opening its own map. The panel shows which map that is.
 
+### Ready-made maps
+
+Maps that come with the server are at the top of the list, with the status "Ready-made". Opening one starts a new map with everything in it. Look around, change what you like, and press Save, or Turn on to save it and show it to everyone. The ready-made one stays in the list, and yours gets a row of its own.
+
+| Map | Where to open it | What's in it |
+|---|---|---|
+| LSPD interior (modern) | In the LSPD: interior 6, dimension 6 | 261 objects. Lobby with security check, dispatch desk, detectives' office, boss office, briefing room, armory, interrogation room behind glass, break room, lockers, and furnished cells. It takes away 34 old desks, chairs, cabinets and boards of the game. |
+| City Hall exterior | Outside at City Hall: interior 0, dimension 0 | 362 objects. Parking lot with 48 public and 32 staff spaces, guard huts, a helipad and a terrace on the roof, press desk with flags and speakers, fountains, gardens, a monument, phones, food carts and a bus stop. It takes away the shops behind City Hall and what stood around them (28 things). |
+
+About the LSPD map:
+
+- **The boss office has no door in the game.** The map adds one on both sides and closes the room with four walls that players can't see. They look like faint fences in the editor. To make the door work, do this once: `/setxyz 236.1 71.2 1005.1` (in front of the door), `/adde`, `/setxyz 236.1 69 1005.1` (inside the office), `/adde`. After that, F takes players in and out.
+- The weapons in the armory are only for looks.
+- The old furniture disappears in every dimension of this interior, but the new furniture is only in dimension 6.
+
+About the City Hall map:
+
+- **The shops behind City Hall disappear.** If there are interiors with an entrance in those shops, move them first with `/setintentrance`. If not, their markers stand in the parking lot.
+- **Helipad:** the door on the roof is only for looks, so make an elevator. Outside, type `/setxyz 1436.6 -1790.2 33.4`, then `/adde`. Type `/setxyz 1481.5 -1764 18.8` to get down to the front door, go inside, stand where the elevator should be, and type `/adde` again.
+- **Roof terrace:** the same, with `/setxyz 1527.1 -1790.2 33.4` for the first point.
+- **Barrier of the staff parking:** the two orange posts are in the map, the arm is not, so that it can open. Make it with `/newgate`: model 968, closed position X 1558.604, Y -1845.05, Z 13.28 and turn 0, 270, 90. For the open position, turn 0, 0, 90. For "Opens for", choose Faction and type 3, the Government.
+- The public part has a way in on the west side and a way out to the south road. A fence keeps the staff part apart.
+- The guard huts can't be entered. The microphones, cameras and food carts are only for looks.
+- Newspaper boxes, lamps and signs can be knocked over by cars, like the ones in the city.
+
 ## Handling
 
 Makes a vehicle drive the way you want. The car can drive itself, measure how fast it is, and find the right values.
 
 ### Who can use what
 
-| Role | Open the handling editor | Change and save handling | Load default |
-|---|:---:|:---:|:---:|
-| Vehicle Consultant, Admin and higher | Yes | Yes | Yes |
-| Vehicle Team member | Yes | No | Yes |
-| Trial Admin | Yes | No | No |
-| Everyone else | No | No | No |
+| Role | Open the handling editor | Try tuning parts | Change and save handling | Load default |
+|---|:---:|:---:|:---:|:---:|
+| Vehicle Consultant, Admin and higher | Yes | Yes | Yes | Yes |
+| Vehicle Team member | Yes | Yes | No | Yes |
+| Trial Admin | Yes | Yes | No | No |
+| Everyone else | No | No | No | No |
 
 ### How to open it
 
@@ -398,6 +526,16 @@ Type the results you want, then press **Find handling**. The car drives itself, 
 
 Drive, then click what is wrong, such as "Slides too much" or "Rolls over". Each click changes the values that belong to it by a small step.
 
+**Tuning**
+
+Puts the parts of the tuning shop on the car, to feel how it drives with them. The part in green is the one that is chosen.
+
+- **Best parts** chooses the best part of every row. **Take them off** and **Put them on** switch all chosen parts at once. While driving, the key **;** does the same.
+- **Measure with and without parts** lets the car drive itself two times and shows both results next to each other.
+- **The parts are only for trying.** "Save to database" always saves the handling without them, and they are gone when you close the editor.
+- All other tabs work while the parts are on. The numbers in "Values" are the ones without parts.
+- **Find handling** takes the parts off while it looks, and puts them on again after it.
+
 **Compare**
 
 **Keep this version** remembers how the car is now. While driving, **[** and **]** switch between the kept versions. They are gone when you close the editor.
@@ -414,6 +552,43 @@ All values one by one, with a slider, - and + (with Shift for big steps), or by 
 | Load default | Gives the test car the normal handling of the game |
 | Reset | Only for one vehicle: deletes its own saved handling. Needs a second click. |
 | Save to database | Saves the handling. Until then, only the car you are in has it. |
+
+## Vehicle tuning
+
+Players buy parts for their own vehicle in the tuning shop with GameCoins. Staff can change the parts of any vehicle for free with **ADM: Tuning**.
+
+### Who can use what
+
+| Role | Tuning shop | ADM: Tuning |
+|---|:---:|:---:|
+| Trial Admin and higher, on duty | Own vehicles | Yes |
+| Scripter, on duty | Own vehicles | Yes |
+| Everyone else | Own vehicles. Leaders of a faction can upgrade its vehicles too. | No |
+
+### ADM: Tuning
+
+1. Go on duty.
+2. Press **M** and right-click the vehicle. You have to stand next to it or sit in it.
+3. Choose **ADM: Tuning**.
+
+- The part in green is what the vehicle has now. **One click on another part puts it on at once.** It works in both directions, also back to stock.
+- **Best parts** puts on the best part of every row. **All stock** takes everything off and asks for a second click.
+- It costs nothing. Nobody gets GameCoins back for a part that you take off, also not if the owner has paid for it.
+- An engine that isn't faster than the vehicle already is can't be chosen, the same as in the shop.
+- It works for cars, trucks, bikes and quads, also for temporary vehicles from `/veh`. Those lose their parts when they are deleted.
+- Every change is in the vehicle history (`/checkveh`) and in the staff logs, with what was on the vehicle before.
+- To only try parts, use the **Tuning** tab in the handling editor. See [Handling](#handling).
+
+### The parts
+
+| | Best | Middle | First | Without |
+|---|---|---|---|---|
+| **Engine** | V12, 220 km/h, 200 GCs | V8, 160 km/h, 150 GCs | V6, 120 km/h, 100 GCs | Stock |
+| **Turbo** | Turbo Charger, 250 GCs | Twin Turbo, 200 GCs | Turbo, 150 GCs | None |
+| **Brakes** | Brembo, 100 GCs | Wilwood, 80 GCs | EBC, 50 GCs | Stock |
+| **Tires** | Toyo, 150 GCs | Yokohama, 120 GCs | Kumho, 60 GCs | Stock |
+
+The speed of an engine is the limit before it overheats.
 
 ## Elevators
 
@@ -563,6 +738,54 @@ A self-driving taxi that players order with the Tesla app ("T") on their phone. 
 - **After the ride:** it drives back to its parking spot. Use `/park` to put that spot next to a road.
 
 The prices and the destinations are at the top of `gps/tesla/g_tesla_route.lua`.
+
+## Casino
+
+Slot machines, blackjack, roulette and wheels of fortune in the casino interior (interior 10, dimension 8). They use the tables and machines that already stand there. Everything is played with in-game cash.
+
+### Who can use what
+
+| What | Who |
+|---|---|
+| Play the games | Everyone |
+| `/casino` | Government of Los Santos from rank 15, Lead Admins and higher, Scripters |
+
+### How to play
+
+1. Stand in front of a machine or table and press **E**.
+2. Click a chip to choose its value, then click where to bet. Right click takes a chip back. At blackjack, clicking the chips adds them to your bet.
+3. Press the **Bet** or **Spin** button, or **Space**.
+4. **Leave** or **Esc** ends the game. Bets that are already placed still count, and wins are paid even if you leave the server.
+
+### The games
+
+| Game | Tables | Players | Bets | What it pays |
+|---|---|---|---|---|
+| Slot machine | 92 | 1 | $50 to $1,000 | Up to 200 times the bet. On average 94.5% goes back to the players |
+| Blackjack | 2 normal, 2 high roller | 5 | $100 to $5,000, high roller $5,000 to $50,000 | 2 times the bet, a blackjack 2.5 times |
+| Roulette | 3 normal, 1 high roller | 8 | $100 to $5,000, high roller $5,000 to $50,000 | 36 times on a number, 3 times on a dozen or column, 2 times on the rest |
+| Wheel of fortune | 3 | 10 | $100 to $5,000 | 2 to 25 times, depending on the color |
+
+What a game pays includes your own bet.
+
+- **Slot machine:** three of a kind wins. Two cherries give 2 times the bet, and one cherry gives the bet back.
+- **Blackjack:** the first bet starts a countdown of 15 seconds. Every turn takes 20 seconds at most, then the dealer stands for you. The dealer stands on 17. You can double on your first two cards and split once. Split aces get one card each.
+- **Roulette:** one zero. The first bet starts a countdown of 25 seconds, and the wheel spins earlier when everyone at the table has bet. One number takes up to $500, or $5,000 at the high roller table.
+- **Wheel of fortune:** the countdown is 20 seconds, and everyone in the casino can watch the wheel turn. Red and Jackpot take up to $1,000.
+
+### The money
+
+- What players lose goes to the bank account of the Government of Los Santos, and wins are paid from it. The finances of the Government show it as one line every 10 minutes.
+- If the Government doesn't have enough money for the highest possible win, the casino refuses the bet before taking it.
+- A win of $25,000 or more is told to everyone in the casino, and so are three sevens or three diamonds.
+- When the `activities` resource is restarted, open bets are paid back.
+- Whoever doesn't bet for 4 minutes has to stand up, so the place is free.
+
+### `/casino [open or close]`
+
+Shows how much was bet and paid out since the last restart. With `open` or `close` it also opens or closes the casino. Rounds that already started are finished.
+
+The place, the limits and what the games pay are at the top of `activities/casino/g_casino.lua`.
 
 ## Illegal NPCs
 

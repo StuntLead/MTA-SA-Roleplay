@@ -80,9 +80,30 @@
     <script src="k9dog/server.lua" type="server" />
 
     <script src="cctv/g_cctv.lua" type="shared" />
+    <script src="cctv/s_watching.lua" type="server" />
     <script src="cctv/s_cctv.lua" type="server" />
     <script src="cctv/c_cctv.lua" type="client" />
     <script src="cctv/c_cctv_editor.lua" type="client" />
+
+    <script src="cams/g_cams.lua" type="shared" />
+    <script src="cams/s_recorder.lua" type="server" />
+    <script src="cams/s_cams.lua" type="server" />
+    <script src="cams/s_recordings.lua" type="server" />
+    <script src="cams/c_cams_view.lua" type="client" />
+    <script src="cams/c_cams_replay.lua" type="client" />
+    <script src="cams/c_cams_window.lua" type="client" />
+
+    <script src="barricade/g_barricade.lua" type="shared" />
+    <script src="barricade/s_barricade.lua" type="server" />
+    <script src="barricade/c_barricade.lua" type="client" />
+    <file src="barricade/riot_barricade.txd" />
+    <file src="barricade/riot_middle.dff" />
+    <file src="barricade/riot_middle.col" />
+    <file src="barricade/riot_left.dff" />
+    <file src="barricade/riot_left.col" />
+    <file src="barricade/riot_right.dff" />
+    <file src="barricade/riot_right.col" />
+    <file src="barricade/move.mp3" />
 	
 	<script src="s_anpr.lua" type="server" />
 	<export function="hasVehicleANPR" type="server"/>

@@ -29,8 +29,10 @@
 	<script src="tuning/s_tuning.lua" type="server" />
 	<script src="tuning/s_overheat.lua" type="server" />
 	<script src="tuning/s_tuning_shop.lua" type="server" />
+	<script src="tuning/s_admin_tuning.lua" type="server" />
 	<script src="tuning/c_overheat.lua" type="client" />
 	<script src="tuning/c_tuning_shop.lua" type="client" />
+	<script src="tuning/c_admin_tuning.lua" type="client" />
 	
 	<export function="addVehicleLogs" type="server"/>
 	<export function="loadCustomVehProperties" type="server"/>

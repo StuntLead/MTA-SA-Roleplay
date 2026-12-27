@@ -216,10 +216,17 @@ function HandlingTuner.format(key, value, isEstimate)
 	end
 end
 
--- Only measures the car with the handling it has now, also if that was measured before: the weather may have changed.
-function HandlingTuner.measure(vehicle, values, whenDone)
-	HandlingTests.start(vehicle, "Measuring the car", function()
-		return measureAll(values, { time = true, brake = true, grip = true, top = true }, true)
+-- Only measures the car, also if that was measured before: the weather may have changed. runs holds one or more
+-- { title, values }, and the first values have to be what the car has now.
+function HandlingTuner.measure(vehicle, runs, whenDone)
+	HandlingTests.start(vehicle, runs[1].title, function()
+		for index, run in ipairs(runs) do
+			if index > 1 then
+				Track.setTitle(run.title)
+				Track.setHandling(run.values)
+			end
+			measureAll(run.values, { time = true, brake = true, grip = true, top = true }, true)
+		end
 	end, whenDone)
 end
 

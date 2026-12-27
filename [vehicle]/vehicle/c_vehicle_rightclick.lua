@@ -53,6 +53,9 @@ function isNotAllowedV(theVehicle)
 	return false
 end
 
+-- The same types as in vehicle_manager/tuning/g_tuning.lua.
+local typesWithTuning = { Automobile = true, Bike = true, Quad = true, ["Monster Truck"] = true }
+
 function showVehicleMenu(hasRamp)
 	local rightclick = exports.rightclick
 	--Name
@@ -104,6 +107,11 @@ function showVehicleMenu(hasRamp)
 			if hasRamp and getPedOccupiedVehicle(localPlayer) == vehicle then
 				row.ramp = rightclick:addRow("Toggle Ramp")
 				addEventHandler("onClientGUIClick", row.ramp, toggleRamp, false)
+			end
+
+			if getElementModel(vehicle) == 601 then -- S.W.A.T., see pd-system/barricade
+				row.barricade = rightclick:addRow(getElementData(vehicle, "riotBarricade") and "Fold In Riot Barricade" or "Fold Out Riot Barricade")
+				addEventHandler("onClientGUIClick", row.barricade, toggleRiotBarricade, false)
 			end
 		end
 	end
@@ -224,6 +232,10 @@ function showVehicleMenu(hasRamp)
 			if (exports.integration:isPlayerTrialAdmin(localPlayer) or exports.integration:isPlayerScripter(localPlayer)) then
 				row.textures = rightclick:addRow("ADM: Textures")
 				addEventHandler("onClientGUIClick", row.textures, fTextures, false)
+				if typesWithTuning[getVehicleType(vehicle)] then
+					row.tuning = rightclick:addRow("ADM: Tuning")
+					addEventHandler("onClientGUIClick", row.tuning, fTuning, false)
+				end
 			end
 		end
 	end
@@ -303,6 +315,12 @@ function toggleRamp(button)
 	end
 end
 
+function toggleRiotBarricade(button)
+	if (button=="left") then
+		triggerEvent("riotbarricade:menu", localPlayer, vehicle)
+	end
+end
+
 function sitInHelicopter(button, state)
 	if (button=="left") then
 		triggerServerEvent("sitInHelicopter", localPlayer, vehicle)
@@ -337,6 +355,10 @@ end
 
 function fTextures()
 	triggerEvent("item-texture:vehtex", localPlayer, vehicle)
+end
+
+function fTuning()
+	triggerEvent("tuning:admin", localPlayer, vehicle)
 end
 
 function pTextures()

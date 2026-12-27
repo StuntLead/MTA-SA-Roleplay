@@ -10,6 +10,7 @@ add("help", "Controls", {
 	{ "", "", "Takes a screenshot. It is saved in the \"screenshots\" folder of MTA.", key = "F12" },
 })
 add("factions", "Controls", { { "", "", "Opens or closes the menu of your factions.", key = "F3", access = "faction" } })
+add("modloader", "Controls", { { "", "", "Shows which vehicles are replaced by the server, to turn them off or on for yourself.", key = "F4" } })
 add("language-system", "Controls", { { "", "", "Opens your languages. You choose the language you speak there.", key = "F6" } })
 add("apps", "Controls", { { "", "", "Opens the player applications.", key = "F7", access = "trial supporter" } })
 add("account", "Controls", { { "", "", "Opens the main menu, with your settings, your characters and more.", key = "F10" } })
@@ -72,7 +73,12 @@ add("parachute", "Controls", {
 	{ "", "", "Opens your parachute while you fall.", key = "Fire" },
 	{ "", "", "Lets go of your parachute.", key = "F or Enter" },
 })
-add("activities", "Controls", { { "", "", "Steps into or out of a cabin of the Ferris wheel.", key = "H" } })
+add("activities", "Controls", {
+	{ "", "", "Steps into or out of a cabin of the Ferris wheel.", key = "H" },
+	{ "", "", "In the casino: plays at the slot machine, blackjack table, roulette table or wheel of fortune in front of you.", key = "E" },
+	{ "", "", "In the casino: places your bet or spins.", key = "Space" },
+	{ "", "", "In the casino: leaves the game.", key = "Esc" },
+})
 add("death", "Controls", { { "", "", "Shows the names on the graves at the graveyard. Keep it pressed.", key = "Left Alt" } })
 add("roadblock-system", "Controls", {
 	{ "", "", "While you place a roadblock: higher and lower.", key = "Page Up and Page Down", access = "type:2 type:3 type:4 f:4 f:47 f:83 f:74" },
@@ -186,6 +192,7 @@ add("carradio", "Vehicles", {
 	{ "radios", "", "Opens the radio stations. You can buy your own station there with GameCoins." },
 })
 add("glue-system", "Vehicles", { { "glue", "", "Fixes you, or the vehicle you drive, to the vehicle you stand on. Use it again to come loose." } })
+add("modloader", "Vehicles", { { "vehmods vmods", "", "Shows which vehicles are replaced by the server, to turn them off or on for yourself.", key = "F4" } })
 add("gps", "Vehicles", { { "gps", "[zip code]", "Shows the way to a zip code. Without one it clears the route. You need a GPS." } })
 add("heligrab", "Vehicles", {
 	{ "grab", "", "Hangs on to the skids of a helicopter you stand next to." },
@@ -360,6 +367,7 @@ add("factions", "Factions", {
 	{ "setwelfare", "[money]", "Changes how much people without a job get.", access = "rank:3:15" },
 	{ "govlicense", "[type] [business name]", "Makes a business license. Without anything behind it, it shows the types.", access = "rank:3:15" },
 })
+add("activities", "Factions", { { "casino", "[open or close]", "Shows how much the casino earned, and opens or closes it.", access = "rank:3:15 lead leadscripter" } })
 add("duty", "Factions", { { "duty", "", "Goes on or off duty, at a duty point of your faction.", access = "faction" } })
 add("chat-system", "Factions", {
 	{ "f", "[message]", "The out of character chat of your first faction. /f2 to /f5 are your other factions.", access = "faction", also = "f1 f2 f3 f4 f5" },
@@ -394,7 +402,9 @@ add("mdc", "Factions", {
 })
 add("pd-system", "Factions", {
 	{ "backup", "", "Shows your colleagues where you are so they can help you, use it again to stop. On duty only.", access = EMERGENCY },
-	{ "checkcctv", "", "Opens the CCTV cameras of the city. The mouse wheel zooms, the arrow keys go to the next camera. On duty only.", access = "f:1" },
+	{ "checkcctv", "", "Opens the cameras of the LSPD: the CCTVs of the city, body cams, the dash cams of patrol cars, and recordings. The mouse wheel zooms, the arrow keys go to the next camera. On duty only.", access = "f:1" },
+	{ "bodycam", "", "Turns your body cam on or off. Officers on duty can watch it live with /checkcctv, and save its last 3 minutes. On duty only.", access = "f:1" },
+	{ "", "", "Folds the riot barricade of the S.W.A.T. in or out: right-click the vehicle and choose it in the menu.", key = "M", access = "f:1" },
 	{ "pdcodes", "", "Shows the radio codes of the police.", access = "f:1" },
 	{ "dispatch", "", "Opens the dispatch computer. You need a dispatch device.", access = "f:1 f:50" },
 	{ "ticket", "[vehicle ID]", "Writes a ticket for a player or a vehicle.", access = "f:1 f:2 f:50" },

@@ -4,6 +4,9 @@
 
 	A change counts for the driver at once, and for the server a moment later. It is only stored in the database with
 	"Save to database". Values that were not changed are never sent, so they stay exactly as they are.
+
+	The parts of the tuning shop can be tried on the car too. editor.values is always the handling without them, because
+	that is what gets saved. getDriven() is what the car really has.
 ]]
 
 local WINDOW_WIDTH, WINDOW_HEIGHT = 430, 516
@@ -12,6 +15,8 @@ local MAX_UNDO = 100
 local MAX_VERSIONS = 9
 local DATABASE_VERSION = "In the database"
 local PREVIOUS_VERSION_KEY, NEXT_VERSION_KEY = "[", "]"
+local PARTS_KEY = ";"
+local COLOR_CHOSEN_PART, COLOR_OTHER_PART = "FF78E678", "FFAAAAAA"
 
 local COLOR_SAME = { 120, 230, 120 }
 local COLOR_NORMAL = { 255, 255, 255 }
@@ -53,6 +58,40 @@ local function drawFlash()
 		dxDrawText(editor.flash.text, 1, screenHeight * 0.8 + 1, screenWidth + 1, screenHeight, tocolor(0, 0, 0), 1.6, "default-bold", "center")
 		dxDrawText(editor.flash.text, 0, screenHeight * 0.8, screenWidth, screenHeight, tocolor(255, 194, 14), 1.6, "default-bold", "center")
 	end
+end
+
+---- The tuning parts on the car
+
+-- These values with the chosen parts on top.
+local function addParts(values)
+	if not VehicleTuning.hasParts(editor.parts) then
+		return values
+	end
+	local driven = Handling.getChanges({}, values)
+	for property, value in pairs(VehicleTuning.calculate(values, editor.parts, getVehicleType(editor.vehicle))) do
+		driven[property] = value
+	end
+	return driven
+end
+
+-- What the car has when it gets these values: with the parts, unless they are off.
+local function getDriven(values)
+	return editor.arePartsOn and addParts(values) or values
+end
+
+-- Gives the car these properties of editor.values, and what the parts make of them.
+local function writeToCar(properties)
+	local driven = getDriven(editor.values)
+	local values = {}
+	for property in pairs(properties) do
+		values[property] = driven[property]
+	end
+	if driven ~= editor.values then
+		for _, property in ipairs(VehicleTuning.HANDLING) do
+			values[property] = driven[property]
+		end
+	end
+	Handling.write(editor.vehicle, values)
 end
 
 ---- Showing the current state
@@ -127,7 +166,7 @@ local function refreshVersions()
 		guiGridListSetItemText(list, row, 1, version.name, false, false)
 		guiGridListSetItemColor(list, row, 1, unpack(color))
 		for column, result in ipairs(HandlingTuner.RESULTS) do
-			guiGridListSetItemText(list, row, column + 1, HandlingTuner.format(result.key, HandlingTuner.getMeasured(result.key, version.values)), false, false)
+			guiGridListSetItemText(list, row, column + 1, HandlingTuner.format(result.key, HandlingTuner.getMeasured(result.key, getDriven(version.values))), false, false)
 			guiGridListSetItemColor(list, row, column + 1, unpack(color))
 		end
 	end
@@ -137,12 +176,33 @@ local function refreshVersions()
 	refreshDifferences()
 end
 
+local function refreshParts()
+	local gui = editor.gui
+	local hasParts = VehicleTuning.hasParts(editor.parts)
+	for button, offer in pairs(gui.parts) do
+		local isChosen = (editor.parts[offer.category.key] or 0) == offer.level
+		guiSetProperty(button, "NormalTextColour", isChosen and COLOR_CHOSEN_PART or COLOR_OTHER_PART)
+	end
+	guiSetText(gui.toggleParts, editor.arePartsOn and "Take them off" or "Put them on")
+	guiSetEnabled(gui.toggleParts, hasParts)
+
+	local tuned = hasParts and addParts(editor.values)
+	guiSetText(gui.limits.stock, VehicleTuning.getLimit(editor.values) .. " km/h")
+	guiSetText(gui.limits.tuned, tuned and VehicleTuning.getLimit(tuned) .. " km/h" or "-")
+	for _, result in ipairs(HandlingTuner.RESULTS) do
+		local labels = gui.results[result.key]
+		guiSetText(labels.stock, HandlingTuner.format(result.key, HandlingTuner.getMeasured(result.key, editor.values)))
+		guiSetText(labels.tuned, tuned and HandlingTuner.format(result.key, HandlingTuner.getMeasured(result.key, tuned)) or "-")
+	end
+end
+
 local function refresh()
 	local gui = editor.gui
 	refreshValues()
 	refreshVersions()
+	refreshParts()
 	for _, result in ipairs(HandlingTuner.RESULTS) do
-		guiSetText(gui.now[result.key], HandlingTuner.format(result.key, HandlingTuner.getMeasured(result.key, editor.values)))
+		guiSetText(gui.now[result.key], HandlingTuner.format(result.key, HandlingTuner.getMeasured(result.key, getDriven(editor.values))))
 	end
 	guiSetEnabled(gui.undo, #editor.undo > 0)
 	guiSetEnabled(gui.redo, #editor.redo > 0)
@@ -168,7 +228,7 @@ local function apply(changes)
 		editor.values[ref] = value
 		editor.pending[ref] = value
 	end
-	Handling.write(editor.vehicle, changes)
+	writeToCar(changes)
 end
 
 local function copyValues()
@@ -306,14 +366,74 @@ local function onVersionKey(key)
 	useVersion(editor.versions[editor.versionIndex])
 end
 
+---- Trying tuning parts
+
+local function sendParts(parts)
+	sync() -- the server has to know the handling that the parts come on top of
+	triggerServerEvent("tuning:try", resourceRoot, editor.vehicle, parts)
+end
+
+-- Puts the chosen parts on the car, or takes them off.
+local function fitParts()
+	writeToCar(editor.values)
+	sendParts(editor.arePartsOn and editor.parts or {})
+	refresh()
+end
+
+-- For example "V8, Twin Turbo, Toyo".
+local function getPartNames()
+	local names = {}
+	for _, category in ipairs(VehicleTuning.CATEGORIES) do
+		local part = category.parts[editor.parts[category.key]]
+		if part then
+			table.insert(names, part.name)
+		end
+	end
+	return table.concat(names, ", ")
+end
+
+local function choosePart(category, level)
+	editor.parts[category.key] = level
+	editor.arePartsOn = VehicleTuning.hasParts(editor.parts)
+	fitParts()
+	local part = category.parts[level]
+	if part and part.speed and part.speed <= VehicleTuning.getLimit(editor.values) then
+		setMessage(("%s: %s. This car is already as fast as that without it."):format(category.name, part.name))
+	else
+		setMessage(editor.arePartsOn and "On the car: " .. getPartNames() .. ". They are only for trying and never saved." or "The car is stock again.")
+	end
+end
+
+local function chooseBestParts()
+	for _, category in ipairs(VehicleTuning.CATEGORIES) do
+		editor.parts[category.key] = #category.parts
+	end
+	editor.arePartsOn = true
+	fitParts()
+	setMessage("On the car: " .. getPartNames() .. ". They are only for trying and never saved.")
+end
+
+local function toggleParts()
+	if HandlingTests.isRunning() or not VehicleTuning.hasParts(editor.parts) then
+		return
+	end
+	editor.arePartsOn = not editor.arePartsOn
+	fitParts()
+	local text = editor.arePartsOn and "With parts: " .. getPartNames() or "Without parts"
+	setMessage(text)
+	flash(text)
+end
+
 ---- Tuning
 
 local function refreshTuning()
 	local problem = not editor.canEdit and "Only Vehicle Consultants and Admins can change handling." or HandlingTests.getProblem(editor.vehicle)
 	guiSetEnabled(editor.gui.measure, not problem)
 	guiSetEnabled(editor.gui.find, not problem)
+	guiSetEnabled(editor.gui.measureParts, not problem and VehicleTuning.isTunable(editor.vehicle))
 	guiSetText(editor.gui.tuneHelp, problem or "Type what you want and press Find handling. The car then drives itself on the runway, changes several values "
-		.. "at once and measures again, until it fits. An empty box means that it may change.\n\nMeasure first, to see what the car does now."
+		.. "at once and measures again, until it fits. An empty box means that it may change.\n\n"
+		.. (editor.arePartsOn and "Measure counts the tuning parts on the car. Find handling takes them off while it looks." or "Measure first, to see what the car does now.")
 		.. (getRainLevel() > 0 and "\n\nIt is raining, so the car has less grip than on a dry road." or ""))
 end
 
@@ -329,8 +449,8 @@ end
 
 local function onTestDone(reason)
 	setWindowVisible(true)
+	writeToCar(editor.values)
 	if reason then
-		Handling.write(editor.vehicle, editor.values)
 		playError()
 		setMessage(reason .. " The handling is as it was before.")
 	else
@@ -344,9 +464,30 @@ end
 local function startMeasuring()
 	sync()
 	setWindowVisible(false)
-	HandlingTuner.measure(editor.vehicle, copyValues(), function(reason)
+	HandlingTuner.measure(editor.vehicle, { { title = "Measuring the car", values = getDriven(copyValues()) } }, function(reason)
 		if onTestDone(reason) then
 			setMessage("Measured. The results are next to your targets.")
+		end
+	end)
+end
+
+-- One time with the parts and one time without them.
+local function startMeasuringParts()
+	if not VehicleTuning.hasParts(editor.parts) then
+		playError()
+		setMessage("Choose at least one part first.")
+		return
+	elseif not editor.arePartsOn then
+		toggleParts()
+	end
+	sync()
+	setWindowVisible(false)
+	HandlingTuner.measure(editor.vehicle, {
+		{ title = "Measuring with the parts (1 of 2)", values = addParts(copyValues()) },
+		{ title = "Measuring without the parts (2 of 2)", values = copyValues() },
+	}, function(reason)
+		if onTestDone(reason) then
+			setMessage("Measured. The parts are still on the car.")
 		end
 	end)
 end
@@ -382,9 +523,20 @@ local function startTuning()
 		return
 	end
 
+	-- The result has to be the handling without parts, because that is what gets saved. The server takes them off too, or
+	-- its answer to the last change would bring them back on the car during the test.
+	local arePartsOn = editor.arePartsOn
+	if arePartsOn then
+		editor.arePartsOn = false
+		fitParts()
+	end
 	sync()
 	setWindowVisible(false)
 	HandlingTuner.find(editor.vehicle, copyValues(), targets, function(reason, best)
+		if arePartsOn then
+			editor.arePartsOn = true
+			sendParts(editor.parts)
+		end
 		if onTestDone(reason) then
 			local text = describeChanges(editor.values, best.values)
 			change(best.values)
@@ -403,7 +555,7 @@ local function save()
 	version.values = copyValues()
 	refresh()
 	playSuccess()
-	setMessage("Saved to the database.")
+	setMessage("Saved to the database." .. (editor.arePartsOn and " The tuning parts are not saved, they are only for trying." or ""))
 	if editor.mode == 0 then
 		showConfirmReloadAllInstances(getElementData(editor.vehicle, "vehicle_shop_id"), exports.global:getVehicleName(editor.vehicle))
 	end
@@ -451,6 +603,14 @@ local function onClick(button)
 		startMeasuring()
 	elseif source == gui.find then
 		startTuning()
+	elseif source == gui.measureParts then
+		startMeasuringParts()
+	elseif source == gui.bestParts then
+		chooseBestParts()
+	elseif source == gui.toggleParts then
+		toggleParts()
+	elseif gui.parts[source] then
+		choosePart(gui.parts[source].category, gui.parts[source].level)
 	elseif source == gui.valueSet then
 		setSelectedValue(guiGetText(gui.valueEdit))
 	elseif source == gui.valueLess then
@@ -544,6 +704,41 @@ local function createFeelTab(tab)
 	end
 end
 
+local function createPartsTab(tab)
+	local gui = editor.gui
+	local isTunable = VehicleTuning.isTunable(editor.vehicle)
+	guiCreateLabel(12, 8, 390, 18, isTunable and "Try the parts of the tuning shop on this car. They are never saved." or "The tuning shop has no parts for this kind of vehicle.", false, tab)
+	gui.parts = {}
+	for row, category in ipairs(VehicleTuning.CATEGORIES) do
+		local y = 30 + (row - 1) * 32
+		guiCreateLabel(12, y + 5, 48, 18, category.name, false, tab)
+		for level = 0, #category.parts do
+			local button = level == 0 and guiCreateButton(62, y, 56, 28, category.stock, false, tab)
+				or guiCreateButton(122 + (level - 1) * 95, y, 91, 28, category.parts[level].name, false, tab)
+			guiSetEnabled(button, isTunable)
+			gui.parts[button] = { category = category, level = level }
+		end
+	end
+	gui.bestParts = guiCreateButton(8, 164, 84, 30, "Best parts", false, tab)
+	gui.toggleParts = guiCreateButton(96, 164, 100, 30, "", false, tab)
+	gui.measureParts = guiCreateButton(200, 164, 203, 30, "Measure with and without parts", false, tab)
+	guiSetEnabled(gui.bestParts, isTunable)
+
+	guiCreateLabel(160, 202, 110, 18, "Without parts", false, tab)
+	guiCreateLabel(285, 202, 110, 18, "With parts", false, tab)
+	local function createRow(index, name)
+		local y = 202 + index * 19
+		guiCreateLabel(12, y, 140, 18, name, false, tab)
+		return { stock = guiCreateLabel(160, y, 110, 18, "-", false, tab), tuned = guiCreateLabel(285, y, 110, 18, "-", false, tab) }
+	end
+	gui.limits = createRow(1, "Overheats above")
+	gui.results = {}
+	for index, result in ipairs(HandlingTuner.RESULTS) do
+		gui.results[result.key] = createRow(index + 1, result.name)
+	end
+	guiCreateLabel(12, 319, 390, 18, "While driving: " .. PARTS_KEY .. " takes the parts off and puts them on again.", false, tab)
+end
+
 local function createCompareTab(tab)
 	local gui = editor.gui
 	gui.versions = guiCreateGridList(8, 8, 392, 170, false, tab)
@@ -595,6 +790,7 @@ local function createWindow(title)
 	local tabs = guiCreateTabPanel(8, 24, 414, 366, false, gui.window)
 	createTuneTab(guiCreateTab("Auto-tune", tabs))
 	createFeelTab(guiCreateTab("Feel", tabs))
+	createPartsTab(guiCreateTab("Tuning", tabs))
 	createCompareTab(guiCreateTab("Compare", tabs))
 	createValuesTab(guiCreateTab("Values", tabs))
 
@@ -640,6 +836,7 @@ function openHandlingEditor(vehicle, mode)
 			table.insert(editor.undo, before)
 			editor.redo = {}
 		end
+		writeToCar({})
 		refresh()
 		refreshSelectedValue()
 		setMessage("The car has the default handling now. Undo brings back what it had.")
@@ -649,6 +846,7 @@ function openHandlingEditor(vehicle, mode)
 
 	editor = {
 		vehicle = vehicle, mode = mode, gui = {}, values = Handling.read(vehicle), undo = {}, redo = {}, keptVersions = 0,
+		parts = {}, arePartsOn = false, -- parts holds the chosen level of each category, 0 or nothing is stock
 		canEdit = exports.integration:isPlayerVehicleConsultant(localPlayer) or exports.integration:isPlayerAdmin(localPlayer),
 	}
 	editor.versions = { { name = DATABASE_VERSION, values = copyValues() } }
@@ -673,6 +871,7 @@ function openHandlingEditor(vehicle, mode)
 	addEventHandler("onClientVehicleExit", root, onVehicleLeft)
 	bindKey(PREVIOUS_VERSION_KEY, "down", onVersionKey)
 	bindKey(NEXT_VERSION_KEY, "down", onVersionKey)
+	bindKey(PARTS_KEY, "down", toggleParts)
 end
 
 function closeHandlingEditor()
@@ -688,6 +887,7 @@ function closeHandlingEditor()
 	removeEventHandler("onClientVehicleExit", root, onVehicleLeft)
 	unbindKey(PREVIOUS_VERSION_KEY, "down", onVersionKey)
 	unbindKey(NEXT_VERSION_KEY, "down", onVersionKey)
+	unbindKey(PARTS_KEY, "down", toggleParts)
 	guiSetInputMode("allow_binds")
 	destroyElement(editor.gui.window)
 	editor = nil

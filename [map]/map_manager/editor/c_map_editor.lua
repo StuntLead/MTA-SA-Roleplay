@@ -47,9 +47,10 @@ end
 local function refreshListButtons()
 	local map = getSelectedMap()
 	local isFree = map ~= nil and not map.editor
+	local isSaved = isFree and not map.file
 	guiSetEnabled(list.open, isFree)
-	guiSetEnabled(list.power, isFree)
-	guiSetEnabled(list.delete, isFree)
+	guiSetEnabled(list.power, isSaved)
+	guiSetEnabled(list.delete, isSaved)
 	guiSetText(list.power, map and map.enabled == 1 and "Turn off" or "Turn on")
 	local isAsking = map and list.askedFor == map.id and getTickCount() - list.askedAt < CONFIRM_TIME
 	guiSetText(list.delete, isAsking and "Click again!" or "Delete")
@@ -60,13 +61,13 @@ local function refreshList()
 	guiGridListClear(list.grid)
 	for _, map in ipairs(list.maps) do
 		if ("#" .. map.id .. " " .. map.name):lower():find(search, 1, true) then
-			local status = map.enabled == 1 and "On" or map.approved == 0 and "Waiting for approval" or map.approved == 2 and "Declined" or "Off"
+			local status = map.file and "Ready-made" or map.enabled == 1 and "On" or map.approved == 0 and "Waiting for approval" or map.approved == 2 and "Declined" or "Off"
 			local row = guiGridListAddRow(list.grid)
 			guiGridListSetItemText(list.grid, row, 1, tostring(map.id), false, true)
 			guiGridListSetItemText(list.grid, row, 2, map.name, false, false)
 			guiGridListSetItemText(list.grid, row, 3, map.editor and "Open: " .. map.editor or status, false, false)
 			guiGridListSetItemText(list.grid, row, 4, tostring(map.objects), false, true)
-			guiGridListSetItemText(list.grid, row, 5, map.maker, false, false)
+			guiGridListSetItemText(list.grid, row, 5, map.maker or "-", false, false)
 			guiGridListSetItemData(list.grid, row, 1, map.id)
 			if map.enabled == 1 then
 				guiGridListSetItemColor(list.grid, row, 3, 90, 230, 90)
@@ -85,6 +86,26 @@ local function openMap(mapId, backup)
 end
 
 local startEditor
+
+local function openReadyMap(map)
+	EditorReady.load(map, function(entries)
+		if not list then
+			return
+		elseif entries then
+			startEditor(nil, map.name, false, entries, false, true)
+		else
+			say("This map couldn't be loaded. Try it again.")
+		end
+	end)
+end
+
+local function openSelectedMap(map)
+	if map.file then
+		openReadyMap(map)
+	else
+		openMap(map.id)
+	end
+end
 
 local function continueBackup()
 	local backup = list.backup
@@ -111,7 +132,7 @@ local function onListClick(button)
 	elseif source == list.new then
 		startEditor(nil, "New map", false, {})
 	elseif source == list.open and map then
-		openMap(map.id)
+		openSelectedMap(map)
 	elseif source == list.power and map then
 		triggerServerEvent("mapEditor:turn", resourceRoot, map.id, map.enabled ~= 1)
 	elseif source == list.delete and map then
@@ -146,7 +167,7 @@ local function onListDoubleClick()
 	selectClickedMap()
 	local map = getSelectedMap()
 	if map and not map.editor then
-		openMap(map.id)
+		openSelectedMap(map)
 	end
 end
 
@@ -192,6 +213,9 @@ end
 addEvent("mapEditor:list", true)
 addEventHandler("mapEditor:list", resourceRoot, function(maps)
 	if list and maps then
+		for index, map in ipairs(EditorReady.maps) do
+			table.insert(maps, index, map)
+		end
 		list.maps = maps
 		refreshList()
 	elseif list then
@@ -505,8 +529,8 @@ local function getProblem(entries)
 	end
 end
 
--- Without an ID it is a new map. Entries from the backup count as unsaved changes.
-startEditor = function(mapId, name, isOn, entries, isBackup)
+-- Without an ID it is a new map. Entries from the backup or from a ready-made map count as unsaved changes.
+startEditor = function(mapId, name, isOn, entries, isBackup, isReadyMade)
 	local problem = getProblem(entries)
 	if problem then
 		say(problem)
@@ -537,7 +561,7 @@ startEditor = function(mapId, name, isOn, entries, isBackup)
 		exports.map_load:holdMap(mapId)
 	end
 	EditorMap.load(entries)
-	if isBackup then
+	if isBackup or isReadyMade then
 		EditorMap.markChanged()
 	end
 

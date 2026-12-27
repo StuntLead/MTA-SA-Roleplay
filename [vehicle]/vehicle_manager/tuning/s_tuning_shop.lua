@@ -89,7 +89,7 @@ addEventHandler("tuning:buy", resourceRoot, function(key, level)
 	end
 
 	local id = getElementData(vehicle, "dbid")
-	VehicleTuning.install(vehicle, key, level)
+	VehicleTuning.install(vehicle, { [key] = level })
 	exports.donators:addPurchaseHistory(player, ("Vehicle tuning: %s %s (VIN %d)"):format(part.name, category.name, id), -part.cost)
 	addVehicleLogs(id, ("Tuning: %s %s for %d GCs"):format(part.name, category.name, part.cost), player)
 	exports.global:sendLocalMeAction(player, ("gets a new part installed: %s %s."):format(part.name, category.name))
