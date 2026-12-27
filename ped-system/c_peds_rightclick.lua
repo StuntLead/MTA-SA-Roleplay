@@ -133,24 +133,21 @@ function clickPed(button, state, absX, absY, wx, wy, wz, element)
 					rcMenu = exports.rightclick:create(name)
 					row.talk = exports.rightclick:addrow("Talk")
 					addEventHandler("onClientGUIClick", row.talk,  function (button, state)
-						triggerServerEvent( "startStevieConvo", getLocalPlayer())
-						if (getElementData(element, "activeConvo")~=1) then
-							triggerEvent ( "stevieIntroEvent", getLocalPlayer()) -- Trigger Client side function to create GUI.
-						end
+						triggerServerEvent("dealers:talk", element)
 					end, true)
 				--MISSION: HUNTER
 				elseif(interact == "mission.hunter") then --Mission: Hunter
 					rcMenu = exports.rightclick:create(name)
 					row.talk = exports.rightclick:addrow("Talk")
 					addEventHandler("onClientGUIClick", row.talk,  function (button, state)
-						triggerServerEvent( "startHunterConvo", getLocalPlayer())
+						triggerServerEvent("dealers:talk", element)
 					end, true)
 				--MISSION: ROOK
 				elseif(interact == "mission.rook") then --Mission: Rook
 					rcMenu = exports.rightclick:create(name)
 					row.talk = exports.rightclick:addrow("Talk")
 					addEventHandler("onClientGUIClick", row.talk,  function (button, state)
-						triggerServerEvent( "startRookConvo", getLocalPlayer())
+						triggerServerEvent("dealers:talk", element)
 					end, true)
 
 

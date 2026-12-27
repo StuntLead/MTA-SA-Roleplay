@@ -339,6 +339,10 @@ function createPermPed(thePlayer, command, interact) --create temporary ped (no 
 		local behav = 1
 		local gender = 0
 		local skin = 264
+		local _, dealer = Dealers.getByType(interact)
+		if dealer then
+			name, skin = dealer.name, dealer.skin
+		end
 		local userID = getElementData(thePlayer, "account:id")
 		if not interact then
 			interact = ""

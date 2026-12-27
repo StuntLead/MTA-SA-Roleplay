@@ -35,6 +35,7 @@ end
 -- methodSpawned 2: /duty
 -- methodSpawned 3: Ammunation
 -- methodSpawned 4: Faction Drop NPC
+-- methodSpawned 5: Package from Stevie (ped-system/dealers)
 local securityNumber = 5
 local resetTimer = nil
 
@@ -80,6 +81,8 @@ function fetchMethodOfSpawningWeapon( methodNumber )
 		return "Ammunation"
 	elseif tonumber(methodNumber) == 4 then
 		return "Faction Drop NPC"
+	elseif tonumber(methodNumber) == 5 then
+		return "Package from Stevie"
 	end
 	
 	return ''

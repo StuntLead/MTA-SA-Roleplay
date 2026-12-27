@@ -14,6 +14,15 @@
 	<export function="getSkinGender" type="server"/>
 	<export function="getSkinGender" type="client"/>
 
+	<!-- illegal NPCs: Stevie, Hunter and Rook. The settings are in g_dealers.lua -->
+	<script src="dealers/g_dealers.lua" type="shared"/>
+	<script src="dealers/s_dealers_trust.lua" type="server"/>
+	<script src="dealers/s_dealers_stevie.lua" type="server"/>
+	<script src="dealers/s_dealers_shop.lua" type="server"/>
+	<script src="dealers/c_dealers_talk.lua" type="client"/>
+	<script src="dealers/c_dealers_package.lua" type="client"/>
+	<export function="answerStevieCall" type="server"/>
+
 	<script src="s_peds.lua" type="server"/>
 	<script src="s_mission_peds.lua" type="server"/>
 	<script src="c_peds.lua" type="client"/>	

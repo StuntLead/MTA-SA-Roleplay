@@ -109,6 +109,7 @@
 	<!-- Backgrounds -->
 	<file src="images/backgrounds/Mountains.png" />
 
+	<export function="getSecretLine" type="server" />
 	<export function="isPhoneGUICreated" type="client" />
 	<export function="drawPhoneHome" type="client" />
 </meta>

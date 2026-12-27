@@ -10,9 +10,8 @@
 --[[
 	Mission ped conversation handlers.
 
-	These events are triggered from the client (ped-system/c_peds_rightclick.lua and
-	gatekeepers-system/c_ped_rightclick.lua) when a player clicks "Talk" on a mission ped
-	(Steven Pullman, Hunter, Rook, Clarice).
+	These events are triggered from the client (ped-system/c_peds_rightclick.lua) when a player
+	clicks "Talk" on a mission ped (Clarice). Steven Pullman, Hunter and Rook are in the folder dealers.
 
 	The mission conversation system itself is not implemented yet, so these handlers are
 	placeholders: they register the events server-side (which fixes the
@@ -26,7 +25,7 @@ local function startMissionConvo()
 	-- TODO: implement the mission conversation (currently a placeholder).
 end
 
-for _, eventName in ipairs({ "startStevieConvo", "startHunterConvo", "startRookConvo", "startClariceConvo" }) do
+for _, eventName in ipairs({ "startClariceConvo" }) do
 	addEvent(eventName, true)
 	addEventHandler(eventName, getRootElement(), startMissionConvo)
 end

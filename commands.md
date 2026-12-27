@@ -491,3 +491,125 @@ A self-driving taxi that players order with the Tesla app ("T") on their phone. 
 - **After the ride:** it drives back to its parking spot. Use `/park` to put that spot next to a road.
 
 The prices and the destinations are at the top of `gps/tesla/g_tesla_route.lua`.
+
+## Illegal NPCs
+
+Three NPCs that sell illegal things: Stevie (guns, by phone), Hunter (tools for crime) and Rook (drug ingredients).
+
+### Who can use what
+
+| What | Who |
+|---|---|
+| Buy from Hunter and Rook, and the street package of Stevie | Everyone, except police on duty |
+| Gang package | Members and leaders of a gang or mafia |
+| Leader package | Leaders of a gang or mafia |
+| `/makeped` | Trial Admin and higher |
+| `/settrust`, `/steviespot` | Scripter (not Trial Scripter) |
+
+### Placing them
+
+Stand at the place, look the way the NPC should look, and type one of these. The name and the skin are filled in. To change them, right-click the NPC and choose **ADM: Edit**.
+
+- `/makeped mission.pullman` for Stevie
+- `/makeped mission.hunter` for Hunter
+- `/makeped mission.rook` for Rook
+
+### Stevie
+
+1. Right-click him and choose **Talk**. After a short talk he gives a card with his phone number. Talk to him again if the card is lost.
+2. Call the number. Say the package with `/p street`, `/p gang` or `/p leader`.
+3. He hides a bag somewhere in the city. The place is on the map, and there are 15 minutes to get there.
+4. Stand at the bag and press **E**. This leaves the cash, takes the bag and shows what was in it.
+
+**Street package, $1,500**
+
+| Level | Prize | Chance |
+|---|---|---:|
+| Common | Gas mask + 2 flashbangs | 15% |
+| Common | Radar detector + ski mask | 15% |
+| Common | Katana + handcuffs + blindfold | 15% |
+| Uncommon | Colt 45 + 2 boxes of ammo | 20% |
+| Uncommon | Thin body armor + ski mask + gloves | 15% |
+| Rare | Silenced pistol + 2 boxes + ski mask | 8% |
+| Rare | Desert Eagle + 1 box | 8% |
+| Jackpot | Tec-9 + 2 boxes + thin body armor | 3% |
+| Legendary | LS Government Badge "Secret Service" | 1% |
+
+**Gang package, $3,000**
+
+| Level | Prize | Chance |
+|---|---|---:|
+| Common | Desert Eagle + 2 boxes + ski mask | 14% |
+| Common | Silenced pistol + 2 boxes + gloves | 14% |
+| Common | Colt 45 + 1 box + handcuffs + blindfold + rope | 14% |
+| Uncommon | Shotgun + 2 boxes | 12% |
+| Uncommon | Sawed-off shotgun + 2 boxes + ski mask | 12% |
+| Uncommon | Thin body armor + gas mask + 3 flashbangs + radar detector | 11% |
+| Rare | Tec-9 + 2 boxes | 7% |
+| Rare | Uzi + 2 boxes | 7% |
+| Rare | Silenced pistol + 2 boxes + Kevlar body armor | 5% |
+| Jackpot | AK-47 + 2 boxes + thin body armor | 4% |
+
+**Leader package, $6,000**
+
+| Level | Prize | Chance |
+|---|---|---:|
+| Common | Tec-9 + 3 boxes + thin body armor | 14% |
+| Common | Uzi + 3 boxes + thin body armor | 14% |
+| Common | Desert Eagle + 2 boxes + Kevlar body armor + gas mask + 3 flashbangs | 14% |
+| Uncommon | MP5 + 3 boxes + gas mask | 18% |
+| Uncommon | Combat shotgun + 3 boxes + ski mask + handcuffs | 17% |
+| Rare | AK-47 + 3 boxes + Kevlar body armor | 17% |
+| Jackpot | M4A1 + 3 boxes + military body armor | 2% |
+| Jackpot | Sniper rifle + 3 boxes + military body armor | 2% |
+| Legendary | LSPD Badge "[LSPD] Investigator \| #32179", with a random number | 2% |
+
+- **Body armor:** thin protects 49%, Kevlar 74%, military 100%. Each one can be used once.
+- **Radar detector:** works when it is in the inventory of a car.
+- **Fake badges:** they look the same as real ones when worn, but give no police duty. They do open what the badge item opens: the LSPD badge the locked toll booths, and both badges the gates that are set to accept them.
+- **Bad luck:** after 5 common packages in a row, the next one is always better.
+- **Waiting:** one package every 6 hours. After 5 deals Stevie trusts the character, then every 3 hours.
+- **Not picking it up:** costs no money, but counts as one deal less, and the next order has to wait 30 minutes.
+- **Leaving the server:** cancels the order without a penalty.
+
+### Hunter and Rook
+
+Right-click them and choose **Talk**. They hand over the item right away, for cash. They sell more after more deals, and only one deal per hour counts.
+
+| Hunter | Price | Deals needed |
+|---|---:|---:|
+| Gloves | $10 | 0 |
+| Rope | $30 | 0 |
+| Ski Mask | $40 | 0 |
+| Thin Body Armor (49%) | $2,500 | 5 |
+| Kevlar Body Armor (74%) | $5,000 | 10 |
+
+| Rook | Price | Deals needed |
+|---|---:|---:|
+| Cannabis Sativa | $100 | 0 |
+| Lysergic Acid | $250 | 3 |
+| Cocaine Alkaloid | $400 | 5 |
+| Unprocessed PCP | $500 | 8 |
+
+### The police
+
+- On-duty police are always sent away, also on the phone.
+- Some deals give the LSPD an anonymous tip. Everyone in the LSPD with a turned-on radio hears it 10 to 30 seconds later, with only the part of the city.
+- The chance of a tip: street package 10%, gang package 25%, leader package 40%, Hunter 3%, Rook 5%.
+- The guns and the ammo have a serial number that belongs to the buyer. All deals are in the logs.
+
+### `/settrust [player] [stevie / hunter / rook] [deals]`
+
+**Access:** Scripter (not Trial Scripter)
+
+Sets how many deals a character has with an NPC. It also ends the waiting time for the next package of Stevie, so it is handy for testing.
+
+Example: `/settrust Jizzy_dev stevie 0`
+
+### `/steviespot [1-26]`
+
+**Access:** Scripter (not Trial Scripter)
+
+Brings you to one of the hiding places of Stevie, to check whether players can get there.
+
+The packages, prices, chances, waiting times and hiding places are in `ped-system/dealers/g_dealers.lua`.
