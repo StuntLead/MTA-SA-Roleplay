@@ -221,6 +221,23 @@ What people say or shout near a camera is shown to the ones who watch it, marked
 
 A recording keeps where the cars and people were, and plays that again. So cars look undamaged in it, and animations such as dancing or cuffs are not shown.
 
+## Riot barricade
+
+The S.W.A.T. (vehicle 601) can fold out a wall of 8 metres wide and 4.5 metres high in front of it, to hold back a crowd.
+
+**Access:** Everyone who can lock that S.W.A.T.: the people in it, members of its faction and whoever has its key. From outside, it must be unlocked.
+
+1. Press **M** for the mouse cursor.
+2. Right-click the S.W.A.T., from inside or standing next to it.
+3. Choose **Fold Out Riot Barricade**, or **Fold In Riot Barricade** when it is out. It takes 4 seconds.
+
+- It only folds out when the vehicle stands still and there are 8 metres of free space.
+- Players, vehicles and bullets don't get through the wall. Bullets can go through the wire mesh at the top.
+- With the wall out, the S.W.A.T. drives 25 km/h at most, and it stops when the wall would go through a building.
+- The driver sees through the wall while driving. For everyone else it stays solid.
+- It stays out when everyone leaves the vehicle, so it can also close a street.
+- It is gone when the vehicle blows up or respawns.
+
 ## Strobe lights
 
 The blinking lights on police, fire, medical and similar vehicles. A short tap on the horn turns them on and off.

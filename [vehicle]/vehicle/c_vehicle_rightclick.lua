@@ -105,6 +105,11 @@ function showVehicleMenu(hasRamp)
 				row.ramp = rightclick:addRow("Toggle Ramp")
 				addEventHandler("onClientGUIClick", row.ramp, toggleRamp, false)
 			end
+
+			if getElementModel(vehicle) == 601 then -- S.W.A.T., see pd-system/barricade
+				row.barricade = rightclick:addRow(getElementData(vehicle, "riotBarricade") and "Fold In Riot Barricade" or "Fold Out Riot Barricade")
+				addEventHandler("onClientGUIClick", row.barricade, toggleRiotBarricade, false)
+			end
 		end
 	end
 
@@ -300,6 +305,12 @@ end
 function toggleRamp(button)
 	if (button=="left") then
 		triggerServerEvent("vehicle:control:ramp", localPlayer, vehicle)
+	end
+end
+
+function toggleRiotBarricade(button)
+	if (button=="left") then
+		triggerEvent("riotbarricade:menu", localPlayer, vehicle)
 	end
 end
 
