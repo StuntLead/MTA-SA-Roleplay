@@ -20,11 +20,11 @@ Cameras placed around the city that on-duty LSPD officers can watch remotely. Sc
 
 **Access:** Scripter (not Trial Scripter)
 
-Places a new CCTV where you are standing, looking the way you are facing. It is online straight away and stays after a server restart.
+Opens the 3D editor to place a new CCTV. Nothing is added until you click **Save**. It is online straight away and stays after a server restart.
 
-- `name` is optional, up to 50 characters. Without one, the list shows the CCTV's number, such as "CCTV #4".
-- The location shown in the list is filled in automatically from where you are standing.
-- To put it on a wall, stand with your back against the wall.
+- `name` is optional, up to 50 characters, and can still be changed in the editor. Without one, the list shows the CCTV's number, such as "CCTV #4".
+- Stand in front of a wall: the CCTV starts on that wall, about 3 metres above the ground. Without a wall it starts in front of you.
+- The location shown in the list is filled in automatically.
 - It also works inside interiors.
 
 Examples:
@@ -34,6 +34,28 @@ Examples:
 /addcctvlspd Bank Entrance
 ```
 
+**The 3D editor**
+
+| Control | What it does |
+|---|---|
+| Move | Drag the red (out), green (side) or blue (up) arrow. |
+| Turn | Drag a ring: blue turns, green tilts up and down, red leans. Hold Shift for steps of 15 degrees. |
+| On a wall | The CCTV follows the mouse and lies flat on any wall, ceiling or floor. Click to put it there. |
+| - / + and the text boxes | Exact numbers. Shift makes the steps bigger. |
+| See what the LSPD sees | Looks through the CCTV. The buttons keep working, so you can aim it. |
+| Save / Close | Close asks once more when there are unsaved changes. |
+
+| Key | Editor camera |
+|---|---|
+| W A S D | Moves |
+| Q / E | Down / up |
+| Shift | Faster |
+| Hold right mouse | Turns |
+| Mouse wheel | Zooms |
+| Home | Back to the CCTV |
+
+The yellow lines show what the LSPD sees first. The height above the ground is shown in the panel.
+
 ### `/showcctvlspd`
 
 **Access:** Scripter (not Trial Scripter)
@@ -42,6 +64,7 @@ Opens the management window, which lists every CCTV with its ID, name, location 
 
 | Button | What it does |
 |---|---|
+| Edit in 3D | Opens the selected CCTV in the 3D editor, to move, turn or rename it. You must be in the same interior and dimension. An officer who is watching sees the new view after you save. |
 | Set online / Set offline | Changes the status of the selected CCTV. Setting it offline disconnects any officer watching it. |
 | Delete | Permanently removes the selected CCTV. Click twice to confirm. |
 | Close | Closes the window. |

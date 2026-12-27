@@ -1,23 +1,22 @@
 --[[
 	LSPD CCTV network
 
-	/addcctvlspd [name]	Scripter: place a camera where you stand, looking the way you face.
-	/showcctvlspd		Scripter: set cameras online or offline, or delete them.
+	/addcctvlspd [name]	Scripter: place a new camera with the 3D editor.
+	/showcctvlspd		Scripter: edit cameras, set them online or offline, or delete them.
 	/checkcctv			LSPD on duty: list the cameras and watch the ones that are online.
 ]]
 
 local LSPD_FACTION_ID = 1
-local CCTV_MODEL = 2921
-local MAX_NAME_LENGTH = 50
-
--- The model hangs from its wall mount, and its lens points 55 degrees away from the model's own front.
-local MODEL_LENS_HEADING = 55
-local LENS_OFFSET_X, LENS_OFFSET_Y, LENS_OFFSET_Z = -1.22, 0.46, 0.21
 
 -- Time for the area around the player to load again before they can move.
 local UNFREEZE_DELAY = 2000
 
-local cameras = {} -- [id] = { id, name, area, x, y, z, rotation, interior, dimension, online, object }
+-- CCTVs always hung straight before the 3D editor existed.
+local migrations = {
+	"ALTER TABLE `lspd_cctv` ADD `rx` DOUBLE NOT NULL DEFAULT 0, ADD `ry` DOUBLE NOT NULL DEFAULT 0;",
+}
+
+local cameras = {} -- [id] = { id, name, area, x, y, z, rx, ry, rz, interior, dimension, online, object }
 local sessions = {} -- [player] = what to restore when they stop watching
 local openWindows = {} -- [player] = "watch" or "manage"
 local unfreezeTimers = {} -- [player] = timer
@@ -77,13 +76,15 @@ local function spawnCamera(row)
 		x = tonumber(row.x),
 		y = tonumber(row.y),
 		z = tonumber(row.z),
-		rotation = tonumber(row.rotation),
+		rx = tonumber(row.rx) or 0,
+		ry = tonumber(row.ry) or 0,
+		rz = Cctv.getModelHeading(tonumber(row.rotation)),
 		interior = tonumber(row.interior),
 		dimension = tonumber(row.dimension),
 		online = tonumber(row.online) == 1,
 	}
 
-	camera.object = createObject(CCTV_MODEL, camera.x, camera.y, camera.z, 0, 0, camera.rotation - MODEL_LENS_HEADING)
+	camera.object = createObject(Cctv.MODEL, camera.x, camera.y, camera.z, camera.rx, camera.ry, camera.rz)
 	if camera.object then
 		setElementInterior(camera.object, camera.interior)
 		setElementDimension(camera.object, camera.dimension)
@@ -92,13 +93,6 @@ local function spawnCamera(row)
 
 	cameras[camera.id] = camera
 	return camera
-end
-
-local function getLensPosition(camera)
-	local angle = math.rad(camera.rotation - MODEL_LENS_HEADING)
-	local x = LENS_OFFSET_X * math.cos(angle) - LENS_OFFSET_Y * math.sin(angle)
-	local y = LENS_OFFSET_X * math.sin(angle) + LENS_OFFSET_Y * math.cos(angle)
-	return camera.x + x, camera.y + y, camera.z + LENS_OFFSET_Z
 end
 
 -- WATCHING
@@ -136,7 +130,7 @@ local function showCamera(player, session, camera)
 	session.moved = moved
 	session.camera = camera
 
-	local lensX, lensY, lensZ = getLensPosition(camera)
+	local lensX, lensY, lensZ, heading, pitch = Cctv.getLens(camera)
 	triggerClientEvent(player, "lspdcctv:startView", resourceRoot, {
 		id = camera.id,
 		name = camera.name,
@@ -144,7 +138,8 @@ local function showCamera(player, session, camera)
 		x = lensX,
 		y = lensY,
 		z = lensZ,
-		rotation = camera.rotation,
+		rotation = heading,
+		pitch = pitch,
 	})
 end
 
@@ -329,46 +324,152 @@ addCommandHandler("addcctvlspd", function(player, commandName, ...)
 	end
 
 	local name = table.concat({ ... }, " ")
-	if #name > MAX_NAME_LENGTH then
-		outputChatBox("The CCTV name can't be longer than " .. MAX_NAME_LENGTH .. " characters.", player, 255, 0, 0)
+	if #name > Cctv.MAX_NAME_LENGTH then
+		outputChatBox("The CCTV name can't be longer than " .. Cctv.MAX_NAME_LENGTH .. " characters.", player, 255, 0, 0)
 		return
 	end
 
-	local x, y, z = getElementPosition(player)
-	local _, _, rotation = getElementRotation(player)
+	if openWindows[player] then
+		closeWindow(player)
+	end
+	triggerClientEvent(player, "lspdcctv:openEditor", resourceRoot, { name = name })
+end, false, false)
+
+addEvent("lspdcctv:edit", true)
+addEventHandler("lspdcctv:edit", resourceRoot, function(cameraID)
+	local player = client
+	local camera = cameras[tonumber(cameraID)]
+	if not player or not camera or not isScripter(player) then
+		return
+	end
+
+	if getElementInterior(player) ~= camera.interior or getElementDimension(player) ~= camera.dimension then
+		outputChatBox("That CCTV is in another interior or dimension (" .. camera.area .. "). Go to it first.", player, 255, 0, 0)
+		return
+	end
+
+	closeWindow(player)
+	triggerClientEvent(player, "lspdcctv:openEditor", resourceRoot, {
+		id = camera.id,
+		name = camera.name,
+		x = camera.x, y = camera.y, z = camera.z,
+		rx = camera.rx, ry = camera.ry, rz = camera.rz,
+	}, camera.object)
+end)
+
+-- The name of the area that a place is in. The player is always in the same interior and dimension.
+local function getArea(player, place)
+	if getElementInterior(player) == 0 and getElementDimension(player) == 0 then
+		return getZoneName(place.x, place.y, place.z) .. ", " .. getZoneName(place.x, place.y, place.z, true)
+	end
+	return exports.global:getElementZoneName(player) or "Unknown"
+end
+
+local function finishSaving(player, problem)
+	if isElement(player) then
+		if problem then
+			outputChatBox("The CCTV was not saved: " .. problem .. ".", player, 255, 0, 0)
+		end
+		triggerClientEvent(player, "lspdcctv:saveResult", resourceRoot, not problem)
+	end
+end
+
+local function addCamera(player, place)
 	local row = {
-		name = name,
-		area = exports.global:getElementZoneName(player) or "Unknown",
-		x = x,
-		y = y,
-		z = z,
-		rotation = rotation,
+		name = place.name,
+		area = getArea(player, place),
+		x = place.x, y = place.y, z = place.z,
+		rx = place.rx, ry = place.ry, rotation = Cctv.getLensHeading(place.rz),
 		interior = getElementInterior(player),
 		dimension = getElementDimension(player),
 		online = 1,
 	}
 
-	dbQuery(function(query)
+	return dbQuery(function(query)
 		local result, _, insertID = dbPoll(query, 0)
 		if not result or not tonumber(insertID) then
-			if isElement(player) then
-				outputChatBox("The CCTV could not be saved to the database.", player, 255, 0, 0)
-			end
+			finishSaving(player, "the database did not accept it")
 			return
 		end
 
 		row.id = insertID
 		local camera = spawnCamera(row)
 		refreshWindows()
-
+		finishSaving(player)
 		if isElement(player) then
-			outputChatBox("CCTV #" .. camera.id .. " added at " .. camera.area .. ". It is online and looks the way you were facing.", player, 0, 255, 0)
+			outputChatBox("CCTV #" .. camera.id .. " added at " .. camera.area .. ". It is online.", player, 0, 255, 0)
 			exports.logs:dbLog(player, 4, player, "LSPD CCTV ADDED #" .. camera.id .. " AT " .. camera.area)
 		end
 	end, exports.mysql:getConn("mta"),
-		"INSERT INTO `lspd_cctv` (`name`, `area`, `x`, `y`, `z`, `rotation`, `interior`, `dimension`, `online`, `created_by`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		row.name, row.area, row.x, row.y, row.z, row.rotation, row.interior, row.dimension, row.online, tonumber(getElementData(player, "account:id")) or 0)
-end, false, false)
+		"INSERT INTO `lspd_cctv` (`name`, `area`, `x`, `y`, `z`, `rx`, `ry`, `rotation`, `interior`, `dimension`, `online`, `created_by`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		row.name, row.area, row.x, row.y, row.z, row.rx, row.ry, row.rotation, row.interior, row.dimension, row.online, tonumber(getElementData(player, "account:id")) or 0)
+end
+
+local function changeCamera(player, camera, place)
+	local area = getArea(player, place)
+
+	return dbQuery(function(query)
+		if not dbPoll(query, 0) then
+			finishSaving(player, "the database did not accept it")
+			return
+		elseif cameras[camera.id] ~= camera then
+			finishSaving(player, "it has been deleted")
+			return
+		end
+
+		camera.name, camera.area = place.name, area
+		camera.x, camera.y, camera.z = place.x, place.y, place.z
+		camera.rx, camera.ry, camera.rz = place.rx, place.ry, place.rz
+		if isElement(camera.object) then
+			setElementPosition(camera.object, camera.x, camera.y, camera.z)
+			setElementRotation(camera.object, camera.rx, camera.ry, camera.rz)
+		end
+
+		for watcher, session in pairs(sessions) do
+			if session.camera == camera and isWhereSessionPutThem(watcher, session) then
+				showCamera(watcher, session, camera)
+			end
+		end
+		refreshWindows()
+		finishSaving(player)
+		if isElement(player) then
+			outputChatBox("CCTV #" .. camera.id .. " saved.", player, 0, 255, 0)
+			exports.logs:dbLog(player, 4, player, "LSPD CCTV CHANGED #" .. camera.id .. " AT " .. camera.area)
+		end
+	end, exports.mysql:getConn("mta"),
+		"UPDATE `lspd_cctv` SET `name` = ?, `area` = ?, `x` = ?, `y` = ?, `z` = ?, `rx` = ?, `ry` = ?, `rotation` = ? WHERE `id` = ?",
+		place.name, area, place.x, place.y, place.z, place.rx, place.ry, Cctv.getLensHeading(place.rz), camera.id)
+end
+
+addEvent("lspdcctv:save", true)
+addEventHandler("lspdcctv:save", resourceRoot, function(data)
+	local player = client
+	if not player or not isScripter(player) then
+		return
+	end
+
+	local place, problem = Cctv.clean(data)
+	local camera = place and place.id and cameras[place.id]
+	if place and place.id and not camera then
+		problem = "it has been deleted"
+	elseif camera and (getElementInterior(player) ~= camera.interior or getElementDimension(player) ~= camera.dimension) then
+		problem = "it is in another interior or dimension"
+	end
+	if problem then
+		finishSaving(player, problem)
+		return
+	end
+
+	local isSent
+	if camera then
+		isSent = changeCamera(player, camera, place)
+	else
+		isSent = addCamera(player, place)
+	end
+	if not isSent then
+		finishSaving(player, "the database did not accept it")
+	end
+end)
 
 addCommandHandler("showcctvlspd", function(player)
 	if getElementType(player) ~= "player" or not isScripter(player) then
@@ -467,7 +568,7 @@ addEventHandler("onResourceStop", resourceRoot, function()
 	end
 end)
 
-addEventHandler("onResourceStart", resourceRoot, function()
+addEventHandler("onResourceStart", resourceRoot, function(resource)
 	local connection = exports.mysql:getConn("mta")
 	dbExec(connection, [[
 		CREATE TABLE IF NOT EXISTS `lspd_cctv` (
@@ -485,6 +586,7 @@ addEventHandler("onResourceStart", resourceRoot, function()
 			`created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 		)
 	]])
+	exports.mysql:createMigrations(getResourceName(resource), migrations)
 
 	dbQuery(function(query)
 		local result = dbPoll(query, 0)
