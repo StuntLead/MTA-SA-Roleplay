@@ -160,7 +160,7 @@ local function doesModelExist(model)
 end
 
 -- The columns and values of a gate, for the database.
-local function getColumns(gate)
+function getGateColumns(gate)
 	local names = {
 		"objectID", "startX", "startY", "startZ", "startRX", "startRY", "startRZ", "endX", "endY", "endZ", "endRX", "endRY", "endRZ",
 		"gateType", "gateSecurityParameters", "autocloseTime", "movementTime", "objectInterior", "objectDimension",
@@ -221,7 +221,7 @@ addEventHandler("gates:save", resourceRoot, function(data)
 		return
 	end
 
-	local names, values = getColumns(gate)
+	local names, values = getGateColumns(gate)
 	local assignments = "`" .. table.concat(names, "` = ?, `") .. "` = ?" .. (gate.sound == "none" and ", `sound` = NULL" or "")
 	local isNew = not gate.id
 	local sql

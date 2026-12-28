@@ -8,8 +8,13 @@
 	<script src="c_gate_models.lua" type="client"/>
 	<script src="c_gate_editor.lua" type="client"/>
 	<script src="s_gate_manager.lua" type="server"/>
+	<script src="s_gate_control.lua" type="server"/>
 	<export function="createGate" type="server"/>
 	<export function="removeGate" type="server"/>	
+	<export function="getGateStates" type="server"/>
+	<export function="setGatesOpen" type="server"/>
+	<export function="setGatesLocked" type="server"/>
+	<export function="importGates" type="server"/>
 	<file src="sound/gate_open.mp3"/>
 	<file src="sound/gate_close.mp3"/>
 	<file src="sound/alarmbell.wav"/>

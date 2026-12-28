@@ -313,6 +313,9 @@ function enterLiftFloor(otherCP, movingInSameInt, pickup, floorNum)
 				setElementPosition(player, x, y, z, true)
 			else
 				local dbid, entrance, exit, interiorType, interiorElement  = call( getResourceFromName( "interior_system" ), "findProperty", player, otherCP[INTERIOR_DIM] )
+				if not interiorElement then -- outside, such as a roof: the property that the player leaves
+					dbid, entrance, exit, interiorType, interiorElement  = call( getResourceFromName( "interior_system" ), "findProperty", player, getElementDimension(player) )
+				end
 				exports.interior_system:setPlayerInsideInterior(interiorElement, player, otherCP, movingInSameInt, pickup)
 			end
 		end

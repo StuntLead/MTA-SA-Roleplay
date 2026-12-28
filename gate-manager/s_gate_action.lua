@@ -38,7 +38,12 @@ function triggerGate(password)
 			if (gateType == 1 or gateType == 3 or gateType == 4 or gateType == 5 or gateType == 7) then
 				-- Doesn't need players input]]
 				if (canPlayerControlGate(source, client, password)) then
-					moveGate(source)
+					local lock = getGateLock(source)
+					if lock then
+						outputChatBox(lock, client, 255, 0, 0)
+					else
+						moveGate(source)
+					end
 				else
 					--outputChatBox("You're unable to open this door, it seems to be locked.", client, 255, 0, 0)
 				end

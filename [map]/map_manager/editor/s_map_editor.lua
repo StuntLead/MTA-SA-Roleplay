@@ -283,6 +283,68 @@ addEditorEvent("save", function(player, mapId, name, content, shouldBeOn)
 	end, "SELECT id, enabled FROM maps WHERE id = ?", mapId)
 end)
 
+local function readReadyMap(path)
+	local file = fileExists(path) and fileOpen(path, true)
+	if not file then
+		return nil
+	end
+	local content = fromJSON(fileRead(file, fileGetSize(file)))
+	fileClose(file)
+	return MapEditor.unpack(content)
+end
+
+--Exported
+-- Puts a ready-made map (a file of this resource) on for everyone. A map that has this name already gets its contents.
+function placeReadyMap(player, name, path)
+	local entries = readReadyMap(path)
+	if not entries then
+		answer(player, false, "The file of the map " .. name .. " couldn't be read.")
+		return false
+	end
+
+	local function place(mapId, wasOn)
+		if isOpenElsewhere(player, mapId) then
+			return
+		end
+		replaceRows(mapId, entries, function(isDone)
+			if not isDone then
+				answer(player, false, "The map " .. name .. " couldn't be saved.")
+				return
+			end
+			query(function(result)
+				if not result then
+					answer(player, false, "The map " .. name .. " is saved, but it couldn't be turned on.")
+					return
+				end
+				showMap(mapId, true)
+				answer(player, true, "Map #" .. mapId .. " (" .. name .. ") is on, with " .. #entries .. " entries.")
+				if isElement(player) then
+					exports.logs:dbLog(player, 4, player, "MAP EDITOR: Placed the ready-made map #" .. mapId .. " (" .. name .. ")")
+				end
+			end, "UPDATE maps SET enabled = 1, approved = 1, note = CONCAT(note, ?) WHERE id = ?",
+				not wasOn and isElement(player) and getNote(player, "Placed and turned on.") or "", mapId)
+		end)
+	end
+
+	query(function(maps)
+		if not maps then
+			answer(player, false, "The database didn't answer. Try it again.")
+		elseif maps[1] then
+			place(maps[1].id, maps[1].enabled == 1)
+		else
+			query(function(result, newId)
+				if result and newId then
+					place(newId, false)
+				else
+					answer(player, false, "The map " .. name .. " couldn't be saved.")
+				end
+			end, "INSERT INTO maps SET name = ?, preview = '', purposes = ?, used_by = '', reasons = '', uploader = ?, approved = 1, enabled = 0, note = ''",
+				name, "Made with the map editor", isElement(player) and getElementData(player, "account:id") or 0)
+		end
+	end, "SELECT id, enabled FROM maps WHERE name = ? ORDER BY id LIMIT 1", name)
+	return true
+end
+
 addEditorEvent("turn", function(player, mapId, isOn)
 	findMap(player, mapId, function(map)
 		if not isElement(player) or isOpenElsewhere(player, map.id) then
