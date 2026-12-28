@@ -1,78 +1,134 @@
-function spawnTheGates()
-	local count = 0
-	for k, v in pairs(gates) do
-		local gate = createObject( objectID, v[7], v[8], v[9], v[10], v[11], v[12] )
-		setElementInterior(gate, gateInt)
-		setElementDimension(gate, gateDim)
-		gates[k][13] = gate
-		gates[k][14] = 0
-		count = count + 1
+--[[
+	The gates and the alarm.
 
-		setElementData(gate, "prison-system:isGateMoving", false)
-	end
-	setElementData(resourceRoot, "gates", gates)
-	outputDebugString("PRISON-SYSTEM: Loaded "..count.." cell gates from s_gates.lua")
+	The gates belong to gate-manager, where scripters can edit them with /gates. The prison knows its own ones by their
+	note, which starts with "Prison: ". During the alarm all of them close and stay closed: the lockdown.
+]]
+
+local GATES = "Prison: "
+local CELL_GATES = "Prison: Cell "
+local LOCK_MESSAGE = "The prison is in lockdown. Turn the alarm off first with /prisonalarm."
+
+local isLocked = false
+
+function isRunning(name)
+	local resource = getResourceFromName(name)
+	return resource and getResourceState(resource) == "running"
 end
-addEventHandler("onResourceStart", resourceRoot, spawnTheGates)
 
-function triggerAGate(gateID, allgates)
-	if gateID and gates[gateID] then
-		local gateElement = gates[gateID][13]
-		local gateStatus = gates[gateID][14]
-		if not getElementData(gateElement, "prison-system:isGateMoving") then
-			if gateStatus == 1 then -- the gate is opened so you should close it
-				gates[gateID][14] = 0
-				moveObject( gateElement, 3500, gates[gateID][7], gates[gateID][8], gates[gateID][9], gates[gateID][10], gates[gateID][11], gates[gateID][12])
+function isAlarmOn()
+	return isLocked
+end
 
-				setElementData(gateElement, "prison-system:isGateMoving", true)
-				setTimer( function ()
-						setElementData(gateElement, "prison-system:isGateMoving", false)
-					end, 3500, 1) 
+-- Who may use the gates and the alarm from here.
+function canControlPrison(player)
+	return getElementData(player, "loggedin") == 1 and isAtPrison(player) and (exports.factions:isPlayerInFaction(player, LSPD_FACTION)
+		or exports.factions:isPlayerInFaction(player, 81) and isLawOnDuty(player)
+		or exports.integration:isPlayerTrialAdmin(player)) and true or false
+end
 
-				for _, v in ipairs(getElementsByType("player")) do
-					local pdim = getElementDimension(v)
-					local pint = getElementInterior(v)
+local function checkControl(player)
+	if canControlPrison(player) then
+		return true
+	elseif getElementData(player, "loggedin") == 1 and exports.factions:isPlayerInFaction(player, LSPD_FACTION) then
+		outputChatBox("You must be in the prison or in front of it.", player, 255, 0, 0)
+	end
+	return false
+end
 
-					if pdim == gateDim and pint == gateInt and not allgates then -- lets not play too much sounds if we trigger all gates...
-						triggerClientEvent(v, "singleGateSound", v, gates[gateID][7], gates[gateID][8], gates[gateID][9])
-					end
-				end
-			elseif gateStatus == 0 then -- the gate is closed so you should open it
-				gates[gateID][14] = 1
-				moveObject( gateElement, 3500, gates[gateID][1], gates[gateID][2], gates[gateID][3], gates[gateID][4], gates[gateID][5], gates[gateID][6])
+local function sendGates(player, isOpening)
+	local states = isRunning("gate-manager") and exports["gate-manager"]:getGateStates(GATES) or {}
+	local list = {}
+	for note, isOpen in pairs(states) do
+		table.insert(list, { note:sub(#GATES + 1), isOpen })
+	end
+	triggerClientEvent(player, "prison:gates", resourceRoot, list, isLocked, isOpening)
+end
 
-				setElementData(gateElement, "prison-system:isGateMoving", true)
-				setTimer( function ()
-						setElementData(gateElement, "prison-system:isGateMoving", false)
-					end, 3500, 1) 
+local function setAlarm(player, isOn)
+	if isOn == isLocked then
+		return
+	end
+	isLocked = isOn
+	setElementData(resourceRoot, "prison:alarm", isOn) -- the clients play the siren and the red lights
+	if isRunning("gate-manager") then
+		exports["gate-manager"]:setGatesLocked(GATES, isOn and LOCK_MESSAGE or false)
+	end
+	local name = getPlayerName(player):gsub("_", " ")
+	sendPrisonMsg(isOn and "PRISON ALARM: " .. name .. " put the Federal Prison in lockdown. All gates are closed."
+		or "The lockdown of the Federal Prison is over (" .. name .. ").")
+	for _, listener in ipairs(getElementsByType("player")) do
+		if getElementData(listener, "loggedin") == 1 and isAtPrison(listener) then
+			outputChatBox("PRISON INTERCOM o< " .. (isOn and "Lockdown! All prisoners go to their cells now."
+				or "The lockdown is over."), listener, 218, 165, 32)
+		end
+	end
+	exports.logs:dbLog(player, 35, player, "Prison alarm " .. (isOn and "on" or "off"))
+end
 
-				for _, v in ipairs(getElementsByType("player")) do
-					local pdim = getElementDimension(v)
-					local pint = getElementInterior(v)
+addCommandHandler("prisonalarm", function(player)
+	if checkControl(player) then
+		setAlarm(player, not isLocked)
+	end
+end)
 
-					if pdim == gateDim and pint == gateInt and not allgates then -- lets not play too much sounds if we trigger all gates...
-						triggerClientEvent(v, "singleGateSound", v, gates[gateID][1], gates[gateID][2], gates[gateID][3])
-					end
-				end
-			else
-				outputChatBox("ERROR CODE #G448E: Please submit a ticket at bugs.owlgaming.net with that bug code.", thePlayer, 255, 0, 0)
+addCommandHandler("prisongates", function(player)
+	if checkControl(player) then
+		sendGates(player, true)
+	end
+end)
+
+addEvent("prison:showGates", true)
+addEventHandler("prison:showGates", resourceRoot, function()
+	if client and checkControl(client) then
+		sendGates(client, true)
+	end
+end)
+
+addEvent("prison:setAlarm", true)
+addEventHandler("prison:setAlarm", resourceRoot, function(isOn)
+	if client and checkControl(client) then
+		setAlarm(client, isOn == true)
+		sendGates(client)
+	end
+end)
+
+-- What: the name of one gate, "cells" or "all". Opening everything at once isn't possible.
+addEvent("prison:setGates", true)
+addEventHandler("prison:setGates", resourceRoot, function(what, isOpen)
+	local player = client
+	if not player or not checkControl(player) or type(what) ~= "string" or not isRunning("gate-manager") then
+		return
+	end
+	isOpen = isOpen == true
+	if isOpen and isLocked then
+		outputChatBox(LOCK_MESSAGE, player, 255, 0, 0)
+		return
+	end
+
+	local prefix = GATES .. what
+	if what == "cells" then
+		prefix = CELL_GATES
+	elseif what == "all" and not isOpen then
+		prefix = GATES
+	elseif what == "all" or exports["gate-manager"]:getGateStates(GATES)[prefix] == nil then
+		return
+	end
+	local count = exports["gate-manager"]:setGatesOpen(prefix, isOpen)
+	if count == 1 then
+		triggerClientEvent(player, "prison:gatesSound", resourceRoot, false)
+	elseif count > 1 then
+		for _, listener in ipairs(getElementsByType("player")) do
+			if getElementInterior(listener) == PRISON.interior and getElementDimension(listener) == PRISON.dimension then
+				triggerClientEvent(listener, "prison:gatesSound", resourceRoot, true)
 			end
-			setElementData(resourceRoot, "gates", gates)
 		end
 	end
-end
-addEvent("triggerAGate", true)
-addEventHandler("triggerAGate", resourceRoot, triggerAGate)
+	sendGates(player)
+end)
 
-function triggerAllGates()
-	setTimer( function ()
-		for k, v in pairs(gates) do triggerAGate(k, "allgates") end -- loop to use function triggerAGate for all gates. We use 'allgates' there so that the playSound is not triggered for all gates. We'll use a single sound for that.
-	end, 1400, 1)
-	for _, player in ipairs(getElementsByType("player")) do
-		if getElementDimension(player) == gateDim and getElementInterior(player) == gateInt then
-			triggerClientEvent(player, "allGatesSound", player)
-		end
+addEventHandler("onResourceStop", resourceRoot, function()
+	if isLocked and isRunning("gate-manager") then
+		exports["gate-manager"]:setGatesLocked(GATES, false)
 	end
-end
-addEvent("triggerAllGates", true)
-addEventHandler("triggerAllGates", resourceRoot, triggerAllGates)
+end)

@@ -1,11 +1,28 @@
 <meta>
+	<info author="Chaos for OwlGaming" type="script" description="The Federal Prison: sentences, gates, the alarm and escapes" />
+	<script src="g_prison.lua" type="shared" />
+	<script src="s_prison.lua" type="server" />
 	<script src="s_gates.lua" type="server" />
+	<script src="s_escape.lua" type="server" />
+	<script src="s_setup.lua" type="server" />
+	<script src="c_prison.lua" type="client" />
 	<script src="c_gates.lua" type="client" />
+	<script src="c_uniform.lua" type="client" />
+	<script src="c_signs.lua" type="client" />
 	<file src="allgates.mp3" />
 	<file src="singlegate.mp3" />
 	<file src="buzz.wav" />
-	<script src="c_prison.lua" type="client" />
-	<script src="s_prison.lua" type="server" />
-	<script src="g_prison.lua" type="shared" />
+	<file src="siren.wav" />
+	<file src="texture.fx" />
+	<file src="uniform_male.png" />
+	<file src="uniform_male_dark.png" />
+	<file src="uniform_female.png" />
+	<file src="uniform_female_dark.png" />
+	<file src="sign_front.png" />
+	<file src="sign_gate1.png" />
+	<file src="sign_gate2.png" />
+	<file src="wall.png" />
+	<file src="floor.png" />
 	<export function="checkForRelease" type="server" />
+	<export function="isVisiting" type="server" />
 </meta>
