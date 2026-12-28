@@ -1,5 +1,5 @@
 --[[
-	The memory of the body cams and dash cams: the last three minutes of what each of them saw.
+	The memory of the body cams, dash cams and drones: the last three minutes of what each of them saw.
 
 	g_cams.lua explains the frames. Cars and people that are near two cameras are only read once per step, and one that
 	stands still uses the same table in all frames, so many cameras don't need much memory.
@@ -10,10 +10,12 @@ Recorder = {}
 local REFRESH_STEPS = 5 -- how often to look which cars and people are near
 local CAR_DISTANCE, PERSON_DISTANCE = 80, 60
 local MAX_CARS, MAX_PEOPLE = 10, 12
+local DRONE_DISTANCE = 120 -- it looks from above, so it sees more
 local SHORTEST = 10 -- frames
 
 local recorders = {} -- [element with the camera] = { frames, first, last, lines, near, turn, isOn }
 local actors = {} -- [element] = what it looks like, see getActor
+local DRONE = { k = "d" }
 local states = {} -- [element] = { step = when it was read, state = its state }
 local step = 0
 
@@ -23,6 +25,9 @@ end
 
 -- What a car or a person looks like. Someone with other clothes is another actor.
 local function getActor(element)
+	if Cams.isDrone(element) then
+		return DRONE
+	end
 	local model = getElementModel(element)
 	local isCar = getElementType(element) == "vehicle"
 	local kind = isCar and "v" or "p"
@@ -79,6 +84,11 @@ local function readPerson(person)
 	return { round(x * 100), round(y * 100), round(z * 100), round(rz * 10), flags, getPedWeapon(person) or 0 }
 end
 
+local function readDrone(drone)
+	local x, y, z, heading, pitch = Drones.getPlace(drone)
+	return { round(x * 100), round(y * 100), round(z * 100), round(pitch * 10), 0, round(heading * 10), 0 }
+end
+
 local function getState(element)
 	local known = states[element]
 	if not known then
@@ -87,7 +97,7 @@ local function getState(element)
 	end
 	if known.step ~= step then
 		known.step = step
-		local state = (getElementType(element) == "vehicle" and readCar or readPerson)(element)
+		local state = (Cams.isDrone(element) and readDrone or getElementType(element) == "vehicle" and readCar or readPerson)(element)
 		if not isSame(known.state, state) then
 			known.state = state
 		end
@@ -118,8 +128,9 @@ end
 local function record(camera, recorder, time)
 	if not recorder.near or (step + recorder.turn) % REFRESH_STEPS == 0 then
 		recorder.near = {}
-		findNear(camera, { "vehicle" }, CAR_DISTANCE, MAX_CARS, recorder.near)
-		findNear(camera, { "player", "ped" }, PERSON_DISTANCE, MAX_PEOPLE, recorder.near)
+		local isDrone = Cams.isDrone(camera)
+		findNear(camera, { "vehicle" }, isDrone and DRONE_DISTANCE or CAR_DISTANCE, MAX_CARS, recorder.near)
+		findNear(camera, { "player", "ped" }, isDrone and DRONE_DISTANCE or PERSON_DISTANCE, MAX_PEOPLE, recorder.near)
 	end
 
 	local interior, dimension = getElementInterior(camera), getElementDimension(camera)
@@ -163,7 +174,9 @@ end
 
 -- Dash cams record while someone is in the car or near it, so parked cars far from everyone cost nothing.
 local function shouldRecord(camera)
-	if getElementType(camera) == "player" then
+	if Cams.isDrone(camera) then
+		return Drones.isFlying(camera)
+	elseif getElementType(camera) == "player" then
 		return true
 	elseif next(getVehicleOccupants(camera) or {}) then
 		return true
@@ -236,7 +249,7 @@ function Recorder.build(camera, name, area)
 		lines[#lines + 1] = { math.max(0, line.time - start), line.name, line.languageName, line.language, line.message, line.isShout and 1 or 0 }
 	end
 	return {
-		kind = getElementType(camera) == "player" and "body" or "dash",
+		kind = Cams.isDrone(camera) and "drone" or getElementType(camera) == "player" and "body" or "dash",
 		name = name,
 		area = area,
 		start = getRealTime().timestamp - math.floor((getTickCount() - start) / 1000),

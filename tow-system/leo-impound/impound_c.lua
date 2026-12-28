@@ -33,6 +33,24 @@ setElementData( pdReleasePed, "talk", 1, false )
 setElementData( pdReleasePed, "name", "Sergeant K. Johnson", false )
 setElementFrozen(pdReleasePed, true)
 
+-- After /setupstation (pd-system) both work at the new yard beside the station, see s_station_lot.lua.
+local function moveToStation()
+	if getElementData(resourceRoot, "impound:station") then
+		for ped, place in pairs({ [pdImpounder] = STATION_LOT.IMPOUNDER, [pdReleasePed] = STATION_LOT.RELEASER }) do
+			setElementInterior(ped, 0)
+			setElementDimension(ped, 0)
+			setElementPosition(ped, place[1], place[2], place[3])
+			setPedRotation(ped, place[4])
+		end
+	end
+end
+addEventHandler("onClientResourceStart", resourceRoot, moveToStation)
+addEventHandler("onClientElementDataChange", resourceRoot, function(key)
+	if source == resourceRoot and key == "impound:station" then
+		moveToStation()
+	end
+end)
+
 local scosaReleasePed = createPed( 288, 618.712890625, -594.1943359375, 17.233013153076 )
 setPedRotation( scosaReleasePed, 270 )
 setElementDimension( scosaReleasePed, 0)
@@ -116,7 +134,7 @@ function openImpGui(dep, vehid, first, last, vehName, plate, vin, laneData)
 	guiLabelSetVerticalAlign(gui.label[12], "center")
 	gui.label[1] = guiCreateLabel(423, 118, 119, 25, "Lane Number:", false, gui.window[1])
 	guiLabelSetVerticalAlign(gui.label[1], "center")
-	gui.edit[10] = guiCreateEdit(542, 118, 142, 25, laneData[1].lane or "FULL", false, gui.window[1])
+	gui.edit[10] = guiCreateEdit(542, 118, 142, 25, laneData[1].place or laneData[1].lane or "FULL", false, gui.window[1])
 	guiEditSetMaxLength(gui.edit[10], 200)
 	gui.label[2] = guiCreateLabel(694, 118, 77, 25, laneData[2].."/"..laneData[3], false, gui.window[1])
 	guiLabelSetVerticalAlign(gui.label[2], "center")

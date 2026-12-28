@@ -1,4 +1,4 @@
--- The tabs "Body & dash cams" and "Recordings" of the CCTV window (cctv/c_cctv.lua), for officers.
+-- The tabs "Drones & cams" and "Recordings" of the CCTV window (cctv/c_cctv.lua), for officers.
 
 CamsWindow = {}
 
@@ -24,7 +24,7 @@ end
 local function updateButtons()
 	local live, recordings = tabs.live, tabs.recordings
 	local entry = getSelected(live)
-	guiSetEnabled(live.buttons.watch, entry ~= nil and entry.camera ~= localPlayer)
+	guiSetEnabled(live.buttons.watch, entry ~= nil and entry.camera ~= localPlayer and (entry.isInUse or entry.kind ~= "Drone"))
 	guiSetEnabled(live.buttons.replay, entry ~= nil and entry.seconds > 1)
 	guiSetEnabled(live.buttons.save, entry ~= nil and entry.seconds > 1)
 
@@ -103,11 +103,11 @@ end
 -- Adds the tabs to the panel of the window. The tab is the one to show first, if any.
 function CamsWindow.open(panel, width, height, tab)
 	tabs = {
-		live = createPart(panel, "Body & dash cams", width, height, {
-			{ "kind", "Camera", 0.14 }, { "name", "Officer or car", 0.37 }, { "area", "Location", 0.28 }, { "status", "Status", 0.14 },
+		live = createPart(panel, "Drones & cams", width, height, {
+			{ "kind", "Camera", 0.14 }, { "name", "Officer, car or pilot", 0.37 }, { "area", "Location", 0.28 }, { "status", "Status", 0.14 },
 		}),
 		recordings = createPart(panel, "Recordings", width, height, {
-			{ "kind", "Camera", 0.12 }, { "name", "Officer or car", 0.3 }, { "area", "Location", 0.22 }, { "date", "Recorded", 0.18 }, { "givenBy", "From", 0.14 },
+			{ "kind", "Camera", 0.12 }, { "name", "Officer, car or pilot", 0.3 }, { "area", "Location", 0.22 }, { "date", "Recorded", 0.18 }, { "givenBy", "From", 0.14 },
 		}),
 	}
 	local y = height - 66
@@ -165,7 +165,7 @@ addEventHandler("cams:recordings", resourceRoot, function(list, isLSPDLeader)
 		isLeader = isLSPDLeader
 		local part = tabs.recordings
 		fill(part, list, "id", function(row, recording)
-			setText(part, row, "kind", recording.kind == "body" and "Body cam" or "Dash cam")
+			setText(part, row, "kind", Cams.NAMES[recording.kind] or "Dash cam")
 			setText(part, row, "name", recording.name)
 			setText(part, row, "area", recording.area)
 			setText(part, row, "date", Cams.formatDate(recording.recorded))

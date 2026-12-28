@@ -1,5 +1,5 @@
 --[[
-	Looking through a body cam or a dash cam: the parts that the live view and the replay both use, and the live view.
+	Looking through a body cam, a dash cam, a drone or the camera of a helicopter: the parts that the live view and the replay both use, and the live view.
 ]]
 
 CamView = {}
@@ -45,6 +45,11 @@ function CamView.getBodyCam(x, y, z, heading)
 	return x + frontX * Cams.BODY_FORWARD, y + frontY * Cams.BODY_FORWARD, z, frontX, frontY, 0, 0, 0, 1
 end
 
+-- The camera hangs below the drone. The place is the middle of the drone.
+function CamView.getDroneCam(x, y, z, heading, pitch)
+	return x, y, z - 0.15, Drones.getView(heading, pitch)
+end
+
 -- How far the camera is tilted to a side. MTA wants a positive number when it is tilted to the left.
 local function getRoll(frontX, frontY, frontZ, upX, upY, upZ)
 	local length = math.sqrt(frontX * frontX + frontY * frontY)
@@ -60,9 +65,10 @@ end
 -- THE VIEW
 
 local function updateCamera()
-	local x, y, z, frontX, frontY, frontZ, upX, upY, upZ = view.getCamera()
+	local x, y, z, frontX, frontY, frontZ, upX, upY, upZ, fov = view.getCamera()
 	if x and view then
-		setCameraMatrix(x, y, z, x + frontX * FAR, y + frontY * FAR, z + frontZ * FAR, getRoll(frontX, frontY, frontZ, upX, upY, upZ), view.fov)
+		fov = fov and fov * CamView.getZoom() or view.fov
+		setCameraMatrix(x, y, z, x + frontX * FAR, y + frontY * FAR, z + frontZ * FAR, getRoll(frontX, frontY, frontZ, upX, upY, upZ), fov)
 	end
 end
 
@@ -91,7 +97,7 @@ end
 
 local function zoom(key)
 	local factor = key == "mouse_wheel_up" and ZOOM_STEP or 1 / ZOOM_STEP
-	view.fov = math.max(MIN_FIELD_OF_VIEW, math.min(view.startFov, view.fov * factor))
+	view.fov = math.max(view.minFov or MIN_FIELD_OF_VIEW, math.min(view.startFov, view.fov * factor))
 end
 
 local function onKey(key, state)
@@ -103,10 +109,13 @@ end
 
 --[[
 	Shows something in place of the normal camera, and takes the controls away. It needs
-		getCamera	returns where the camera is, or nothing to leave it where it is
+		getCamera	returns where the camera is, or nothing to leave it where it is. After that it can return another
+					field of view, which the player can zoom into
 		draw		draws the texts over it
 		keys		{ [key] = function }
 		fov			the field of view without zoom
+		minFov		and with all of it, if it is not the usual one
+		controls	more controls to take away, for somebody who drives
 ]]
 function CamView.start(newView)
 	CamView.stop()
@@ -115,10 +124,12 @@ function CamView.start(newView)
 	view.keys.mouse_wheel_up, view.keys.mouse_wheel_down = zoom, zoom
 
 	view.disabledControls = {}
-	for _, control in ipairs(CONTROLS) do
-		if isControlEnabled(control) then
-			table.insert(view.disabledControls, control)
-			toggleControl(control, false)
+	for _, controls in ipairs({ CONTROLS, view.controls or {} }) do
+		for _, control in ipairs(controls) do
+			if isControlEnabled(control) then
+				table.insert(view.disabledControls, control)
+				toggleControl(control, false)
+			end
 		end
 	end
 	setElementData(localPlayer, "exclusiveGUI", true, false)
@@ -128,6 +139,16 @@ function CamView.start(newView)
 	end
 	addEventHandler("onClientPreRender", root, updateCamera)
 	addEventHandler("onClientRender", root, drawView)
+end
+
+-- 1 without zoom, and smaller the more it is zoomed in
+function CamView.getZoom()
+	return view and view.fov / view.startFov or 1
+end
+
+-- The field of view now
+function CamView.getView()
+	return view and view.fov or 70
 end
 
 function CamView.stop()
@@ -167,11 +188,21 @@ local function getLiveCamera()
 	local camera = live.camera
 	local car = live.isBody and isElement(camera) and getPedOccupiedVehicle(camera) or camera
 	live.isConnected = true
-	if live.isBody and isHere(camera) and not isHere(getPedOccupiedVehicle(camera)) then
+	if live.isDrone then
+		local x, y, z, heading, pitch = Drones.getShown(camera)
+		if x then
+			return CamView.getDroneCam(x, y, z, heading, pitch)
+		end
+		live.isConnected = false
+		return CamView.getDroneCam(live.place.x, live.place.y, live.place.z, live.place.rz, live.place.rx)
+	elseif live.isBody and isHere(camera) and not isHere(getPedOccupiedVehicle(camera)) then
 		local x, y, z = getPedBonePosition(camera, 3)
 		local _, _, heading = getElementRotation(camera)
 		return CamView.getBodyCam(x, y, z + 0.15, heading)
 	elseif isHere(car) and getElementType(car) == "vehicle" then
+		if HeliCam.getShown(car) then
+			return HeliCam.getShown(car) -- what the operator sees
+		end
 		local axes = getCarAxes(car)
 		if axes then
 			local x, y, z = getElementPosition(car)
@@ -202,10 +233,11 @@ end
 addEvent("cams:startLive", true)
 addEventHandler("cams:startLive", resourceRoot, function(info)
 	live = info
+	Drones.lookFrom(info.isDrone and info.camera or nil)
 	CamView.start({
 		getCamera = getLiveCamera,
 		draw = drawLive,
-		fov = info.isBody and Cams.BODY_VIEW or Cams.DASH_VIEW,
+		fov = info.isDrone and Drones.VIEW or info.isBody and Cams.BODY_VIEW or Cams.DASH_VIEW,
 		keys = {
 			arrow_l = switchCamera,
 			arrow_r = switchCamera,
@@ -227,6 +259,7 @@ addEvent("cams:stopLive", true)
 addEventHandler("cams:stopLive", resourceRoot, function()
 	if live then
 		live = nil
+		Drones.lookFrom(nil)
 		CamView.stop()
 	end
 end)

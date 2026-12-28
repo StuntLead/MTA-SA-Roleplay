@@ -316,7 +316,7 @@ local function getReplayCamera()
 			local nextState = next and next.states[id]
 			if isCar and isCarTurn then
 				placeCar(id, state, nextState, part, isMoving and frameTime > 0 and 1000 / frameTime or 0, frame.interior)
-			elseif not isCar and not isCarTurn and id ~= frame.camera then
+			elseif not isCar and not isCarTurn and id ~= frame.camera and replay.actors[id].k == "p" then
 				placePerson(id, state, nextState, part, isMoving and frameTime or 0, frame.interior)
 			end
 		end
@@ -343,6 +343,10 @@ local function getReplayCamera()
 		return CamView.getDashCam(known and isElement(known.element) and known.element or nil, replay.actors[id].model,
 			place[1], place[2], place[3], Cctv.getAxes(place[4], place[5], place[6]))
 	end
+	if replay.actors[id].k == "d" then
+		local place = mix(state, nextState, part, 6)
+		return CamView.getDroneCam(place[1], place[2], place[3], place[6], place[4])
+	end
 	local place = mix(state, nextState, part, 4)
 	local isDucked = (state[5] or 0) % 2 == Cams.PERSON_DUCKED
 	return CamView.getBodyCam(place[1], place[2], place[3] + (isDucked and -0.1 or 0.35), place[4])
@@ -363,8 +367,7 @@ local function drawLines()
 end
 
 local function drawReplay()
-	local isDash = replay.info.kind == "dash"
-	CamView.drawTitle(replay.isPaused and "PAUSED" or "RECORDING", not replay.isPaused, isDash and "DASH CAM" or "BODY CAM", replay.info.name,
+	CamView.drawTitle(replay.isPaused and "PAUSED" or "RECORDING", not replay.isPaused, (Cams.NAMES[replay.info.kind] or "Dash cam"):upper(), replay.info.name,
 		replay.info.area, Cams.formatDate(replay.info.start + math.floor(replay.time / 1000)) .. (":%02d"):format((replay.info.start + math.floor(replay.time / 1000)) % 60))
 	drawLines()
 
@@ -458,7 +461,7 @@ addEventHandler("cams:startReplay", resourceRoot, function(number, info, text)
 	CamView.start({
 		getCamera = getReplayCamera,
 		draw = drawReplay,
-		fov = info.kind == "body" and Cams.BODY_VIEW or Cams.DASH_VIEW,
+		fov = info.kind == "drone" and Drones.VIEW or info.kind == "body" and Cams.BODY_VIEW or Cams.DASH_VIEW,
 		keys = { space = togglePause, arrow_l = jump, arrow_r = jump, backspace = requestStop },
 	})
 end)

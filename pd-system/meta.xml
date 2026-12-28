@@ -93,6 +93,45 @@
     <script src="cams/c_cams_replay.lua" type="client" />
     <script src="cams/c_cams_window.lua" type="client" />
 
+    <script src="drone/g_drone.lua" type="shared" />
+    <script src="drone/s_drone.lua" type="server" />
+    <script src="drone/c_drones.lua" type="client" />
+    <script src="drone/c_drone_pilot.lua" type="client" />
+    <file src="drone/drone.dff" />
+    <file src="drone/rotor.dff" />
+    <file src="drone/drone.txd" />
+    <file src="drone/drone.wav" />
+    <file src="drone/broken.wav" />
+
+    <script src="helicam/g_helicam.lua" type="shared" />
+    <script src="helicam/s_helicam.lua" type="server" />
+    <script src="helicam/c_helicams.lua" type="client" />
+    <script src="helicam/c_helicam_autopilot.lua" type="client" />
+    <script src="helicam/c_helicam_operator.lua" type="client" />
+
+    <script src="station/g_station.lua" type="shared" />
+    <script src="station/s_guard.lua" type="server" />
+    <script src="station/s_microphone.lua" type="server" />
+    <script src="station/s_setup.lua" type="server" />
+    <script src="station/c_station.lua" type="client" />
+    <script src="station/c_microphone.lua" type="client" />
+    <file src="station/microphone.wav" />
+    <file src="station/models/station.txd" />
+    <file src="station/models/station_yard.dff" />
+    <file src="station/models/station_yard.col" />
+    <file src="station/models/station_front.dff" />
+    <file src="station/models/station_front.col" />
+    <file src="station/models/station_roof.dff" />
+    <file src="station/models/station_roof.col" />
+    <file src="station/models/station_garage.dff" />
+    <file src="station/models/station_garage.col" />
+    <file src="station/models/station_paint.dff" />
+    <file src="station/models/station_paint.col" />
+    <file src="station/models/station_fence.dff" />
+    <file src="station/models/station_fence.col" />
+    <file src="station/models/station_glass.dff" />
+    <file src="station/models/station_glass.col" />
+
     <script src="barricade/g_barricade.lua" type="shared" />
     <script src="barricade/s_barricade.lua" type="server" />
     <script src="barricade/c_barricade.lua" type="client" />
@@ -107,6 +146,7 @@
 	
 	<script src="s_anpr.lua" type="server" />
 	<export function="hasVehicleANPR" type="server"/>
+	<export function="setSpeedcamCctvs" type="server"/>
 
     <script type="client" src="c_speedcam.lua"/>
     <file src="speedcam/gps.png"/>

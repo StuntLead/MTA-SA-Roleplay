@@ -111,6 +111,8 @@ function clickPed(button, state, absX, absY, wx, wy, wz, element)
 							triggerServerEvent("tow:openReleaseGUI", localPlayer, ped)
 						elseif (ped=="Justin Borunda") then --PD impounder / Maxime
 							triggerServerEvent("tow:openImpGui", localPlayer, ped)
+						elseif (ped=="Officer Dale Pruitt") then -- guard of the LSPD parking lot, pd-system/station
+							triggerServerEvent("station:guard:talk", element)
 						elseif (ped=="Sergeant K. Johnson") then --PD release / Maxime
 							triggerServerEvent("tow:openReleaseGUI", localPlayer, ped)
 						elseif (ped=="Bobby Jones") then --SCoSA impounder / Maxime 
