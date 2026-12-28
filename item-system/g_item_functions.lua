@@ -222,6 +222,9 @@ function getItemDescription(id, value, metadata)
 		elseif id == 152 then--ID card
 			local itemExploded = explode(";", value)
 			return "A sleek plastic ID card has name of "..tostring(itemExploded[1]):gsub("_", " ")..", photo and some other basic information."
+		elseif id == 280 then -- day pass of the Fun Pier
+			local pass = explode(";", tostring(value))
+			return (desc:gsub("#v", pass[1] or "?"):gsub("#w", pass[2] or "nobody"))
 		elseif id == 178 then
 			local yup = split(value, ":")
             return yup[1] .." by ".. yup[2]
@@ -491,6 +494,7 @@ function getPlayerMaxCarryWeight(element)
 	if hasItem(element, 160) then weightCount = weightCount + 2 end -- briefcase
 	if hasItem(element, 163) then weightCount = weightCount + 15 end -- dufflebag
 	if hasItem(element, 164) then weightCount = weightCount + 15 end -- medical bag
+	weightCount = weightCount + (tonumber(getElementData(element, "mall:bag:space")) or 0) -- a bag of the Verona Mall
 	return weightCount
 end
 

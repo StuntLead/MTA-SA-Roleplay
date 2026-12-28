@@ -125,6 +125,12 @@ function toggleDropPick(player, cmd, state)
 end
 addCommandHandler("togpick" ,toggleDropPick)
 
+-- The visiting room of the prison, where only officers can hand over or put down something.
+function isInVisitingRoom(player)
+	local prison = getResourceFromName("prison-system")
+	return prison and getResourceState(prison) == "running" and exports["prison-system"]:isVisiting(player) or false
+end
+
 function dropItem(itemID, x, y, z, ammo, keepammo, cancelAnim)
 	if disableCanDropPick then
 		outputChatBox("Item dropping is currently disabled. While our scripters are investigating the issue.", source, 255, 0, 0)
@@ -137,6 +143,11 @@ function dropItem(itemID, x, y, z, ammo, keepammo, cancelAnim)
 		return false
 	end
 
+	if isInVisitingRoom(source) then
+		outputChatBox("You can't put anything down in the visiting room.", source, 255, 0, 0)
+		triggerClientEvent( source, "finishItemDrop", source )
+		return false
+	end
 
 
 	local interior = getElementInterior(source)

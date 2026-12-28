@@ -102,6 +102,12 @@ local function moveToElement( element, slot, ammo, event )
 		return
 	end
 
+	if isElement(element) and getElementType(element) == "player" and (isInVisitingRoom(source) or isInVisitingRoom(element)) then
+		outputChatBox("You can't give anything to anyone in the visiting room.", source, 255, 0, 0)
+		triggerClientEvent( source, event or "finishItemMove", source )
+		return
+	end
+
 	local name = getName(element)
 
 	if not ammo then
