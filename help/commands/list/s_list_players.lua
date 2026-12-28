@@ -34,6 +34,12 @@ add("description", "Controls", {
 	{ "", "", "Shows the descriptions of vehicles, notes and properties near you. Keep it pressed.", key = "Left Alt" },
 	{ "", "", "Keeps those descriptions on your screen, press it again to stop.", key = "Right Alt" },
 })
+add("es-system", "Controls", {
+	{ "", "", "In the hospital and the fire station: does what the hint on your screen says.", key = "E" },
+	{ "", "", "Gets you out of a hospital bed.", key = "Space" },
+	{ "", "", "Sprays water while you hold a fire hose. Keep it pressed.", key = "Left mouse", access = "f:2" },
+	{ "", "", "Drops the fire hose.", key = "Backspace", access = "f:2" },
+})
 add("interior_system", "Controls", { { "", "", "Enters or leaves a property, shop or elevator at its marker.", key = "F or Enter" } })
 add("vehicle", "Controls", {
 	{ "", "", "Turns the engine of your vehicle on or off.", key = "J" },
@@ -74,10 +80,13 @@ add("parachute", "Controls", {
 	{ "", "", "Lets go of your parachute.", key = "F or Enter" },
 })
 add("activities", "Controls", {
-	{ "", "", "Steps into or out of a cabin of the Ferris wheel.", key = "H" },
 	{ "", "", "In the casino: plays at the slot machine, blackjack table, roulette table or wheel of fortune in front of you.", key = "E" },
 	{ "", "", "In the casino: places your bet or spins.", key = "Space" },
 	{ "", "", "In the casino: leaves the game.", key = "Esc" },
+	{ "", "", "At the Santa Maria Fun Pier: buys tickets, sits down on a ride or gets off again, runs a ride during a shift.", key = "E" },
+	{ "", "", "On a ride of the Fun Pier: hands up while you hold it.", key = "Space" },
+	{ "", "", "On a ride of the Fun Pier: changes the view.", key = "V" },
+	{ "", "", "In a bumper car of the Fun Pier: drives it.", key = "W A S D" },
 })
 add("death", "Controls", { { "", "", "Shows the names on the graves at the graveyard. Keep it pressed.", key = "Left Alt" } })
 add("roadblock-system", "Controls", {
@@ -326,10 +335,18 @@ add("social", "Misc", {
 	{ "editlook", "", "Changes the description of your own character." },
 	{ "togglecursor", "", "Shows or hides the mouse cursor.", key = "M" },
 })
-add("mods", "Misc", { { "showfps", "", "Shows or hides your FPS." } })
+add("mods", "Misc", {
+	{ "showfps", "", "Shows or hides your FPS." },
+	{ "mall", "", "Shows all stores of the Verona Mall and the way to them. Owners and mall leaders change their stores there." },
+	{ "shutter", "", "Closes or opens the shutter of a store in the Verona Mall. Stand next to it, you need a key." },
+	{ "mallmusic", "", "Turns the music of the Verona Mall off or on, only for you." },
+	{ "bags", "", "Shows your luxury bags. Carry one, put it away, sell or give it." },
+	{ "mallbags", "", "For the leaders of the Verona Mall: prices of the bags, limited editions and sales." },
+	{ "mallcars", "", "For the leaders of the Verona Mall: the cars of Premium Cars, their price, stock and place in the showroom." },
+})
 add("payday", "Misc", { { "timesaved", "", "Shows how many minutes you still need for your next payday." } })
 add("saveplayer-system", "Misc", { { "saveme", "", "Saves your character right now. It also happens by itself." } })
-add("prison-system", "Misc", { { "jailtime", "", "Shows how long you still have to stay in jail." } })
+add("prison-system", "Misc", { { "jailtime", "", "Shows your cell and how long you still have to stay in jail. The time runs twice as fast while you are online." } })
 add("es-system", "Misc", { { "recoverytime", "", "Shows how long you still have to recover." } })
 add("health-addon", "Misc", {
 	{ "diagnose", "[player]", "Looks at the injuries of a player next to you. They have to agree. Without a player it shows your own." },
@@ -367,7 +384,11 @@ add("factions", "Factions", {
 	{ "setwelfare", "[money]", "Changes how much people without a job get.", access = "rank:3:15" },
 	{ "govlicense", "[type] [business name]", "Makes a business license. Without anything behind it, it shows the types.", access = "rank:3:15" },
 })
-add("activities", "Factions", { { "casino", "[open or close]", "Shows how much the casino earned, and opens or closes it.", access = "rank:3:15 lead leadscripter" } })
+add("activities", "Misc", { { "parkmusic", "", "Turns the music of the Santa Maria Fun Pier off or on, only for you." } })
+add("activities", "Factions", {
+	{ "funpier", "[open or close]", "Shows how much the Santa Maria Fun Pier earned, and opens or closes it.", access = "rank:3:15 lead leadscripter" },
+	{ "casino", "[open or close]", "Shows how much the casino earned, and opens or closes it.", access = "rank:3:15 lead leadscripter" },
+})
 add("duty", "Factions", { { "duty", "", "Goes on or off duty, at a duty point of your faction.", access = "faction" } })
 add("chat-system", "Factions", {
 	{ "f", "[message]", "The out of character chat of your first faction. /f2 to /f5 are your other factions.", access = "faction", also = "f1 f2 f3 f4 f5" },
@@ -384,7 +405,7 @@ add("chat-system", "Factions", {
 	{ "med medical", "[message]", "The radio of the medical departments.", access = "f:2 f:164" },
 	{ "air airradio", "[message]", "The radio for aircraft and the tower.", access = "f:47" },
 	{ "airportpa", "[message]", "Talks through the speakers of an airport.", access = "f:47" },
-	{ "hospitalpa", "[message]", "Talks through the speakers of the hospital.", access = "f:164" },
+	{ "hospitalpa", "[message]", "Talks through the speakers of the hospital.", access = "f:2 f:164" },
 	{ "mir", "", "Reads a suspect their rights.", access = "f:1 f:50" },
 	{ "interview", "[player]", "Invites a player for an interview. They answer with /i.", access = "type:6" },
 	{ "endinterview", "[player]", "Ends the interview with a player.", access = "type:6" },
@@ -402,9 +423,12 @@ add("mdc", "Factions", {
 })
 add("pd-system", "Factions", {
 	{ "backup", "", "Shows your colleagues where you are so they can help you, use it again to stop. On duty only.", access = EMERGENCY },
-	{ "checkcctv", "", "Opens the cameras of the LSPD: the CCTVs of the city, body cams, the dash cams of patrol cars, and recordings. The mouse wheel zooms, the arrow keys go to the next camera. On duty only.", access = "f:1" },
+	{ "checkcctv", "", "Opens the cameras of the LSPD: the CCTVs of the city and the speed cameras, drones, helicopters, body cams, the dash cams of patrol cars, and recordings. The mouse wheel zooms, the arrow keys go to the next camera. On duty only.", access = "f:1" },
 	{ "bodycam", "", "Turns your body cam on or off. Officers on duty can watch it live with /checkcctv, and save its last 3 minutes. On duty only.", access = "f:1" },
+	{ "", "", "Flies the police drone: use the item in your inventory, outside and on foot. The keys are shown on the screen, and Backspace sends it home. Officers on duty can watch it live with /checkcctv. On duty only.", key = "I", access = "f:1" },
+	{ "helicam", "", "Opens or closes the camera of an LSPD helicopter you sit in. It has a searchlight, reads plates and locks on a car or a person, which officers then see on their map. The keys are shown on the screen. A pilot who uses it flies with the autopilot. On duty only.", key = "H", access = "f:1" },
 	{ "", "", "Folds the riot barricade of the S.W.A.T. in or out: right-click the vehicle and choose it in the menu.", key = "M", access = "f:1" },
+	{ "", "", "Turns the microphone in front of the station on or off, while you stand behind it. Everybody on the plaza hears what you say.", key = "E", access = "f:1" },
 	{ "pdcodes", "", "Shows the radio codes of the police.", access = "f:1" },
 	{ "dispatch", "", "Opens the dispatch computer. You need a dispatch device.", access = "f:1 f:50" },
 	{ "ticket", "[vehicle ID]", "Writes a ticket for a player or a vehicle.", access = "f:1 f:2 f:50" },
@@ -426,10 +450,12 @@ add("pd-system", "Factions", {
 	{ "k9status", "", "Lets your police dog wait or follow you.", access = "dog" },
 	{ "k9attack", "[player]", "Lets your police dog attack a player, use it again to stop.", access = "dog:attack" },
 })
-add("camera-system", "Factions", { { "togglespeedcam", "", "Turns the fixed speed camera you stand at off or on.", access = "type:2" } })
+add("camera-system", "Factions", { { "togglespeedcam", "", "Turns the fixed speed camera whose area you are in off or on.", access = "type:2" } })
 add("prison-system", "Factions", {
-	{ "arrest", "", "Opens the arrest window at the cells, to jail a player or let them go.", access = "type:2 f:81 trial" },
-	{ "intercom", "[message]", "Talks through the speakers of the prison.", access = "f:1" },
+	{ "arrest", "", "Opens the list of prisoners. At the cells of the LSPD or in the intake of the prison you can jail a player, for days, hours and minutes, or bring back someone who escaped.", access = "type:2 f:81 trial" },
+	{ "prisongates", "", "Opens the window with all gates of the Federal Prison. You have to be there.", access = "f:1 f:81 trial" },
+	{ "prisonalarm", "", "Turns the alarm of the Federal Prison on or off. While it is on, all gates are closed and stay closed. You have to be there.", access = "f:1 f:81 trial" },
+	{ "intercom", "[message]", "Talks through the speakers of the prison. You have to be there.", access = "f:1" },
 })
 add("spike-system", "Factions", {
 	{ "throwspikes", "", "Puts a spike strip on the road.", access = "type:2" },
@@ -446,11 +472,11 @@ add("toll", "Factions", {
 })
 add("license-system", "Factions", { { "weaponlicenses", "", "Opens the weapon licenses. The police need the right key card.", access = "lead f:1 f:50 f:59" } })
 add("es-system", "Factions", {
-	{ "heal", "[player] [price]", "Heals a player next to you. You need a first aid kit.", access = "type:4" },
+	{ "heal", "[player] [price]", "Heals a player next to you. You need a first aid kit. Bullets and broken bones are only stabilized, they need the hospital.", access = "type:4" },
 	{ "examine", "[player]", "Shows the injuries of a player next to you.", access = "type:4" },
 	{ "recovery", "[player] [hours]", "Keeps a player in the hospital to recover. It costs them money.", access = "type:4 trial" },
-	{ "prescribe", "[prescription]", "Writes a prescription.", access = "type:4" },
-	{ "bill", "[player] [amount]", "Sends a player a medical bill. Their insurance pays a part. On duty only.", access = "f:164" },
+	{ "prescribe", "[prescription]", "Makes a bottle of medicine for roleplay. Real prescriptions: right-click a patient, then Medical care.", access = "type:4" },
+	{ "bill", "[player] [amount]", "Sends a player a medical bill. Their insurance pays a part. On duty only.", access = "f:2 f:164" },
 	{ "assist", "", "Shows the LSES where you are so they can help you, use it again to stop. On duty only.", access = "type:4" },
 	{ "resetassist", "", "Removes that call for help. For leaders.", access = "can:2:add_member trial" },
 })
@@ -464,7 +490,7 @@ add("realism", "Factions", {
 	{ "lc", "", "Opens the controls of the ladder. Sit in the ladder truck.", access = "f:2" },
 	{ "fixladder", "", "Brings the ladder back when it stayed behind. Sit in the ladder truck.", access = "f:2" },
 })
-add("LSFD", "Factions", { { "alarm", "", "Sounds the alarm at the station.", access = "f:2" } })
+add("LSFD", "Factions", { { "alarm", "", "Sounds the alarm at the station: siren, red lights and voice, and the garage opens.", access = "f:2" } })
 add("tow-system", "Factions", {
 	{ "impoundbike", "", "Impounds the bike you sit on, in the impound lot.", access = "f:4" },
 	{ "resettowbackup", "", "Removes the call for a tow truck. For leaders.", access = "can:4:add_member trial" },

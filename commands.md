@@ -70,7 +70,9 @@ The modloader replaces vehicles of the game with other models. Press **F4** (or 
 
 ### Adding a vehicle
 
-Put the `.dff` and `.txd` in `modloader/vehicles`, both with the original file name of the game in lowercase, such as `infernus.dff` and `infernus.txd`. Then type `restart modloader` in the server console. The modloader adds them to its `meta.xml` and restarts once more by itself.
+Put the `.dff` and `.txd` in `modloader/vehicles`, both with the original file name of the game in lowercase, such as `infernus.dff` and `infernus.txd`. Then type `restart modloader` in the server console. The modloader notices the new files and restarts once more by itself. You never have to change its `meta.xml`.
+
+Renaming or deleting files works the same way. If a file has a name that the game doesn't know, the server console says so.
 
 ## LSPD CCTV
 
@@ -145,7 +147,7 @@ Opens the management window, which lists every CCTV with its ID, name, location 
 
 **Access:** LSPD members who are on duty
 
-Opens the cameras of the LSPD. The first tab lists every CCTV, showing which are online and which are offline. Select an online one and click **View**, or double-click it, to watch it. Offline ones can't be watched. The other tabs are for [body cams, dash cams and recordings](#body-cams-and-dash-cams).
+Opens the cameras of the LSPD. The first tab lists every CCTV, showing which are online and which are offline. Select an online one and click **View**, or double-click it, to watch it. Offline ones can't be watched. The CCTVs of [speedcams](#speedcams) are at the end of the list, with an ID such as S4. The other tabs are for [body cams, dash cams and recordings](#body-cams-and-dash-cams).
 
 You must be on foot, and you can't move while watching. Typing `/checkcctv` again while watching exits the camera.
 
@@ -157,6 +159,82 @@ You must be on foot, and you can't move while watching. Typing `/checkcctv` agai
 | Backspace | Exits back to the list |
 
 The camera disconnects by itself if you go off duty, leave the LSPD, die or change character, or if the CCTV is set offline or deleted.
+
+## Speedcams
+
+A speedcam is a pole with a CCTV on it, and an area on the road where speed is recorded. Everyone who drives through the area faster than the speed limit is caught: the camera flashes, the LSPD gets a message, and the violation is saved in the MDC.
+
+### Who can use what
+
+| Role | `/addspeedcam` | `/showspeedcams` | `/delspeedcam` | `/nearbyspeedcams` | `/togglespeedcam` |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Admin and higher | Yes | Yes | Yes | Yes | No |
+| Scripter | Yes | Yes | Yes | Yes | No |
+| Trial Admin | No | No | No | Yes | No |
+| Member of a law enforcement faction | No | No | No | No | Yes |
+
+### `/addspeedcam [speed limit]`
+
+**Access:** Admin and Scripter
+
+Opens the 3D editor to place a new speedcam. Nothing is added until you click **Save**. The speed limit is in km/h, from 36 to 400. Without one it starts at 80, and it can still be changed in the editor.
+
+Stand on the road and look the way the cars drive: the area starts there, with the pole beside it.
+
+**The 3D editor**
+
+The blue handles are for the pole, the orange ones for the area. Drag a square to move something or to make it bigger, and a circle to turn it.
+
+| Handle | What it does |
+|---|---|
+| Pole (blue) | Moves the pole over the ground |
+| Height (blue) | Makes the pole higher or lower, from 2.5 to 9 metres |
+| Turn (blue) | Turns the CCTV |
+| Area (orange) | Moves the area over the ground |
+| The four sides (orange) | Make the area longer or wider, from 5 to 200 metres |
+| Turn (orange) | Turns the area, so that it follows the road |
+
+| Panel | What it does |
+|---|---|
+| Name | Optional, up to 50 characters. It is shown in the lists |
+| Speed limit | Only faster vehicles are caught |
+| Pole and CCTV / Recorded area | Shows the exact numbers of one of them. Shift makes the steps bigger |
+| Look at the area | The CCTV looks at the area again, also when something moves. It does this by itself until you turn it |
+| Rectangle / Circle | The shape of the area |
+| See what the LSPD sees | Looks through the CCTV |
+| Save / Close | Close asks once more when there are unsaved changes |
+
+The keys of the editor camera are the same as for a [CCTV](#addcctvlspd-name).
+
+- The orange area on the ground is exactly where speed is recorded. It follows slopes, and doesn't count vehicles on a bridge high above it.
+- A vehicle is caught once each time it drives through the area, also when it only speeds up inside.
+- Vehicles of the LSPD and the LSES are not reported, and bicycles neither.
+
+### `/showspeedcams`
+
+**Access:** Admin and Scripter
+
+Opens the list of all speedcams with their ID, name, location, speed limit and status.
+
+| Button | What it does |
+|---|---|
+| New speedcam | The same as `/addspeedcam` |
+| Edit in 3D | Opens the selected speedcam in the 3D editor. You must be within 100 metres of it |
+| Go to | Teleports you to it |
+| Turn on / Turn off | A speedcam that is off catches nobody, and its CCTV is offline |
+| Delete | Permanently removes it. Click twice to confirm |
+
+A speedcam from before the 3D editor still works, but the list says "no pole yet". Click **Edit in 3D**, drag the pole to the side of the road and save.
+
+### Other commands
+
+| Command | Access | What it does |
+|---|---|---|
+| `/delspeedcam` | Admin and Scripter | Deletes the speedcam whose area you are in |
+| `/nearbyspeedcams` | Trial Admin and higher, Scripter | Shows the speedcams within 30 metres |
+| `/togglespeedcam` | Law enforcement factions | Turns the speedcam whose area you are in off or on |
+
+LSPD members on duty can watch the CCTV of every speedcam that is on with [`/checkcctv`](#checkcctv).
 
 ## Body cams and dash cams
 
@@ -198,7 +276,7 @@ A dash cam records while someone is in the car or within 40 metres of it. The me
 
 | Tab | Button | What it does |
 |---|---|---|
-| Body & dash cams | Watch live | Shows what the officer or car sees now |
+| Drones & cams | Watch live | Shows what the drone, officer or car sees now |
 | | Replay last 3 minutes | Plays them again |
 | | Save last 3 minutes | Puts them in the tab **Recordings**, for all officers |
 | Recordings | Watch | Plays a recording of an officer, or one that a player gave to the LSPD |
@@ -221,6 +299,98 @@ What people say or shout near a camera is shown to the ones who watch it, marked
 
 A recording keeps where the cars and people were, and plays that again. So cars look undamaged in it, and animations such as dancing or cuffs are not shown.
 
+## Police drone
+
+A small drone with a camera and a searchlight for the LSPD. It is an inventory item, number **278**. The value of the item is the battery in percent.
+
+### Who can use what
+
+| What | Where | Who |
+|---|---|---|
+| Get the drone | `/duty`, in the packages Detective and Command Staff | LSPD |
+| `/giveitem [player] 278 100` | Gives a drone with a full battery | Trial Admins and higher, Scripters |
+| Fly it | Use the item in the inventory (key I), outside and on foot | LSPD on duty |
+| Watch it live, replay or save the last 3 minutes | `/checkcctv`, tab **Drones & cams** | LSPD on duty |
+
+If you used `/setuplspd` before the drone existed, the packages don't have it yet. Either use `/setuplspd reset` (your own changes to these ranks and packages are lost), or allow item 278 with the value 100 for the LSPD in `/dutyadmin` (Lead Admins, FMT leaders, Scripters) and add it to a package in F3.
+
+### Keys while flying
+
+| Key | What it does |
+|---|---|
+| W, A, S, D | Fly |
+| Mouse | Look around, also straight down |
+| Space / Ctrl | Up / down |
+| Shift | Faster, 80 instead of 47 km/h |
+| Mouse wheel | Zoom |
+| Left click | Searchlight on or off. The battery goes 1.5 times as fast |
+| Right click | Normal, night vision, heat vision |
+| Backspace | Let go of the controls. The drone flies home by itself |
+
+### Good to know
+
+- **Your character stands still** while you fly, and others can see that. If you get hurt, you let go of the controls right away.
+- **Controls again:** use the item again while the drone is on its way home.
+- **Range:** 300 metres from you and 150 metres above you. The picture gets noisy from 230 metres.
+- **Battery:** 8 minutes. At 10% it flies home by itself. It charges 10% per minute while it is in your inventory.
+- **It can be shot down,** for example with 3 bullets of an AK-47. Then the drone is gone. Tasers don't do anything to it.
+- **It lands at once** when you go off duty, die, enter an interior or leave the server.
+- **No sound:** the drone doesn't hear what people say, its rotors are too loud.
+- After it landed, its last 3 minutes can still be replayed and saved for 10 minutes.
+
+## Police helicopter
+
+Every helicopter of the LSPD has a camera under its nose, with a searchlight. It can lock on a car or a person, and officers on duty then see the target on their map.
+
+**Access:** LSPD members who are on duty and sit in the helicopter. One person at a time.
+
+**Helicopters:** Police Maverick, Maverick, News Chopper, Sparrow, Seasparrow, Raindance, Leviathan and Cargobob. The helicopter must belong to the LSPD, faction 1. See [Making vehicles](#making-vehicles).
+
+### Open the camera
+
+| How | What to do |
+|---|---|
+| Key | **H** in the helicopter. It also closes the camera |
+| Menu | M, right-click the helicopter, **Helicopter Camera** |
+| Command | `/helicam` |
+
+### Keys at the camera
+
+| Key | What it does |
+|---|---|
+| Mouse | Look around, also straight down |
+| Mouse wheel | Zoom, up to 14 times |
+| Left click | Locks on the car or person nearest to the middle of the picture. Click again to let it go |
+| Right click | Normal, night vision, heat vision |
+| E | Searchlight on or off. Everyone near sees it |
+| H or Backspace | Closes the camera |
+
+### The target
+
+- **On the map:** officers on duty hear on the radio what you follow and where. The target blinks red and blue on their map.
+- **Plate:** zoom in until it says "reading". You must see the front or the back of the car, not only the roof. The plate goes to all officers, with a warning if it is on the ANPR list of the MDC or if the car was reported as stolen.
+- **Heat vision** shows how many people are in the locked car.
+- **Hiding works:** under a bridge, in a tunnel or in a garage, the target is lost after 5 seconds. The last place stays yellow on the map for 45 seconds. It is also lost more than about 280 metres away.
+- When a locked person gets into a car, the camera goes on with the car. When people get out of a locked car, you have to lock on them yourself.
+- With a target you can close the camera. The light stays on it, and everyone on duty in the helicopter sees a frame around it. It is only let go when you leave the helicopter or go off duty.
+
+### Alone in the helicopter
+
+When the pilot opens the camera, the autopilot flies. Take off first.
+
+| Key | What it does |
+|---|---|
+| Nothing | Holds the place, or follows the locked target 40 metres above it |
+| W, A, S, D | Flies where the camera looks |
+| Space / Ctrl | Up / down |
+| Shift | Faster, 137 instead of 65 km/h |
+
+The autopilot climbs over buildings in the way. It is slower than a real pilot, so a fast car can get away from it. It turns off when the engine stops or the helicopter is badly damaged.
+
+### Watching from the ground
+
+In `/checkcctv`, tab **Drones & cams**, the helicopter is in the list. **Watch live** shows what the person at the camera sees. When nobody uses the camera, it looks straight ahead.
+
 ## Riot barricade
 
 The S.W.A.T. (vehicle 601) can fold out a wall of 8 metres wide and 4.5 metres high in front of it, to hold back a crowd.
@@ -237,6 +407,446 @@ The S.W.A.T. (vehicle 601) can fold out a wall of 8 metres wide and 4.5 metres h
 - The driver sees through the wall while driving. For everyone else it stays solid.
 - It stays out when everyone leaves the vehicle, so it can also close a street.
 - It is gone when the vehicle blows up or respawns.
+
+## LSPD station
+
+The outside of the police station in Pershing Square: a new plaza, parking lot, impound, roof and garage, with a working microphone.
+
+### Who can use what
+
+| What | How | Who |
+|---|---|---|
+| Build the station | `/setupstation`, once | Scripters |
+| Build it again | `/setupstation reset`. **Your own changes to its map and its two gates are lost** | Scripters |
+| Open the impound yard and the prisoner entrance | Like every other gate of the LSPD | LSPD |
+| Use the microphone | Key E, behind the desk on the plaza | LSPD |
+| Impound a vehicle | Talk to Justin Borunda | LSPD badge |
+| Get your own vehicle back | Talk to Sergeant K. Johnson | Everyone |
+
+### Building it: `/setupstation`
+
+Type it once, anywhere. It does four things:
+
+- It turns on the map **LSPD Station exterior**. You can change it later with `/mapeditor`.
+- It places two gates, `LSPD Station: Impound yard` and `LSPD Station: Prisoner entrance`. They go down into the ground. Your own gates stay.
+- It moves the impound of the LSPD to the new yard: 20 places, with the numbers on the ground. Vehicles that are impounded right now move there too.
+- It moves Justin Borunda, Sergeant K. Johnson and the guard to their new places.
+
+The big parts (walls, ground, roof) are models of our own. They can't be moved in the map editor. Benches, trees, lamps and cones can.
+
+### What is where
+
+| Place | What is there |
+|---|---|
+| Plaza | Benches, trees, blue lights, the press stand with the microphone |
+| Parking lot | 10 places for patrol cars, a corner for the S.W.A.T., the guard post at your gate |
+| Impound | The drop-off with Justin Borunda, the yard, and the office with a window at the street |
+| Roof | Two helipads, a waiting room, fuel |
+| Garage | The prisoner entrance, 4 places for detectives, a corner for evidence cars |
+
+The doors in the waiting room, on the south side of the tower and in the garage don't lead anywhere yet. Use `/adde` to make elevators there.
+
+### The impound
+
+1. An officer with a badge parks or tows the vehicle to the **drop-off**, the marked area in front of the yard.
+2. Right-click Justin Borunda and choose **Talk**. Fill in the days, the fine and the reason. The vehicle moves to a free place. 0 days means seized: only an officer can release it, with the MDC.
+3. When the time is over, the owner talks to Sergeant K. Johnson at the window. It costs $75 for each day in the impound, at least one day, plus the fine. The money goes to the LSPD.
+4. The vehicle then stands on the street in front of the office. Use `/park` to save its new place.
+
+**Careful:** the server still deletes vehicles that were impounded more than 14 days ago, every morning at 5. That is an old rule and it doesn't look at the days the officer chose.
+
+### The microphone
+
+- Stand behind the desk of the press stand and press **E**. Everybody within 60 metres outside hears what you say, in their own chat and with the name of the speaker.
+- Languages count: who doesn't speak yours doesn't understand it.
+- Press E again to turn it off. It also goes off when you walk away. One person at a time.
+
+## LSPD ranks and duty
+
+One command fills in everything the LSPD (faction 1) needs for `/duty`: ranks, duty packages, allowed items, duty locations and uniforms.
+
+### Who can use what
+
+| Command | What it does | Who |
+|---|---|---|
+| `/setuplspd` | Sets everything up, once | Scripters |
+| `/setuplspd undo` | Brings back the ranks, packages and locations from before | Scripters |
+| `/setuplspd reset` | Does it again. **Your own changes to these ranks and packages are lost** | Scripters |
+| `/duty` | Goes on or off duty, at a duty location | LSPD |
+
+- The first time, the old state is saved in `factions/setup/lspd_before.json`. `undo` needs that file.
+- The old ranks are replaced. Your own packages, locations and allowed items with other names stay.
+- Every member gets a new rank: leaders become Chief of Police, a rank with the same name stays, the lowest rank becomes Cadet, and the rest is spread by their old position. Press F8 to see the list, then correct it in F3.
+- Members on duty go off duty first.
+- The radios are tuned to a channel that only the LSPD can hear. The chat tells you which one.
+
+### Ranks
+
+| Rank | Wage | Duty packages | Can do in F3 |
+|---|---|---|---|
+| Chief of Police | $2,500 | All except Cadet | Everything |
+| Assistant Chief | $2,300 | All except Cadet | Everything |
+| Deputy Chief | $2,100 | All except Cadet | Everything, but not the ranks and the money |
+| Commander | $1,900 | All except Cadet | Invite, kick, notes, properties, vehicles, chats, duty perks |
+| Captain | $1,700 | All except Cadet | Invite, member note, vehicles, chats, duty perks |
+| Lieutenant | $1,500 | Patrol, Traffic, Supervisor, S.W.A.T. | Invite, vehicles, leader chat, `/hq` |
+| Sergeant | $1,300 | Patrol, Traffic, Supervisor | Vehicles, `/hq` |
+| Detective | $1,200 | Patrol, Detective | |
+| Police Officer III | $1,050 | Patrol, Traffic | |
+| Police Officer II | $900 | Patrol | |
+| Police Officer I | $750 | Patrol | |
+| Cadet | $500 | Cadet | |
+
+Only the top three can promote, because whoever can promote can give every rank.
+
+### Duty packages
+
+Every package has a duty belt, a radio, an earpiece and handcuffs. All except S.W.A.T. also have a badge, a flashlight and a notebook.
+
+| Package | Also in it | Skins |
+|---|---|---|
+| Cadet | Manual, nightstick, pepper spray. No guns | Cadet uniforms |
+| Patrol | Breathalizer, gloves, first aid kit, nightstick, pepper spray, taser, pistol, shotgun, 50 armor | 5 officers, officer (woman) |
+| Traffic | Breathalizer, megaphone, GPS, first aid kit, nightstick, pepper spray, taser, pistol, 50 armor | Motorcycle officer, officer, officer (woman) |
+| Detective | Gloves, siren, police drone, camera, taser, pistol, silenced pistol, 50 armor | Detective jackets, 7 suits |
+| Supervisor | Megaphone, first aid kit, nightstick, pepper spray, taser, pistol, MP5, M4, 75 armor | Same as Patrol |
+| S.W.A.T. | Gas mask, flashbang, snake cam, tear gas, taser, MP5, M4, shotgun, sniper rifle, door ram, riot shield, 100 armor | S.W.A.T., S.W.A.T. (woman) |
+| Command Staff | Megaphone, police drone, taser, pistol, shotgun, 50 armor | White shirts, 4 suits |
+
+- **S.W.A.T. is too heavy to take everything** (26.5 kg, the belt allows 22.5 kg). Choose a role, for example the sniper rifle or the riot shield. The chat tells you what didn't fit.
+- **S.W.A.T. for a normal officer:** F3, "Manage Duty Perks". What you give there stays, whatever rank they get.
+- The rope, glowsticks, vehicle tracker, bait system and combat shotgun are allowed too, but in no package. Leaders can add them.
+
+### Duty locations
+
+| Location | Where |
+|---|---|
+| LSPD Locker Room | In the LSPD: interior 6, dimension 6 |
+| LSPD Armory | In the LSPD: interior 6, dimension 6 |
+
+All packages work at both. The places match the ready-made map "LSPD interior (modern)".
+
+### What is new for every faction
+
+- **Ranks have duty packages.** F3, "Edit Ranks and Wages", choose a rank, and check its packages under the wage. A promotion gives the new ones and takes the old ones, also when the member is offline.
+- `/duty` has a button "Select all items", and it says which items were too heavy.
+- Off duty, exactly the items from `/duty` are taken back, also a radio on another channel or a used first aid kit.
+
+## Federal Prison
+
+The prison in Red County: cells for prisoners, gates for the LSPD, an alarm and a way to escape.
+
+### Who can use what
+
+| Command | What it does | Who |
+|---|---|---|
+| `/arrest` | The list of prisoners. Jails players, changes sentences, lets people go | Police factions, faction 81 on duty, Trial Admin and up |
+| `/prisongates` | A window with all gates of the prison | LSPD, faction 81 on duty, Trial Admin and up |
+| `/prisonalarm` | Turns the alarm on or off | LSPD, faction 81 on duty, Trial Admin and up |
+| `/intercom [message]` | Everyone in the prison and in front of it reads it | LSPD |
+| `/jailtime` | Shows your own cell and the time you have left | Everyone |
+| `/setupprison` | Builds the prison, once | Scripters |
+
+### Building it: `/setupprison`
+
+Type it once, anywhere. It does four things:
+
+- It saves the maps "Federal Prison exterior" and "Federal Prison interior" and turns them on.
+- It places 60 gates in the prison and 2 at the cells of the LSPD. A gate is left out where you already have one.
+- It moves the front door of property 18 to the square of the prison, and unlocks it.
+- It tells you in the chat how it went.
+
+After that you can change everything with `/mapeditor` and `/gates`. `/setupprison reset` builds it all again, and **your own changes to these maps and gates are lost then**.
+
+The interior of the game that is used here loses its old things in every dimension. If another property has the same interior, it looks empty there.
+
+### Jailing someone: `/arrest`
+
+1. Bring the player to the **intake** of the prison (gate on the west side, then through the door), or to the cells of the LSPD. You have to be on duty.
+2. Type `/arrest`, or talk to John G. Fox in the intake. Then press **Add prisoner**.
+3. Type the name or ID, choose a cell, the days, hours and minutes, the charges and a fine.
+
+- Short sentences can stay in the LSPD: cells PD1 and PD2. The prison has 24 cells (1A to 12A, 1B to 12B) and 3 for solitary (1S to 3S). The list shows how many are inside each cell.
+- The player gets the orange clothes of the prison and is put in the cell. Handcuffs are taken off and go back to you.
+- The fine is taken from their bank account.
+- The time also runs while the prisoner is offline, and **twice as fast while they are online**. From 100 days on it is a life sentence.
+- When the time is over, they are let out by themselves, in front of the prison or the LSPD, in their own clothes.
+
+| Button | What it does |
+|---|---|
+| Add prisoner | Jails a player |
+| Update prisoner | Another cell, time or other charges |
+| Release prisoner | Lets them go now |
+| Return to cell | Puts someone who escaped back in a cell. The rest of the time goes on |
+| Gates and alarm | Opens the window of `/prisongates` |
+| Add offline prisoner | Jails someone who isn't online. Trial Admin and up |
+
+### Gates and alarm
+
+Every door has a gate that only the LSPD can open, by clicking it. Doors close by themselves after 10 seconds. Cells and the yard stay open until someone closes them.
+
+In `/prisongates` you see which gates are open, and you can open or close one of them, or all 24 cells at once.
+
+The **alarm** is the big red button there, or `/prisonalarm`:
+
+- Sirens sound and red lights flash, inside and outside.
+- All gates close and stay closed, also for the LSPD, until the alarm is off again.
+
+### Inside and outside
+
+| Part | Rooms |
+|---|---|
+| Visitors | Front door, reception and the visiting room |
+| Prisoners | Two floors of cells with a day room, solitary, laundry, mess hall, kitchen, gym, library and the yard |
+| Staff | Intake, control room, armory, offices, briefing room, staff room, hearing room, evidence room, warden's office |
+| Outside | Two main gates behind each other, watchtowers, a yard with a fence around it, parking, helipad and the intake for police cars |
+
+- **Yard:** the LSPD opens the yard gate in the cell block. Prisoners walk through the marker and are in the yard outside.
+- **Visiting room:** visitors and prisoners talk through the glass. Nobody except officers on duty can give items or money there, or put something down.
+
+### Escaping
+
+A prisoner who gets out of the prison, or out of the LSPD, without an officer or staff member on duty within 15 metres, has escaped after about 10 seconds.
+
+- The LSPD gets a message, and officers on duty see on the map for 2 minutes where it was.
+- The time in jail stops. They stay on the run, also after leaving the server.
+- An officer who catches them brings them to the intake or to the LSPD, and uses **Return to cell**. With **Add prisoner** they get more time or a fine on top.
+
+## Hospital and fire station
+
+The All Saints General Hospital with its own rooms, a basement parking and a helipad, and a real fire station on the lot next to it. The LSES (faction 2) runs both. Faction 164 can work in the hospital too.
+
+### Who can use what
+
+| Command | What it does | Who |
+|---|---|---|
+| `/setuplses` | Builds the hospital and the station, once | Scripters |
+| `/housefire [small, medium or large]` | Sets a building on fire | Trial Admin and up |
+| `/stophousefire [number or all]` | Puts it out. Without a number it lists the fires | Trial Admin and up |
+| `/alarm` | Sounds the alarm at the station | LSES |
+| `/heal [player] [price]` | Heals a player. Bullets and broken bones are only stabilized | Medics |
+| `/bill [player] [amount]` | Sends a medical bill, on duty | LSES, faction 164 |
+| `/hospitalpa [message]` | Talks through the speakers of the hospital | LSES, faction 164 |
+
+Everything else works with **E**: a hint appears when you stand at the right place.
+
+### Building it: `/setuplses`
+
+Type it once, anywhere. It does five things:
+
+- It saves three maps and turns them on: "All Saints Hospital interior", "All Saints Hospital exterior" and "LSFD Fire Station".
+- It places 16 gates and doors, and three elevators with a list of floors.
+- It makes the ambulance entrance, the door to the garden and the way down to the basement parking.
+- It moves the front door of property 19 to the new entrance, and unlocks it.
+- It parks 8 vehicles of the LSES: 3 ambulances, 2 fire trucks, a ladder truck, a command car and a rescue helicopter.
+
+After that you can change everything with `/mapeditor`, `/gates` and the elevator commands. `/setuplses reset` builds it all again, and **your own changes to these maps, gates and elevators are lost then**. A vehicle that still has its parking place there isn't made twice.
+
+### The hospital
+
+| Floor | Rooms |
+|---|---|
+| Basement | Parking for visitors, and behind a gate the places of ambulances and staff, and the morgue |
+| Ground floor | Reception, pharmacy, emergency room, X-ray room, laboratory, two operating rooms |
+| First floor | Six patient rooms, intensive care, staff room, lockers, office of the chief doctor |
+| Roof | Helipad |
+
+Cars get to the basement through the garage door behind the hospital: drive into the marker and press F.
+
+| Who works there | What they do |
+|---|---|
+| Rosie Jenkins, reception | Calls the medics over the speakers and their radio |
+| Dr. Emily Hart, emergency room | Treats you when no medic is on duty: $500, and $500 for each injury |
+| Marcus Webb, pharmacy | Sells medicine |
+
+### Dying
+
+1. Press the respawn button.
+2. You wake up in a bed on the first floor with 35 % health.
+3. Stay in a patient room. After about two and a half minutes you have 100 %. **SPACE** gets you out of the bed.
+
+Who leaves the room stops recovering, and goes on when they come back.
+
+### Treating a patient
+
+Stand next to the patient and press E at the bed, or right-click them and choose **Medical care**. **Examine** first, then the window shows the injuries and what to do.
+
+| Injury | Comes from | Treatment | Where |
+|---|---|---|---|
+| Gunshot wound | Guns | Operation | On the table of an operating room |
+| Broken bone | Falling, cars | X-ray first, then a cast | X-ray room, then any bed |
+| Deep cut | Knives | Stitches | Any bed |
+| Burn | Fire, explosions | Ointment | Any bed |
+| Bruises | Fists | Bandage | Everywhere |
+
+- The window can take the patient to the right room, if a bed is free there.
+- On the street, **Stabilize** brings someone to 40 % with a first aid kit. The injuries stay until the hospital.
+- Armor stops bullets and cuts on the chest.
+- A dead player can be brought back in the first 5 minutes, unless they were shot in the head. The medic needs a medical bag, and an ambulance within 25 metres or the hospital around them. It doesn't always work the first time.
+- The monitors at the beds show the heartbeat of who lies there.
+- The computers of the hospital show the file of every patient: injuries, treatments, prescriptions, bills and notes.
+
+### Medicine
+
+| Medicine | Price | Doses | What it does |
+|---|---|---|---|
+| Painkillers | $30 | 6 | 5 % health, up to 70 % |
+| Burn cream | $40 | 3 | Heals burns and gives 10 % health, up to 80 % |
+| Antibiotics | $90 | 6 | 20 % health in one minute. Only with a prescription |
+| Morphine | $150 | 3 | 25 % health at once, and broken legs don't stop you for two minutes. Only with a prescription |
+
+A medic writes the prescription in the window of the patient. One prescription is one package. Take a dose by using it in your inventory.
+
+### The fire station
+
+Garage with three doors and room for six vehicles, reception with Jacob Greenaway, a locker room, dispatch, bedrooms, kitchen, gym, briefing room, a fire pole and a yard with a training tower. Visitors only get into the reception.
+
+- **Alarm:** a burning vehicle or building, `/alarm`, or the red button in dispatch. The siren sounds, red lights flash, a voice says what burns and where, and the garage doors open.
+- **Dispatch computer:** shows what burns and who is on duty, opens and closes the garage, talks on the radio.
+- **Pole:** press E on the first floor to slide down.
+- **Practice fires:** press E at the tower. Nobody dies in them.
+
+### Setting up `/duty`
+
+The gear isn't in the lockers, it comes from `/duty`. Allow the items and weapons for the faction with `/dutyadmin` first, then make the duty and its place in the faction menu: F3, tab **(Leader) Duty Settings**. **Manage Duty Perks** there decides who may use it.
+
+| Place | Position | Interior, dimension | Radius |
+|---|---|---|---|
+| Lockers of the fire station | 1243.7, -1246.5, 13.6 | 0, 0 | 4 |
+| Lockers of the hospital, first floor | 1136.4, -1367.7, 1021 | 3, 19 | 4 |
+
+| For | Items and weapons |
+|---|---|
+| Firefighters | Gas Mask (26), Fire Axe (277), weapon Fire Extinguisher (42) with 800 ammo |
+| Medics | First Aid Kit (70), the value is how often it works. Medical Bag (164), needed for the defibrillator |
+
+### Fighting a fire
+
+| Gear | Where it comes from | What it does |
+|---|---|---|
+| Fire suit | `/duty`: skin 277, 278 or 279 | Much less damage from flames |
+| Mask | `/duty`: item 26, Gas Mask. Use it in the inventory to put it on | No damage from smoke |
+| Fire axe | `/duty`: item 277, Fire Axe | Breaks open the locked door of a burning property, with E |
+| Fire extinguisher | `/duty`: weapon 42 | For small fires |
+| Fire hose | E at the back of a truck, or at one of the 48 hydrants | Hold the **left mouse button** to spray, **BACKSPACE** drops it |
+| Ladder | E at the side of a truck | Put it against a wall of 1.6 to 6.6 metres, climb with E. It works for everyone |
+
+A fire truck has two hoses. The hose is 45 metres long. The water cannon of the truck works on buildings too.
+
+### `/housefire`
+
+Look at a wall and type it, outside or inside of a property. The fire starts small, climbs the walls and spreads in about 5 minutes. The firefighters get the alarm and see it on the map.
+
+- Small burns on up to 14 places, medium 32, large 60. There can be 6 fires at the same time.
+- It goes out when everything is wet, or by itself after 40 minutes.
+- Flames and smoke hurt everyone without gear, and can kill. Staff on admin duty aren't hurt.
+- The walls stay black for ten minutes.
+
+## Verona Mall
+
+The 14 rooms of the Verona Mall are real stores now: a faction runs the mall, players buy stores, and the signs, the map and the screens change with it.
+
+### Who can use what
+
+| What | How | Who |
+|---|---|---|
+| See all stores and let an arrow show the way | `/mall` | Everyone |
+| Turn the music of the mall off or on, only for you | `/mallmusic` | Everyone |
+| Look at and buy a luxury bag, with cash, bank or GCs | **E** at a bag or at the seller in a boutique | Everyone |
+| See your bags, carry one, put it away, sell or give it | `/bags` | Everyone |
+| See the bag of another player | Right click on them > **Look at the bag** | Everyone |
+| Offer a bag to a customer, for 10% commission | **E** in a boutique > **Offer it to a customer** | Mall staff on duty |
+| Change bag prices, bring out limited editions, see the sales | `/mallbags` | Mall leaders |
+| Design, test and buy a car, with cash, bank or GCs | **E** at a car or at the seller of Premium Cars | Everyone |
+| Go to your cars in the VIP garage | **E** at the lift of Premium Cars | Everybody with a car in it |
+| Show a car to a customer, for 5% commission | **E** in Premium Cars > **Show it to a customer** | Mall staff on duty |
+| Choose the cars of Premium Cars, their price, stock and place | `/mallcars` | Mall leaders |
+| Buy a store | Answer the offer you get from the mall | Everyone |
+| Name, sign, note, shutter and keys of a store, give it back | `/mall`, select the store | Owner of the store |
+| Close or open the shutter at the door | `/shutter` next to the store | Everybody with a key |
+| Sell a free store, keep it for the mall, take one back | `/mall`, select the store | Mall leaders |
+| Load new logos and adverts | `/mallpictures` | Mall leaders |
+| Choose the faction that runs the mall | `/setmallfaction [faction ID]`, 0 for none | Lead Admin and higher, scripters |
+
+Mall leaders are the leaders of the mall's faction, its members with the permission **Manage interiors**, and Senior Admin and higher and scripters.
+
+### Setting it up
+
+1. Make the faction for the mall in `/factions`, for example with the ID 30.
+2. Type `/setmallfaction` and its ID.
+3. Put your logos and adverts in the folder, see below. This can wait: until then the mall shows written names and adverts of its own.
+
+### The stores
+
+| Store | What |
+|---|---|
+| 1, 2 | Prada and Kate Spade, downstairs |
+| 3, 4, 5, 6, 8, 9, 10 | Stores for players, downstairs |
+| 7 | Premium Cars, downstairs |
+| 11, 12, 13, 14 | Louis Vuitton, Gucci, Chanel and Hermes, upstairs |
+
+The boutiques and Premium Cars always belong to the mall.
+
+### Premium Cars
+
+**For the leaders:** type `/mallcars`, click **Add a car...**, choose one from the vehicle library and type the price and the stock. Cars with your own model (Modloader) are at the top.
+
+- A car that is sold here leaves the other dealers. When you stop selling it, it goes back there with its old price and stock.
+- Five cars stand in the showroom. Choose the place of a car, or leave it on **Automatic**.
+- Body parts of the game may not fit a Modloader car. Untick **Has body parts** if they look wrong.
+- The price and the stock are the same as in `/vehlib`. A car must be enabled there.
+- The mall gets 20% of what customers pay. If the staff has shown them the car, 5% of the price goes to the staff out of that.
+
+**For customers:** press **E** at a car. Turn it with the mouse, zoom with the wheel, and choose the design. The price changes right away.
+
+| Part of the design | Price |
+|---|---|
+| Two colors | Free |
+| Wheels | $2,500 |
+| Body parts | $800 to $4,000 each |
+| Tinted windows | $3,500 |
+| Color of the headlights | $1,500 |
+| Own number plate | $5,000 |
+| Engine, turbo, brakes, tires | GCs, the same as in the tuning shop |
+
+- **Test drive:** 3 minutes for $250 in cash, on the street behind the mall. Backspace ends it. Your design is still there when you come back.
+- **After buying** you are in the VIP garage with your car. Only you see your own cars there, and there is room for three.
+- `K` opens the car, `J` starts the engine and `G` is the handbrake. Drive to the roller door to get out on the street.
+- Then use `/park` where the car should stand. Until you do that, it keeps its place in the garage and comes back there when it's respawned.
+
+The prices of the parts are in `mods/mall/g_mall_cars.lua`.
+
+### Selling a store
+
+1. Stand near the buyer, open `/mall`, select a free store and click **Sell it**. For yourself, tick **I buy it myself**.
+2. Type the price. 0 is a gift.
+3. The buyer gets a window and pays in cash or by bank within 60 seconds. The money goes to the bank of the mall's faction. The buyer gets a key.
+
+**The mall keeps it** is for a store the faction runs itself. The income of its shops goes to the faction.
+
+**Take it back** and **Give it back** make a store free again: the name, the keys and the stock are gone. There is no money back. Shop workers in it stay, delete them with `/delshop`.
+
+### Shops in a store
+
+- Stand in the room and make the worker with `/makeshop`, like in a business. The type 17 (custom shop) works too.
+- In a store with an owner the worker needs stock, and the owner orders it in the window of the shop as always. The stock belongs to the store, not to the worker.
+- In a free store a worker sells without stock and nobody earns from it, like a shop on the street.
+- The shutter closes the door. Who is still inside can walk out through it. It doesn't stop the shop from working.
+
+### Logos and adverts
+
+The folder is `mods/mall/pictures`. The pictures in it are not in Git, so the real logos never get to GitHub. After you put a picture there, type `/mallpictures`.
+
+| File name | Where | Good size |
+|---|---|---|
+| `louis-vuitton`, `gucci`, `chanel`, `hermes`, `prada`, `kate-spade`, `premium-cars` | The sign over the door | 1000 x 125, other shapes are centered |
+| `store-3` to `store-10` | The sign of a player store, by its number | 1000 x 125 |
+| `screen-1` to `screen-12` | The big screens, a new one every 9 seconds | 1920 x 1080 |
+| `poster-1` to `poster-12` | The posters, a new one every 40 seconds | 1024 x 1536 |
+
+- The files are `.png` or `.jpg` and at most 2 MB. The game says so when one is too big or isn't a real picture.
+- A logo with a transparent background gets a white or a black sign, whatever it is better to see on.
+- As soon as there is one `screen-` picture, the screens only show yours. The same goes for the posters.
 
 ## Strobe lights
 
@@ -467,6 +1077,11 @@ Maps that come with the server are at the top of the list, with the status "Read
 |---|---|---|
 | LSPD interior (modern) | In the LSPD: interior 6, dimension 6 | 261 objects. Lobby with security check, dispatch desk, detectives' office, boss office, briefing room, armory, interrogation room behind glass, break room, lockers, and furnished cells. It takes away 34 old desks, chairs, cabinets and boards of the game. |
 | City Hall exterior | Outside at City Hall: interior 0, dimension 0 | 362 objects. Parking lot with 48 public and 32 staff spaces, guard huts, a helipad and a terrace on the roof, press desk with flags and speakers, fountains, gardens, a monument, phones, food carts and a bus stop. It takes away the shops behind City Hall and what stood around them (28 things). |
+| Federal Prison exterior | At the prison: interior 0, dimension 0 | 139 objects, 57 taken away. Use `/setupprison` instead, it also places the gates. See [Federal Prison](#federal-prison). |
+| Federal Prison interior | In the prison: interior 2, dimension 18 | 637 objects, 168 taken away. The same. |
+| All Saints Hospital interior | In the hospital: interior 3, dimension 19 | 148 objects. Use `/setuplses` instead, it also places the gates and elevators. See [Hospital and fire station](#hospital-and-fire-station). |
+| All Saints Hospital exterior | At the hospital: interior 0, dimension 0 | 36 objects. The same. |
+| LSFD Fire Station | At the station: interior 0, dimension 0 | 143 objects. The same. |
 
 About the LSPD map:
 
@@ -483,6 +1098,121 @@ About the City Hall map:
 - The public part has a way in on the west side and a way out to the south road. A fence keeps the staff part apart.
 - The guard huts can't be entered. The microphones, cameras and food carts are only for looks.
 - Newspaper boxes, lamps and signs can be knocked over by cars, like the ones in the city.
+
+## Making factions
+
+Makes a new faction and lets you choose its ID.
+
+**Access:** `/factions` opens for Trial Admin and higher, Supporter, Scripter and the Faction Team. Only Lead Admin and higher and the leaders of the Faction Team can make, change or delete a faction.
+
+1. Type `/factions` and click **Create Faction**.
+2. Fill in the name and the type.
+3. Type the **Faction ID**, or leave the box empty for the next free ID.
+4. Click **Submit**.
+
+The text next to the box tells you about the ID:
+
+| Text | Meaning |
+|---|---|
+| Free | Nobody uses it |
+| Reserved for ... | The scripts use this ID for a certain faction. Click **Submit** a second time if you are making that faction. |
+| Taken by ... | A faction already has it. It can't be used. |
+| Automatic: ID ... | The box is empty. The faction gets this ID. Reserved IDs are left out. |
+
+- An ID is a whole number from 1 to 999. It can't be changed later.
+- The scripts look at the ID, not at the name. The faction for the news must have ID 20, but you can name it as you like.
+- Three names must stay exactly the same, or some money doesn't arrive: `Government of Los Santos`, `Los Santos Police Department` and `San Andreas Public Transport`.
+
+### Reserved IDs
+
+| ID | For | What the scripts use it for |
+|---|---|---|
+| 1 | Los Santos Police Department | All police systems |
+| 2 | Los Santos Emergency Services | Medics, firefighters and the hospital |
+| 3 | Government of Los Santos | Taxes, the casino and the Fun Pier |
+| 4 | Bureau of Traffic Services | Towing, the impound and repairs |
+| 5 | An old faction without a name | Pay 'n' Spray bills go to the faction |
+| 15 | The Sheriff's Department | The look of its cars |
+| 17 | Bank of Los Santos | Phone number 2500 and its ID card |
+| 20 | San Andreas Network | News, adverts, auctions, the TV camera and the photographer job |
+| 42 | A second towing faction | Messages about towed vehicles |
+| 45 | An old police faction | Blips and speedcams |
+| 47 | Los Santos International Airport | Airport gates, pilot licenses and the air radio |
+| 50 | Superior Court of San Andreas | Gun licenses, its impound and the police computer |
+| 54 | An old prison faction | Messages of the prison |
+| 59 | The highway patrol | Gun licenses, toll booths and radio codes |
+| 64 | San Andreas Public Transport | The bus lines |
+| 69 | An old city department | The department radio |
+| 74 | JGC | Importing cargo and roadblocks |
+| 78 | RPMF Incorporated | Its ID card |
+| 81 | United States Marine Corps | Work in the prison and the department radio |
+| 83 | Duffy | Roadblocks |
+| 84 | Department of Corrections | Its ID card |
+| 86 | National Park Service | Its ID card |
+| 87 | The toll company | Closing toll booths |
+| 91 | Astro Corporation | Its ID card |
+| 93 | Lamborghini Automotive | Its ID card |
+| 99 | Legal Corporation | Its ID card |
+| 101 | Sharp Towing | Its ID card |
+| 104 | SL Incorporated | Importing cargo |
+| 130 | LSMA | The speakers at the desert drag strip |
+| 134 | St John Ambulance | The department radio and its ID card |
+| 142 | The County Sheriff's Department | Phone number 311 and the department radio |
+| 145 | San Andreas Action News | Its ID card |
+| 147 | Dinoco | Making its own goods |
+| 159 | Western Solutions LLC | Making its own goods |
+| 164 | All Saints Hospital | Medic tools and the medical radio |
+| 172 | Pizza Stack | Its ID card |
+| 210 | Red Rose Funeral Home | Its ID card |
+| 212 | Sparta Inc. | Making its own goods |
+
+The list is in `factions/g_faction_ids.lua`. Add a line there when a script gets a new fixed ID.
+
+## Vehicle library
+
+`/vehlib` shows all vehicles of the server: the list on the left, the chosen one in 3D on the right.
+
+**Access:** Trial Admin and higher, Supporters, scripters, the Vehicle Team. Buttons that your rank can't use are grey.
+
+| What | How |
+|---|---|
+| Find a vehicle | Type a part of the name, the year, the shop, the ID or the notes. The list changes while you type. |
+| Show only some | **All**, **Enabled**, **Off**, **In a shop**, **Modloader** (has an own model) |
+| Sort | The list on the right of these buttons |
+| Next or previous vehicle | Arrow keys up and down |
+| Turn and zoom | Drag with the mouse, mouse wheel |
+| Add, change or copy a vehicle | **+ New vehicle**, **Edit**, **Copy** (Vehicle Consultant, Lead Admin and higher) |
+| Put the cars of the dealers there again | **Restart shops** |
+| Close | Esc |
+
+The customers of the other car dealers see the same window, but only with what is in stock there.
+
+## Making vehicles
+
+Makes a vehicle that stays on the server, for a player or for a faction.
+
+**Access:** Admin and higher, Lead Scripter, Vehicle Consultant. Others can open `/vehlib`, but the button is grey for them.
+
+| How | What to do |
+|---|---|
+| With a window | `/vehlib`, choose the vehicle in the list, then click **Make Vehicle** |
+| With a command | `/makeveh [library ID] [color] [color] [owner] [faction 0/1] [price] [tint 0/1]` |
+
+### The window
+
+| Part | What it does |
+|---|---|
+| For a player / For a faction | Chooses which owners are in the list. Only players who are in the game now can get a vehicle. |
+| Search | Finds an owner by name or ID |
+| Color 1 / Color 2 | Click one of them, then click a color. The vehicle on the right shows it. The number is the same as in `/makeveh`. |
+| Price | The shop price at first. It is taken from the money of the player or from the bank of the faction. 0 is for free. |
+| Tinted windows | Makes the windows dark |
+| Make vehicle | Makes it. The vehicle appears next to you. A player gets the key, and the vehicle is locked at first. |
+
+- The line above the buttons says who pays and how much, before you click.
+- If the owner doesn't have enough money or has too many vehicles, nothing is made. The reason is in the chat.
+- A vehicle that isn't enabled in the library gets the name and the handling of the normal game. The window warns you.
+- In `/makeveh`, the price -1 is the shop price.
 
 ## Handling
 
@@ -694,14 +1424,14 @@ The portions are at the top of `item-system/s_item_system.lua`, and the speeds i
 
 ## Tesla taxi
 
-A self-driving taxi that players order with the Tesla app ("T") on their phone. There is no command for it. It is the vehicle with ID 37 of the Government of Los Santos.
+A self-driving taxi that players order with the Tesla app ("T") on their phone. There is no command for it. It is the vehicle with ID 61.
 
 ### Who can use what
 
 | What | Who |
 |---|---|
 | Order a ride | Everyone with a phone |
-| Drive the car by hand while nobody has ordered it | Government of Los Santos, Scripters, Trial Admins and higher |
+| Drive the car by hand while nobody has ordered it | The faction that owns the car, Scripters, Trial Admins and higher |
 
 ### How to order
 
@@ -738,6 +1468,79 @@ A self-driving taxi that players order with the Tesla app ("T") on their phone. 
 - **After the ride:** it drives back to its parking spot. Use `/park` to put that spot next to a road.
 
 The prices and the destinations are at the top of `gps/tesla/g_tesla_route.lua`.
+
+## Santa Maria Fun Pier
+
+A theme park at the Santa Maria pier, with wooden decks over the water on both sides. It is built automatically when the resource `activities` starts, there is no setup command. Six rides are open:
+
+| Ride | Where | Ticket | Seats | Pay for a worker per rider |
+|---|---|---|---|---|
+| **Neon Serpent**, roller coaster | West deck, up the stairs | $400 | 12 | $60 |
+| **Sky Drop**, 60 metre high drop tower | East deck, north corner | $300 | 12 | $45 |
+| **Bumper Bay**, bumper cars | East deck, south corner | $250 | 20 (10 cars) | $40 |
+| **Salty Kraken**, swinging pirate ship | East deck, south | $250 | 18 | $40 |
+| **Starlight Carousel**, horses and dolphins | East deck, north | $150 | 20 | $25 |
+| **Sunset Wheel**, Ferris wheel | Middle of the pier | $100 | 48 (12 cabins) | $15 |
+
+### Who can use what
+
+| Command or key | Who | What it does |
+|---|---|---|
+| `E` at the ticket stand | Everyone | Buys tickets and day passes, starts or ends a shift |
+| `E` at a ride | Everyone with a ticket for it or a day pass | Sits down on the nearest free seat |
+| `E` at the desk of a ride | Players on a park shift | Takes over the ride and starts it |
+| `/parkmusic` | Everyone | Turns the music of the park off or on, only for you |
+| `/funpier` | Government of Los Santos from rank 15, Lead Admins and Lead Scripters | Shows how the park is doing, opens or closes it |
+
+### Tickets
+
+- Penny Marlow sells them at the stand behind the entrance. A day pass costs $1,500.
+- Both are real items. A ticket is only good for the ride that is written on it. It is taken when the ride starts, not when you sit down. You can give a ticket to somebody else.
+- A day pass is good for all rides for 24 hours and carries your name, so nobody else can use it.
+- The money goes to the bank account of the Government, in one booking every 10 minutes.
+
+### On a ride
+
+- Walk to a free seat and press `E`. You can sit next to your friends.
+- A ride starts 25 seconds after the first one sat down, or after 6 seconds when it is full. Until then `E` lets you get off.
+- Riders can't be hurt. Somebody who quits during a ride stands next to it at the next login.
+- Nobody can stand in the way of a ride that moves. Who tries it is brought to the entrance of the ride.
+
+| Key | What it does |
+|---|---|
+| `Space` (hold) | Hands up, everyone can see it |
+| `V` | Changes the view: your own eyes, your face from the front, from outside |
+| Mouse | Looks around |
+| `W` `A` `S` `D` or the arrow keys | Drives your bumper car |
+
+What is special about each ride:
+
+- **Neon Serpent:** a 49 metre high lift, a drop at 101 km/h, two loops, a corkscrew and two hops, in about a minute and a half.
+- **Sky Drop:** 54 metres up, then a free fall, and a second one from 36 metres. How long it waits at the top is different every time.
+- **Bumper Bay:** 90 seconds of driving. The one on the left drives, a friend can sit on the right. Drivers of the park take some of the free cars, so there is always somebody to bump into.
+- **Salty Kraken:** swings up to 72 degrees. The highest seats are at both ends.
+- **Starlight Carousel:** seven slow rounds on a horse or a dolphin, with the organ music.
+- **Sunset Wheel:** never stops. Get in when a cabin is at the platform, you get out there after one round (almost two minutes). Until the cabin leaves the platform, `E` lets you get off and you keep your ticket.
+
+### Working in the park
+
+1. Press `E` at the ticket stand and choose "Start shift".
+2. Go to the desk of any ride and press `E`. The person there takes a break and you run the ride. You can run one ride at a time.
+3. Press `E` again to start the ride when everyone is seated. If you don't, it starts by itself after 90 seconds.
+
+At the Sunset Wheel `E` stops the wheel for up to 15 seconds, so people can get in without a hurry.
+
+You get your pay from the Government for every rider, see the table above. Somebody with a day pass counts only 3 times in an hour. When you walk away from the desk, the person of the park takes over again.
+
+### The guards
+
+Two guards stand at the entrance next to the metal detectors. When somebody walks or drives in with a weapon, the detector beeps and a guard gives a warning. They don't stop anybody and don't call the police. People on faction duty may bring their gear.
+
+### `/funpier [open or close]`
+
+Shows the sold tickets, the income, the rides and the wages since the last restart. With `open` or `close` it also opens or closes the park. A ride that already started is finished.
+
+The prices, wages and waiting times of the rides are in `activities/park/g_rides.lua`, the price of the day pass is in `activities/park/g_park.lua`. The signs in the park show the prices too, so tell the developer when you change them.
 
 ## Casino
 
@@ -786,6 +1589,50 @@ What a game pays includes your own bet.
 Shows how much was bet and paid out since the last restart. With `open` or `close` it also opens or closes the casino. Rounds that already started are finished.
 
 The place, the limits and what the games pay are at the top of `activities/casino/g_casino.lua`.
+
+## Custom skins
+
+Melina Dupont sells custom skins: skins of the game with other clothes and another face. There is no command. Right-click her and choose **Talk**.
+
+**Access:** Everyone. Adding and removing skins: Scripter and higher
+
+### The shop
+
+| Part | What it does |
+|---|---|
+| Click a skin | Melina puts it on. Only you can see it |
+| Turn | Turns Melina around |
+| Show the face | Moves the camera close to the face, and back |
+| Buy | You pay in cash and get the clothes in your inventory. Use them there to put them on |
+| My own designs | The old menu for designs that players make themselves |
+| Close | Melina gets her own clothes back |
+
+| Type | Who sees it | Price |
+|---|---|---|
+| Public | Everyone | $500 |
+| Private | Only the character it was made for. Scripters see it too, but can't buy it | $1 |
+
+There are no discounts, also not with a donator perk.
+
+### For scripters
+
+| Button | What it does |
+|---|---|
+| Add new custom skin | Asks for a name, the skin ID, the link to the picture and who can buy it |
+| Remove from shop | Takes the chosen skin out of the shop, after a second click. Players who already bought it keep it |
+
+- The picture is a PNG or JPG, up to 2048 x 2048 and 2 MB. It replaces the game's own picture of that skin, so it needs the same layout: face, shirt and trousers in the same places.
+- The link has to lead to the picture itself, not to a web page. The server keeps a copy, so the link is only needed once.
+- For a private skin, type the name of the character, for example `Jizzy_dev`. The character has to exist.
+
+### The skins that come with it
+
+| Skin | Skin ID | Type |
+|---|---|---|
+| Turn Back Crime | 308 | Private, for `Jizzy_dev` |
+| Vinewood Holiday | 308 | Public |
+| Los Santos Racing 99 | 299 | Public |
+| San Andreas Rider | 299 | Public |
 
 ## Illegal NPCs
 

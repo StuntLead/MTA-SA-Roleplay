@@ -167,7 +167,7 @@ add("account", "Staff: Players", { { "loginto", "[character name]", "Plays with 
 add("es-system", "Staff: Players", {
 	{ "revive", "[player]", "Revives a dead player.", access = "trial" },
 	{ "showkills", "", "Shows who killed who lately.", access = "trial" },
-	{ "fakeinjury", "", "Gives yourself an injury, to test.", access = "trial" },
+	{ "fakeinjury", "[weapon ID] [body part 3-9] [health]", "Gives yourself an injury, to test. /fakeinjury 30 7 20 is a bullet in the left leg.", access = "trial" },
 })
 add("item-system", "Staff: Players", {
 	{ "showinv", "[player]", "Shows the inventory of a player.", access = "trial" },
@@ -181,7 +181,7 @@ add("factions", "Staff: Players", {
 	{ "setfaction", "[player] [faction ID]", "Puts a player in a faction.", access = "trial fmtleader" },
 	{ "removefaction", "[player] [faction ID]", "Takes a player out of a faction.", access = "trial fmtleader" },
 	{ "setfactionleader", "[player] [faction ID]", "Makes a player the leader of a faction.", access = "admin fmtleader" },
-	{ "setfactionrank", "[player] [faction ID] [rank, 1-20]", "Changes the rank of a player in a faction.", access = "admin" },
+	{ "setfactionrank", "[player] [faction ID] [name of the rank]", "Changes the rank of a player in a faction, for example to Police Officer II.", access = "admin" },
 })
 add("job-system-trucker", "Staff: Players", {
 	{ "setjob", "[player] [job ID]", "Gives a player a job. Without anything behind it, it shows the jobs.", access = "trial supporter" },
@@ -203,7 +203,7 @@ add("vehicle", "Staff: Players", { { "tempsell", "[player]", "Lets a player use 
 -------------------------------------------------------------------------------- Staff: Vehicles
 add("vehicle_manager", "Staff: Vehicles", {
 	{ "vehs vehicles", "", "Opens the vehicle manager, with every vehicle of the server.", access = "trial vct scripter" },
-	{ "vehlib vehiclelibrary", "", "Opens the vehicle library: all models with their price, name and handling.", access = "trial supporter scripter vct" },
+	{ "vehlib vehiclelibrary", "", "Opens the vehicle library: all models with their price, name and handling. Admins can also make a vehicle there.", access = "trial supporter scripter vct" },
 	{ "editveh editvehicle", "", "Changes the vehicle you are in: its name, price, handling (3D editor) and more.", access = "lead vct" },
 	{ "", "", "Changes the engine, turbo, brakes and tires of a vehicle for free: go on duty, right-click the vehicle and choose ADM: Tuning.", key = "M", access = "trial scripter" },
 	{ "checkveh checkvehicle", "[vehicle ID]", "Opens everything about a vehicle. Without an ID it is the one you are in.", access = "trial supporter vctleader" },
@@ -258,7 +258,7 @@ add("vehicle_manager", "Staff: Vehicles", {
 	{ "givevctadmin", "[player]", "Gives a player the rights of the vehicle team for a while.", access = "lead vctleader" },
 })
 add("vehicle", "Staff: Vehicles", {
-	{ "makeveh", "[library ID] [color] [color] [owner] [faction 0/1] [price] [tint]", "Makes a permanent vehicle for a player or a faction. The price is taken from the owner, -1 is the shop price.", access = "admin leadscripter vctleader" },
+	{ "makeveh", "[library ID] [color] [color] [owner] [faction 0/1] [price] [tint]", "Makes a permanent vehicle for a player or a faction. The price is taken from the owner, -1 is the shop price. The button Make Vehicle in /vehlib does the same.", access = "admin leadscripter vctleader" },
 	{ "makecivveh", "[model] [color] [color] [job ID, -1 = none]", "Makes a permanent job vehicle: 1 = delivery, 2 = taxi, 3 = bus.", access = "trial" },
 	{ "apark avehpos", "[vehicle ID]", "Saves where a vehicle is parked. It comes back there.", access = "trial" },
 	{ "settrainrailed", "[vehicle ID] [0 or 1]", "Puts a train on the rails (0) or takes it off (1).", access = "trial" },
@@ -373,6 +373,10 @@ add("map_manager", "Staff: World", {
 	{ "exportinteriormap", "[property ID]", "Saves the objects of a property as a map file. On duty only.", access = "senior scripter" },
 	{ "exportexteriormap", "[map ID]", "Saves a map from /maps as a map file. On duty only.", access = "senior scripter mapperleader" },
 })
+add("es-system", "Staff: World", {
+	{ "housefire", "[small, medium or large]", "Sets the building you look at on fire. Works outside and inside. The LSES gets the alarm. On its own it goes out after 40 minutes.", access = "trial" },
+	{ "stophousefire", "[fire number or all]", "Puts out a house fire. Without a number it lists the fires.", access = "trial" },
+})
 add("pd-system", "Staff: World", {
 	{ "addcctvlspd", "[name]", "Opens the 3D editor to place a CCTV camera for the LSPD.", access = "leadscripter" },
 	{ "showcctvlspd", "", "Shows all CCTV cameras of the LSPD, to edit, rename or delete them.", access = "leadscripter" },
@@ -385,7 +389,7 @@ add("ped-system", "Staff: World", {
 	{ "steviespot", "[spot]", "Moves Stevie to one of his meeting points. Without a number it shows where he is.", access = "leadscripter" },
 })
 add("factions", "Staff: World", {
-	{ "factions showfactions", "", "Opens the faction manager, to make, change and delete factions.", access = "trial supporter scripter fmt", also = "makefaction renamefaction delfaction" },
+	{ "factions showfactions", "", "Opens the faction manager, to make, change and delete factions. You can type the ID of a new faction.", access = "trial supporter scripter fmt", also = "makefaction renamefaction delfaction" },
 	{ "showfactionplayers", "[faction ID]", "Shows the members of a faction.", access = "trial supporter scripter fmt" },
 	{ "setfactionmoney", "[faction ID] [money]", "Changes the money of a faction.", access = "lead" },
 	{ "gotoduty", "[location ID]", "Teleports you to a duty point.", access = "trial" },
@@ -432,10 +436,10 @@ add("phone", "Staff: World", {
 	{ "delphone", "[ID]", "Deletes a phone booth.", access = "trial" },
 })
 add("camera-system", "Staff: World", {
-	{ "addspeedcam", "[speed]", "Starts a new speed camera where you stand. It flashes above this speed in km/h.", access = "admin" },
-	{ "setradius", "", "Finishes it: walk to the edge of its range first.", access = "admin" },
-	{ "nearbyspeedcams", "", "Shows the IDs of the speed cameras near you.", access = "trial" },
-	{ "delspeedcam", "", "Deletes the speed camera you stand at.", access = "admin" },
+	{ "addspeedcam", "[speed limit in km/h]", "Opens the 3D editor to place a new speed camera: a pole with a CCTV, and the area on the road where speed is recorded.", access = "admin leadscripter" },
+	{ "showspeedcams", "", "Shows all speed cameras, to edit them in 3D, go to them, turn them on or off, or delete them.", access = "admin leadscripter" },
+	{ "nearbyspeedcams", "", "Shows the IDs of the speed cameras near you, with their speed limits.", access = "trial leadscripter" },
+	{ "delspeedcam", "", "Deletes the speed camera whose area you are in.", access = "admin leadscripter" },
 })
 add("ramp-system", "Staff: World", {
 	{ "addramp", "", "Makes a vehicle ramp where you stand.", access = "trial" },
@@ -520,7 +524,13 @@ add("vehicle_manager", "Scripter tools", {
 add("factions", "Scripter tools", {
 	{ "convertFactions", "", "Moves the factions of all characters to the new system.", access = "scripter" },
 	{ "cleanupDuty", "", "Cleans up old duty settings.", access = "scripter" },
+	{ "setuplspd", "[reset or undo]", "Sets up the LSPD: ranks from Chief of Police to Cadet, duty packages, allowed duty items, duty locations and uniforms. With undo the old ranks and packages come back. With reset it does everything again, and your own changes to them are lost.", access = "scripter" },
 })
+add("mods", "Staff: World", {
+	{ "setmallfaction", "[faction ID, 0 = none]", "Chooses the faction that runs the Verona Mall and gets the money for its stores.", access = "lead scripter" },
+	{ "mallpictures", "", "Loads new logos and adverts of the Verona Mall from the folder mods/mall/pictures. Leaders of the mall can use it too.", access = "senior scripter" },
+})
+add("pd-system", "Scripter tools", { { "setupstation", "[reset]", "Builds the outside of the LSPD station: turns on its map, places two gates, and moves the impound with its people to the new yard. With reset it does that again, and your own changes to the map and these two gates are lost.", access = "scripter" } })
 add("mdc", "Scripter tools", {
 	{ "makemdcaccount", "[player] [faction ID] [0 = delete, 1 = normal, 2 = admin]", "Makes an account for the police computer.", access = "scripter lead" },
 	{ "convertmdcaccounts", "", "Moves the accounts of the police computer to the new system.", access = "scripter" },
@@ -541,6 +551,8 @@ add("job-system-trucker", "Scripter tools", {
 	{ "clearallmarkers", "", "Hides those places again.", access = "trial" },
 })
 add("map_manager", "Scripter tools", { { "convert_all_map_files", "", "Changes old map files to the new system. On duty only.", access = "scripter" } })
+add("prison-system", "Scripter tools", { { "setupprison", "[reset]", "Builds the Federal Prison: turns on its two maps, places its gates and moves the front door. With reset it does that again, and your own changes to them are lost.", access = "scripter" } })
+add("es-system", "Scripter tools", { { "setuplses", "[reset]", "Builds the All Saints Hospital and the fire station: turns on their maps, places gates, elevators and vehicles, and moves the front door. With reset it does that again, and your own changes to them are lost.", access = "scripter" } })
 add("map_load", "Scripter tools", { { "loadmaps", "", "Loads the maps again in your game.", access = "scripter" } })
 add("interior_load", "Scripter tools", {
 	{ "forcepickupspawn", "", "Loads the markers of properties near you.", access = "scripter" },
