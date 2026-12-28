@@ -95,6 +95,20 @@ function VehicleTuning.install(vehicle, parts)
 	VehicleTuning.apply(vehicle)
 end
 
+-- Exported. The parts of a vehicle that is on the map.
+function installVehicleTuning(vehicle, parts)
+	VehicleTuning.install(vehicle, parts)
+end
+
+-- Exported. The parts of a new vehicle that isn't loaded yet.
+function setVehicleTuning(id, parts)
+	id = tonumber(id)
+	installedParts[id] = { engine = parts.engine or 0, turbo = parts.turbo or 0, brakes = parts.brakes or 0, tires = parts.tires or 0 }
+	local installed = installedParts[id]
+	dbExec(exports.mysql:getConn("mta"), "REPLACE INTO vehicle_tuning SET vehicle_id=?, engine=?, turbo=?, brakes=?, tires=?",
+		id, installed.engine, installed.turbo, installed.brakes, installed.tires)
+end
+
 -- When a vehicle is deleted for good, because the next new vehicle gets its id.
 function VehicleTuning.forget(id)
 	installedParts[tonumber(id)] = nil

@@ -246,6 +246,19 @@ function carshop_buyVehicle(paymentMethod)
 		return false
 	end
 
+	-- Before the payment, otherwise somebody pays for a car that is gone
+	local result = mysql:query_fetch_assoc("SELECT stock FROM vehicles_shop WHERE id="..getElementData(source, "vehicle_shop_id"))
+	if result then
+		if tonumber(result["stock"]) < 1 then
+			if isOverlayDisabled then
+				outputChatBox("Sorry, it appears this one is taken.", client, 0, 255, 0)
+			else
+				exports.hud:sendBottomNotification(client, "Stock", "Sorry it appears this model is currently out of stock.")
+			end
+			return false
+		end
+	end
+
 	local costCar = getElementData(source, "carshop:cost")
 	if (paymentMethod == "cash") then
 		if not exports.global:hasMoney(client, costCar) or costCar == 0 then
@@ -288,18 +301,6 @@ function carshop_buyVehicle(paymentMethod)
 			exports.hud:sendBottomNotification(client, "No!", "Just no...")
 		end
 		return false
-	end
-
-	local result = mysql:query_fetch_assoc("SELECT stock FROM vehicles_shop WHERE id="..getElementData(source, "vehicle_shop_id"))
-	if result then
-		if tonumber(result["stock"]) < 1 then
-			if isOverlayDisabled then
-				outputChatBox("Sorry, it appears this one is taken.", client, 0, 255, 0)
-			else
-				exports.hud:sendBottomNotification(client, "Stock", "Sorry it appears this model is currently out of stock.")
-			end
-			return false
-		end
 	end
 
 	local dbid = getElementData(client, "account:character:id")

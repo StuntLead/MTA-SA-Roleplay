@@ -41,7 +41,7 @@ local function printVehicleCreateSyntax( player, command )
 	outputChatBox("NOTE: If it is a faction vehicle, the cost is taken from the faction fund, rather than the player.", player, 255, 194, 14)
 end
 
--- /makeveh
+-- /makeveh, and "Make Vehicle" in /vehlib. Returns true when the vehicle was made.
 function createPermanentVehicle(player, command, ...)
 	if hasCreatePermission( player ) then
 		local args = {...}
@@ -71,6 +71,9 @@ function createPermanentVehicle(player, command, ...)
 		local isFactionOwned = tonumber(args[5]) == 1
 		local factionID = -1 -- defaults to -1 as no faction.
 		local cost = tonumber(args[6])
+		if cost == -1 then -- the price of the shop
+			cost = tonumber(vehShopData.vehprice) or 0
+		end
 		local tint = tonumber(args[7])
 		local targetPlayer = nil -- to be set if owner is a player, to send them a message of their new vehicle.
 
@@ -193,8 +196,10 @@ function createPermanentVehicle(player, command, ...)
 			end
 
 			reloadVehicle(tonumber(last_insert_id))
+			return true
 		else
 			dbFree( qh )
+			outputChatBox("[MAKEVEH] The vehicle could not be saved in the database.", player, 255, 100, 100)
 		end
 	end
 end
