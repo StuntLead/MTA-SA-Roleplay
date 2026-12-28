@@ -1,12 +1,6 @@
 <meta>
 	<info author="OwlGaming MTA Scripting Team" name="Activitites" description="Activities such as surfing, skateboarding, ice skating, ++" version="1.0" type="script"/>
 
-	<!-- Ferris Wheel -->
-	<file src="ferris/fcabin.col" />
-	<script src="ferris/ferris_s.lua" type="server" />
-	<script src="ferris/data_pos.lua" type="server" />
-	<script src="ferris/ferris_c.lua" type="client" />
-	
 	<!-- Surfboard
 	<script src="surfboard/c_surf.lua" type="client" />
 	<script src="surfboard/s_surf.lua" type="server" />
@@ -41,4 +35,157 @@
 	<file src="casino/files/tick.wav" />
 	<file src="casino/files/win.wav" />
 	<file src="casino/files/card.wav" />
+
+	<!-- Santa Maria Fun Pier -->
+	<script src="park/g_track.lua" type="shared" />
+	<script src="park/g_park.lua" type="shared" />
+	<script src="park/g_bumper.lua" type="shared" />
+	<script src="park/g_rides.lua" type="shared" />
+	<script src="park/s_park.lua" type="server" />
+	<script src="park/s_rides.lua" type="server" />
+	<script src="park/s_wheel.lua" type="server" />
+	<script src="park/s_bumper.lua" type="server" />
+	<script src="park/c_prompt.lua" type="client" />
+	<script src="park/c_park.lua" type="client" />
+	<script src="park/c_rides.lua" type="client" />
+	<script src="park/c_coaster.lua" type="client" />
+	<script src="park/c_tower.lua" type="client" />
+	<script src="park/c_bumper.lua" type="client" />
+	<script src="park/c_ship.lua" type="client" />
+	<script src="park/c_carousel.lua" type="client" />
+	<script src="park/c_wheel.lua" type="client" />
+	<script src="park/c_booth.lua" type="client" />
+	<file src="park/neon.fx" />
+	<file src="park/bulbs.fx" />
+	<file src="park/sounds/alarm.wav" />
+	<file src="park/sounds/bell.wav" />
+	<file src="park/sounds/brake.wav" />
+	<file src="park/sounds/bump.wav" />
+	<file src="park/sounds/chain.wav" />
+	<file src="park/sounds/clack.wav" />
+	<file src="park/sounds/creak.wav" />
+	<file src="park/sounds/hum.wav" />
+	<file src="park/sounds/motor.wav" />
+	<file src="park/sounds/organ.wav" />
+	<file src="park/sounds/roar.wav" />
+	<file src="park/sounds/ticket.wav" />
+	<file src="park/sounds/whoosh.wav" />
+	<file src="park/sounds/wind.wav" />
+	<file src="park/models/coaster_1.col" />
+	<file src="park/models/coaster_1.dff" />
+	<file src="park/models/coaster_1_far.col" />
+	<file src="park/models/coaster_1_far.dff" />
+	<file src="park/models/coaster_2.col" />
+	<file src="park/models/coaster_2.dff" />
+	<file src="park/models/coaster_2_far.col" />
+	<file src="park/models/coaster_2_far.dff" />
+	<file src="park/models/coaster_3.col" />
+	<file src="park/models/coaster_3.dff" />
+	<file src="park/models/coaster_3_far.col" />
+	<file src="park/models/coaster_3_far.dff" />
+	<file src="park/models/coaster_4.col" />
+	<file src="park/models/coaster_4.dff" />
+	<file src="park/models/coaster_4_far.col" />
+	<file src="park/models/coaster_4_far.dff" />
+	<file src="park/models/coaster_5.col" />
+	<file src="park/models/coaster_5.dff" />
+	<file src="park/models/coaster_5_far.col" />
+	<file src="park/models/coaster_5_far.dff" />
+	<file src="park/models/coaster_6.col" />
+	<file src="park/models/coaster_6.dff" />
+	<file src="park/models/coaster_6_far.col" />
+	<file src="park/models/coaster_6_far.dff" />
+	<file src="park/models/coaster_7.col" />
+	<file src="park/models/coaster_7.dff" />
+	<file src="park/models/coaster_7_far.col" />
+	<file src="park/models/coaster_7_far.dff" />
+	<file src="park/models/coaster_8.col" />
+	<file src="park/models/coaster_8.dff" />
+	<file src="park/models/coaster_8_far.col" />
+	<file src="park/models/coaster_8_far.dff" />
+	<file src="park/models/coaster_bar.col" />
+	<file src="park/models/coaster_bar.dff" />
+	<file src="park/models/coaster_car_head.col" />
+	<file src="park/models/coaster_car_head.dff" />
+	<file src="park/models/coaster_car_mid.col" />
+	<file src="park/models/coaster_car_mid.dff" />
+	<file src="park/models/coaster_car_tail.col" />
+	<file src="park/models/coaster_car_tail.dff" />
+	<file src="park/models/funpier.txd" />
+	<file src="park/models/park_deck_east.col" />
+	<file src="park/models/park_deck_east.dff" />
+	<file src="park/models/park_deck_west.col" />
+	<file src="park/models/park_deck_west.dff" />
+	<file src="park/models/park_east_far.col" />
+	<file src="park/models/park_east_far.dff" />
+	<file src="park/models/park_gate.col" />
+	<file src="park/models/park_gate.dff" />
+	<file src="park/models/park_gate_far.col" />
+	<file src="park/models/park_gate_far.dff" />
+	<file src="park/models/park_pier_end.col" />
+	<file src="park/models/park_pier_end.dff" />
+	<file src="park/models/park_station.col" />
+	<file src="park/models/park_station.dff" />
+	<file src="park/models/park_things_east.col" />
+	<file src="park/models/park_things_east.dff" />
+	<file src="park/models/park_things_west.col" />
+	<file src="park/models/park_things_west.dff" />
+	<file src="park/models/park_tickets.col" />
+	<file src="park/models/park_tickets.dff" />
+	<file src="park/models/park_west_far.col" />
+	<file src="park/models/park_west_far.dff" />
+	<file src="park/models/ride_bumper.col" />
+	<file src="park/models/ride_bumper.dff" />
+	<file src="park/models/ride_bumper_car_1.col" />
+	<file src="park/models/ride_bumper_car_1.dff" />
+	<file src="park/models/ride_bumper_car_2.col" />
+	<file src="park/models/ride_bumper_car_2.dff" />
+	<file src="park/models/ride_bumper_car_3.col" />
+	<file src="park/models/ride_bumper_car_3.dff" />
+	<file src="park/models/ride_bumper_car_4.col" />
+	<file src="park/models/ride_bumper_car_4.dff" />
+	<file src="park/models/ride_bumper_car_5.col" />
+	<file src="park/models/ride_bumper_car_5.dff" />
+	<file src="park/models/ride_carousel.col" />
+	<file src="park/models/ride_carousel.dff" />
+	<file src="park/models/ride_carousel_top.col" />
+	<file src="park/models/ride_carousel_top.dff" />
+	<file src="park/models/ride_dolphin_1.col" />
+	<file src="park/models/ride_dolphin_1.dff" />
+	<file src="park/models/ride_dolphin_2.col" />
+	<file src="park/models/ride_dolphin_2.dff" />
+	<file src="park/models/ride_horse_1.col" />
+	<file src="park/models/ride_horse_1.dff" />
+	<file src="park/models/ride_horse_2.col" />
+	<file src="park/models/ride_horse_2.dff" />
+	<file src="park/models/ride_horse_3.col" />
+	<file src="park/models/ride_horse_3.dff" />
+	<file src="park/models/ride_ship.col" />
+	<file src="park/models/ride_ship.dff" />
+	<file src="park/models/ride_ship_bar.col" />
+	<file src="park/models/ride_ship_bar.dff" />
+	<file src="park/models/ride_ship_boat.col" />
+	<file src="park/models/ride_ship_boat.dff" />
+	<file src="park/models/ride_tower.col" />
+	<file src="park/models/ride_tower.dff" />
+	<file src="park/models/ride_tower_bar.col" />
+	<file src="park/models/ride_tower_bar.dff" />
+	<file src="park/models/ride_tower_car.col" />
+	<file src="park/models/ride_tower_car.dff" />
+	<file src="park/models/ride_tower_far.col" />
+	<file src="park/models/ride_tower_far.dff" />
+	<file src="park/models/ride_wheel.col" />
+	<file src="park/models/ride_wheel.dff" />
+	<file src="park/models/ride_wheel_cabin_1.col" />
+	<file src="park/models/ride_wheel_cabin_1.dff" />
+	<file src="park/models/ride_wheel_cabin_2.col" />
+	<file src="park/models/ride_wheel_cabin_2.dff" />
+	<file src="park/models/ride_wheel_cabin_3.col" />
+	<file src="park/models/ride_wheel_cabin_3.dff" />
+	<file src="park/models/ride_wheel_far.col" />
+	<file src="park/models/ride_wheel_far.dff" />
+	<file src="park/models/ride_wheel_rim.col" />
+	<file src="park/models/ride_wheel_rim.dff" />
+	<file src="park/models/ride_wheel_rim_far.col" />
+	<file src="park/models/ride_wheel_rim_far.dff" />
 </meta>
