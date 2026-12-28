@@ -66,9 +66,11 @@ function addItemToCustomShop(element, slot, event, worldItem)
 		return false
 	end
 
-	local dbid = getElementDimension(element)
+	local dbid = getShopKey(element)
+	local property = getShopProperty(element)
+	local isMallOwner = property and getElementType(property) == "mallstore" and isBizOwner(source, property)
 
-	if exports.global:hasItem(source, 4, dbid) or exports.global:hasItem(source, 5, dbid) then
+	if isMallOwner or exports.global:hasItem(source, 4, dbid) or exports.global:hasItem(source, 5, dbid) then
 		if element then
 			local npcID = getElementData(element, "dbid") or false
 			triggerClientEvent( source, "shop:addItemToShop", source, source, item, slot, worldItem, npcID, element )
@@ -470,9 +472,9 @@ function notifyAllShopOwners(shopElement, content)
 		local possibleOwners = getElementsByType("player")
 		--local number = {"545683", "234233", "887563", "686831", "222323", "777887", "999870", "434666", "109583", "667233"}
 		local effectedPlayers = 0
+		local property = isElement(shopElement) and getShopProperty(shopElement)
 		for _, owner in ipairs(possibleOwners) do
-			local bizKey = getElementDimension(shopElement)
-			local isBizOwner, bizName = isBizOwner(owner, bizKey)
+			local isBizOwner, bizName = isBizOwner(owner, property)
 			if isBizOwner then
 				if exports.global:hasItem(owner, 2) then
 					local languageslot = getElementData(owner, "languages.current") or 1
@@ -503,28 +505,14 @@ end
 addEvent("shop:notifyAllShopOwners", true )
 addEventHandler("shop:notifyAllShopOwners", getRootElement(), notifyAllShopOwners)
 
-function isBizOwner(player, bizKey)
-	local key = bizKey
-	local possibleInteriors = getElementsByType("interior")
-	local isOwner = false
-	local interiorName = false
-	for _, interior in ipairs(possibleInteriors) do
-		if tonumber(key) == getElementData(interior, "dbid") then
-			interiorName = getElementData(interior, "name") or ""
-			local status = getElementData(interior, "status")
-			interiorSupplies = status.supplies or 0
-			if status.type ~= 2 then
-				if status.owner == getElementData(player, "dbid") then
-					isOwner = true
-					break
-				end
-			end
-		end
-	end
-	if not interiorName then
+-- property: an interior or a store of the Verona Mall
+function isBizOwner(player, property)
+	local status = property and getElementData(property, "status")
+	if not status then
 		return false, false
 	end
-	return isOwner, interiorName
+	local isOwner = status.type ~= 2 and status.owner == getElementData(player, "dbid")
+	return isOwner, getElementData(property, "name") or ""
 end
 
 function resetPendingWage(thePlayer)

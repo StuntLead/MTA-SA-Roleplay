@@ -62,5 +62,6 @@
 	<export function="giveProfit" type="server"/>
 	<export function="getDiscount" type="shared"/>
 	<export function="isActiveBusiness" type="shared"/>
+	<export function="getShopProperty" type="shared"/>
     <min_mta_version server="1.5.5-9.14060"></min_mta_version>
 </meta>

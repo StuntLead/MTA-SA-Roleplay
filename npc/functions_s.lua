@@ -37,8 +37,22 @@ end
 	return owner, nil -- no player found
 end
 
+-- interior: a real one; mallstore: a store of the Verona Mall
+function isProperty(element)
+	local kind = getElementType(element)
+	return kind == 'interior' or kind == 'mallstore'
+end
+
+-- Saves the stock of a property. supplies is a table.
+local function saveSupplies(int, supplies)
+	if getElementType(int) == 'mallstore' then
+		return exports.mods:saveMallSupplies(int, toJSON(supplies))
+	end
+	return mysql:query_free("UPDATE `interiors` SET `supplies` = '"..mysql:escape_string(toJSON(supplies)).."' WHERE id = " .. mysql:escape_string(getElementData(int,'dbid')))
+end
+
 function hasSupplies(int, supplies)
-	if int and getElementType(int) == 'interior' then
+	if int and isProperty(int) then
 		local status = getElementData(int, "status")
 		local interiorType = status.type or -1
 		if interiorType == 1 then -- business
@@ -129,7 +143,7 @@ function takeSupplies(int, itemID, itemValue, itemMetaName)
 	end
 	status.supplies = toJSON(supplies)
 
-	return exports.anticheat:changeProtectedElementDataEx(int, "status", status, true) and mysql:query_free("UPDATE `interiors` SET `supplies` = '"..toJSON(supplies).."' WHERE id = " .. mysql:escape_string(getElementData(int,'dbid')))
+	return exports.anticheat:changeProtectedElementDataEx(int, "status", status, true) and saveSupplies(int, supplies)
 end
 
 local function isProfitable(player, interior)
@@ -199,12 +213,12 @@ end
 function canPlayerCollectProfit(player, ped, int)
 
 	-- check if all parameters exist and valid
-	if not (player and getElementType(player) == 'player' and ped and getElementType(ped) == 'ped' and int and getElementType(int) == 'interior') then
+	if not (player and getElementType(player) == 'player' and ped and getElementType(ped) == 'ped' and int and isElement(int) and isProperty(int)) then
 		return false, "Internal Error, Code 1."
 	end
 
 	-- check if 3 elements are related
-	if getElementDimension(player) ~= getElementDimension(ped) or getElementDimension(ped) ~= getElementData(int, 'dbid') then
+	if getElementDimension(player) ~= getElementDimension(ped) or getShopProperty(ped) ~= int then
 		return false, "Internal Error, Code 2."
 	end
 
@@ -325,8 +339,7 @@ function updateShopSalary(thePlayer)
 		-- only do for custom shop.
 		if getElementData(shop, "ped:type") == 'shop' and getElementData(shop, 'shoptype') == 17 then
 			local shopID = getElementData(shop, "dbid") or false
-			local dim = getElementDimension(shop)
-			local business = exports.pool:getElement('interior', dim)
+			local business = getShopProperty(shop)
 			if isActiveBusiness(business) then
 				local status = getElementData(business, "status")
 				local locked = status.locked and 1 or 0

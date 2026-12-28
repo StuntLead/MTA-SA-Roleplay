@@ -51,7 +51,7 @@ function showGeneralshopUI(shop_type, race, gender, discount, products1)
 			local X = (screenwidth - Width)/2
 			local Y = (screenheight - Height)/2
 
-			local isClientBizOwner, bizName, bizNote, interiorSupplies, govOwned, int_element = isBizOwner(localPlayer)
+			local isClientBizOwner, bizName, bizNote, interiorSupplies, govOwned, int_element = isBizOwner(localPlayer, ped)
 
 			if not bizName then
 				hideGeneralshopUI()
@@ -102,7 +102,7 @@ function showGeneralshopUI(shop_type, race, gender, discount, products1)
 			end
 			setElementData(ped, "currentCap", currentCap, true)
 
-			if isClientBizOwner or exports.global:hasItem(localPlayer, 5, getElementDimension(localPlayer)) then
+			if isClientBizOwner or exports.global:hasItem(localPlayer, 5, getShopKey(ped)) then
 				----------------------START EDIT CONTACT-------------------------------------------------------
 				tGoodBye = guiCreateTab ( "Edit Contact Info" , shopTabPanel )
 
@@ -152,7 +152,7 @@ function showGeneralshopUI(shop_type, race, gender, discount, products1)
 
 				addEventHandler( "onClientGUIClick", bSend, function()
 					if guiGetText(eBizNote) ~= "" then
-						triggerServerEvent("businessSystem:setBizNote", localPlayer,localPlayer, "setbiznote", guiGetText(eBizNote))
+						saveBizNote(int_element, guiGetText(eBizNote))
 					end
 
 					if guiGetText(ePhone) ~= "" and not tonumber(guiGetText(ePhone)) then
@@ -653,7 +653,7 @@ function showGeneralshopUI(shop_type, race, gender, discount, products1)
 				Y = screenheight - Height - margin
 			end
 
-			local isClientBizOwner, bizName, bizNote, interiorSupplies, govOwned, int_element = isBizOwner(localPlayer)
+			local isClientBizOwner, bizName, bizNote, interiorSupplies, govOwned, int_element = isBizOwner(localPlayer, ped)
 
 			if not bizName then
 				bizName = ""
@@ -768,7 +768,7 @@ function showGeneralshopUI(shop_type, race, gender, discount, products1)
 				addEventHandler( "onClientGUIClick", bCloseStatic[_], hideGeneralshopUI, false )
 			end
 
-			if isClientBizOwner or exports.global:hasItem(localPlayer, 5, getElementDimension(localPlayer)) then
+			if isClientBizOwner or exports.global:hasItem(localPlayer, 5, getShopKey(ped)) then
 				----------------------START EDIT CONTACT-------------------------------------------------------
 				tGoodBye = guiCreateTab ( "Edit Contact Info" , tabpanel )
 				guiSetInputEnabled(true)
@@ -819,7 +819,7 @@ function showGeneralshopUI(shop_type, race, gender, discount, products1)
 
 				addEventHandler( "onClientGUIClick", bSend, function()
 					if guiGetText(eBizNote) ~= "" then
-						triggerServerEvent("businessSystem:setBizNote", localPlayer,localPlayer, "setbiznote", guiGetText(eBizNote))
+						saveBizNote(int_element, guiGetText(eBizNote))
 					end
 
 					if guiGetText(ePhone) ~= "" and not tonumber(guiGetText(ePhone)) then
