@@ -161,6 +161,7 @@ addCommandHandler( "fakeinjury",
 			loss = tonumber(loss)
 			setElementHealth(thePlayer, math.max(0, getElementHealth(thePlayer) - loss))
 			injuries(nil, tonumber(weapon), tonumber(bodypart), loss)
+			addWoundOfHit(thePlayer, tonumber(weapon), tonumber(bodypart), loss) -- see hospital/s_treatment.lua
 		end
 	end
 )
@@ -361,10 +362,16 @@ function lvesHeal(thePlayer, commandName, targetPartialNick, price)
 									exports.global:giveMoney( exports.factions:getFactionFromID(2), math.ceil((1-tax)*price) )
 									exports.global:giveMoney( getTeamFromName("Government of Los Santos"), math.ceil(tax*price) )
 									
-									setElementHealth(targetPlayer, 100)
-									triggerEvent("onPlayerHeal", targetPlayer, true)
-									outputChatBox("You healed '" ..targetPlayerName.. "'.", thePlayer, 0, 255, 0)
-									outputChatBox("You have been healed by '" ..getPlayerName(thePlayer).. "' for $" .. price .. ".", targetPlayer, 0, 255, 0)
+									if hasSeriousWound(targetPlayer) then -- bullets and broken bones need the hospital
+										stabilizePatient(targetPlayer)
+										addRecord(targetPlayer, "first aid", "Stabilized on the spot ($" .. price .. ")", thePlayer)
+										outputChatBox("You stabilized '" ..targetPlayerName.. "'. Bring them to the hospital, their injuries have to be treated there.", thePlayer, 0, 255, 0)
+									else
+										setElementHealth(targetPlayer, 100)
+										triggerEvent("onPlayerHeal", targetPlayer, true)
+										outputChatBox("You healed '" ..targetPlayerName.. "'.", thePlayer, 0, 255, 0)
+										outputChatBox("You have been healed by '" ..getPlayerName(thePlayer).. "' for $" .. price .. ".", targetPlayer, 0, 255, 0)
+									end
 									exports.logs:dbLog(thePlayer, 35, targetPlayer, "HEAL FOR $" .. price)
 									
 									if itemValue > 1 then

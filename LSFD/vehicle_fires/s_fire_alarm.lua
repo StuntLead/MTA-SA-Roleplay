@@ -42,6 +42,6 @@ function alarmAboutFire(vehicle, place, fires)
 	}, true)
 	if not lastSiren or getTickCount() - lastSiren >= SIREN_PAUSE then
 		lastSiren = getTickCount()
-		soundAlarm(("There is a vehicle fire at %s."):format(place))
+		soundAlarm(("There is a vehicle fire at %s."):format(place), "vehicle", place)
 	end
 end

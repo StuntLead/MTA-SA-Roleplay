@@ -18,13 +18,22 @@ function triggerTheAlarm(thePlayer)
 end
 addCommandHandler("alarm", triggerTheAlarm)
 
--- The siren at the station, and the message on the beepers.
-function soundAlarm(message)
-	--Play alarm at FD
-	local dist = 100 --distance for FD alarm
-	local colshape = createColSphere(x1, y1, z1, dist)
-	triggerClientEvent(getElementsWithinColShape(colshape, "player"), "playAlarmAroundTheArea", resourceRoot, x1, y1, z1, dist)
-	destroyElement(colshape)
+-- The new fire station in es-system has an alarm of its own.
+local function soundNewStation(kind, place)
+	local hospital = getResourceFromName("es-system")
+	return hospital and getResourceState(hospital) == "running" and exports["es-system"]:soundStationAlarm(kind, place)
+end
+
+-- The siren at the station, and the message on the beepers. The voice of the new station says what happened: kind is
+-- "vehicle", "house", "explosion" or "general", and place is where.
+function soundAlarm(message, kind, place)
+	if not soundNewStation(kind or "general", place) then
+		--Play alarm at FD
+		local dist = 100 --distance for FD alarm
+		local colshape = createColSphere(x1, y1, z1, dist)
+		triggerClientEvent(getElementsWithinColShape(colshape, "player"), "playAlarmAroundTheArea", resourceRoot, x1, y1, z1, dist)
+		destroyElement(colshape)
+	end
 
 	--Notify FD members with a beeper
 	local beepers = {}

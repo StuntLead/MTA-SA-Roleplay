@@ -123,11 +123,11 @@ local function getWaterJet(truck)
 	return start, velocity
 end
 
--- Follows the water until it hits something. Returns the wrecks it comes close to.
-local function getWetWrecks(truck)
+-- The points on the way of the water until it hits something.
+local function followWater(truck)
 	local start, velocity = getWaterJet(truck)
 	local x, y, z = unpack(start)
-	local wrecks, isWet = {}, {}
+	local points = {}
 	for time = WATER_STEP, WATER_TIME, WATER_STEP do
 		local nextX, nextY = start[1] + velocity[1] * time, start[2] + velocity[2] * time
 		local nextZ = start[3] + velocity[3] * time - GRAVITY / 2 * time * time
@@ -136,14 +136,30 @@ local function getWetWrecks(truck)
 		if isHit then
 			x, y, z = hitX, hitY, hitZ
 		end
+		table.insert(points, { x, y, z })
+		if isHit then
+			break
+		end
+	end
+	return points
+end
+
+--Exported
+-- For the burning buildings of es-system. Returns false while the player doesn't spray from a truck.
+function getWaterPoints()
+	local truck = getPedOccupiedVehicle(localPlayer)
+	return isSpraying(truck) and followWater(truck) or false
+end
+
+local function getWetWrecks(truck)
+	local wrecks, isWet = {}, {}
+	for _, point in ipairs(followWater(truck)) do
 		for vehicle in pairs(burning) do
-			if not isWet[vehicle] and getElementDimension(vehicle) == getElementDimension(truck) and getDistanceBetweenPoints3D(x, y, z, getElementPosition(vehicle)) <= RADIUS then
+			if not isWet[vehicle] and getElementDimension(vehicle) == getElementDimension(truck)
+				and getDistanceBetweenPoints3D(point[1], point[2], point[3], getElementPosition(vehicle)) <= RADIUS then
 				isWet[vehicle] = true
 				table.insert(wrecks, vehicle)
 			end
-		end
-		if isHit then
-			break
 		end
 	end
 	return wrecks

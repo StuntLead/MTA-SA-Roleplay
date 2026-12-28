@@ -200,31 +200,40 @@ setTimer(pulse, INTERVAL, 0)
 
 -- WATER
 
--- The driver of a fire truck reports twice a second which wrecks the water hits, see c_vehicle_fires.lua.
-addEvent("vehicleFire:water", true)
-addEventHandler("vehicleFire:water", resourceRoot, function(vehicles)
-	local truck = getPedOccupiedVehicle(client)
-	if not truck or getElementModel(truck) ~= FIRE_TRUCK or getVehicleController(truck) ~= client or type(vehicles) ~= "table" then
-		return
-	end
-
+-- element is where the water comes from: a truck, or a player with a hose. The water of a truck has the strength 1.
+local function spray(player, element, vehicles, strength, range)
 	local now = getTime()
-	local x, y, z = getElementPosition(truck)
+	local x, y, z = getElementPosition(element)
 	for _, vehicle in ipairs(vehicles) do
 		local fire = fires[vehicle]
-		if fire and getElementDimension(vehicle) == getElementDimension(truck) and getDistanceBetweenPoints3D(x, y, z, getElementPosition(vehicle)) <= WATER_RANGE then
+		if fire and getElementDimension(vehicle) == getElementDimension(element) and getDistanceBetweenPoints3D(x, y, z, getElementPosition(vehicle)) <= range then
 			local wasControlled = isControlled(fire)
-			local pause = now - (fire.sprayedAt[client] or 0)
-			fire.sprayedAt[client] = now
+			local pause = now - (fire.sprayedAt[player] or 0)
+			fire.sprayedAt[player] = now
 			if pause <= 1 then
-				fire.water = fire.water + pause
+				fire.water = fire.water + pause * strength
 			end
 
 			local timeLeft = getTimeLeft(fire, now)
 			if isControlled(fire) and not wasControlled and timeLeft > 0 then
 				tellFirefighters({ ("[RADIO] The vehicle fire at %s is under control. It will be out in %d min."):format(fire.place, math.ceil(timeLeft / 60)) })
 			end
-			triggerClientEvent(client, "vehicleFire:progress", resourceRoot, math.min(1, fire.water / WATER_NEEDED), math.max(0, timeLeft))
+			triggerClientEvent(player, "vehicleFire:progress", resourceRoot, math.min(1, fire.water / WATER_NEEDED), math.max(0, timeLeft))
 		end
 	end
+end
+
+-- The driver of a fire truck reports twice a second which wrecks the water hits, see c_vehicle_fires.lua.
+addEvent("vehicleFire:water", true)
+addEventHandler("vehicleFire:water", resourceRoot, function(vehicles)
+	local truck = getPedOccupiedVehicle(client)
+	if truck and getElementModel(truck) == FIRE_TRUCK and getVehicleController(truck) == client and type(vehicles) == "table" then
+		spray(client, truck, vehicles, 1, WATER_RANGE)
+	end
 end)
+
+--Exported
+-- For hoses and fire extinguishers on foot, es-system checks who has one.
+function sprayVehicles(player, vehicles, strength, range)
+	spray(player, player, vehicles, strength, range)
+end

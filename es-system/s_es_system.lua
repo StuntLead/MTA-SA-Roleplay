@@ -53,7 +53,7 @@ function playerDeath(totalAmmo, killer, killerWeapon)
 			-- if killer and (getElementData(killer, "hoursplayed" ) >= 20) then
 				-- victimDropItem = true
 			-- end
-			changeDeathViewTimer = setTimer(changeDeathView, 3000, 1, source, victimDropItem)
+			setTimer(changeDeathView, 3000, 1, source, victimDropItem)
 
 			outputChatBox("If you were killed due to DM or anything similar, /report to get an admin to revive you.", source)
 			outputChatBox("If you accept your death, you may lose some of your items - unless revived.", source)
@@ -96,9 +96,6 @@ function acceptDeath(victimDropItem)
 
 		fadeCamera(client, true)
 		outputChatBox("Respawning...", client)
-		if isTimer(changeDeathViewTimer) == true then
-			killTimer(changeDeathViewTimer)
-		end
 		respawnPlayer(client, victimDropItem)
 		setElementData(client, "canFly", false)
 	else
@@ -148,9 +145,6 @@ function fallProtection(intx, inty, intz)
 	local dim = getElementDimension(client)
 	if isPedDead  ( client ) then
 		triggerClientEvent(targetPlayer,"es-system:closeRespawnButton",client)
-		if isTimer(changeDeathViewTimer) == true then
-			killTimer(changeDeathViewTimer)
-		end
 
 		setPedHeadless(client, false)
 		setCameraInterior(client, int)
@@ -186,7 +180,7 @@ function respawnPlayer(thePlayer, victimDropItem)
 		exports.global:giveMoney( exports.factions:getFactionFromID(2), math.ceil((1-tax)*cost) )
 		exports.global:takeMoney( getTeamFromName("Government of Los Santos"), math.ceil((1-tax)*cost) )
 
-		mysql:query_free("UPDATE characters SET deaths = deaths + 1, health=50 WHERE charactername='" .. mysql:escape_string(getPlayerName(thePlayer)) .. "'")
+		mysql:query_free("UPDATE characters SET deaths = deaths + 1, health=" .. (LSES.isBuilt() and 35 or 50) .. " WHERE charactername='" .. mysql:escape_string(getPlayerName(thePlayer)) .. "'")
 
 		setCameraInterior(thePlayer, 0)
 
@@ -286,11 +280,14 @@ function respawnPlayer(thePlayer, victimDropItem)
 		local fat = getPedStat(thePlayer, 21)
 		local muscle = getPedStat(thePlayer, 23)
 
-		spawnPlayer(thePlayer, 1176.892578125, -1323.828125, 14.04377746582, 275)--, theTeam)
+		local isInHospital = wakeUpInHospital(thePlayer, theSkin) -- in a bed, see hospital/s_beds.lua
+		if not isInHospital then
+			spawnPlayer(thePlayer, 1176.892578125, -1323.828125, 14.04377746582, 275)--, theTeam)
+			setElementInterior(thePlayer, 0)
+			setElementDimension(thePlayer, 0)
+		end
 		setElementModel(thePlayer,theSkin)
 		--setPlayerTeam(thePlayer, theTeam)
-		setElementInterior(thePlayer, 0)
-		setElementDimension(thePlayer, 0)
 
 		setPedStat(thePlayer, 21, fat)
 		setPedStat(thePlayer, 23, muscle)
@@ -298,7 +295,9 @@ function respawnPlayer(thePlayer, victimDropItem)
 		fadeCamera(thePlayer, true, 6)
 		triggerClientEvent(thePlayer, "fadeCameraOnSpawn", thePlayer)
 		triggerEvent("updateLocalGuns", thePlayer)
-		setElementHealth(thePlayer, 50)
+		if not isInHospital then
+			setElementHealth(thePlayer, 50)
+		end
 	end
 end
 
@@ -443,7 +442,9 @@ function prescribe(thePlayer, commandName, ...)
 		else
 			local itemValue = table.concat({...}, " ")
 			itemValue = tonumber(itemValue) or itemValue
-			if not(itemValue=="") then
+			if Medicine.findInText(itemValue) then -- this command gives bottles for roleplay only, they have no effect
+				outputChatBox("The pharmacy of the hospital sells that. Write a prescription for a patient: right-click them, then Medical care.", thePlayer, 255, 184, 22)
+			elseif not(itemValue=="") then
 				exports.global:giveItem( thePlayer, 132, itemValue )
 				outputChatBox("The prescription '" .. itemValue .. "' has been processed.", thePlayer, 0, 255, 0)
 				--exports.global:sendMessageToAdmins(getPlayerName(thePlayer):gsub("_"," ") .. " has made a prescription with the value of: " .. itemValue .. ".")
@@ -465,9 +466,6 @@ function revivePlayerFromPK(thePlayer, commandName, targetPlayer)
 			if targetPlayer then
 				if isPedDead  ( targetPlayer ) then
 					triggerClientEvent(targetPlayer,"es-system:closeRespawnButton",targetPlayer)
-					if isTimer(changeDeathViewTimer) == true then
-						killTimer(changeDeathViewTimer)
-					end
 
 					local x,y,z = getElementPosition(targetPlayer)
 					local int = getElementInterior(targetPlayer)
@@ -500,6 +498,7 @@ end
 addCommandHandler("revive", revivePlayerFromPK, false, false)
 
 local medicalBillFactions = {
+		[2] = true, --LSES
 		[164] = true, --ASH
 	}
 local medicalBillInsuranceCoverage = 0.95
@@ -542,6 +541,7 @@ function medicalBill(thePlayer, commandName, targetPlayer, amount)
 					end
 
 					triggerClientEvent(targetPlayer, "es-system:medicalBillClient", targetPlayer, amount, insurance, dutyFaction, thePlayer, date, rankName)
+					addRecord(targetPlayer, "bill", "$" .. exports.global:formatMoney(amount) .. ", the insurance pays $" .. exports.global:formatMoney(insurance), thePlayer)
 					outputChatBox("Medical bill sent to "..tostring(targetPlayerName)..".", thePlayer, 245, 217, 7)
 				else
 					outputChatBox("The player is not logged in.", thePlayer, 255,0,0)

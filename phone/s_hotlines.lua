@@ -288,7 +288,7 @@ local easyHotlines = {
 	[2600] = {
 		name = "All Saints Hospital",
 		operator = "Receptionist",
-		factions = { 164 },
+		factions = { 2, 164 },
 		require_radio = true,
 		dialogue = {
 			{ q = "You've reached All Saints Hospital. Can I get your name please?", as = "name" },
@@ -643,7 +643,7 @@ function checkService(service)
 			elseif row >= 12 and row <= 14 then
 				return true, { 2 } -- FD
 			elseif row == 15 then
-				return true, { 164 } -- ES
+				return true, { 2, 164 } -- ES
 			end
 		end
 	end

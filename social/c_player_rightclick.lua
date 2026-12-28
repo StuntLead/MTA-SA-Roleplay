@@ -105,6 +105,30 @@ function showPlayerMenu(targetPlayer, friend)
 		addEventHandler("onClientGUIClick", bStabilize, cStabilize, false)
 	end
 
+	-- MEDICAL CARE, the hospital of es-system
+	local hospital = getResourceFromName("es-system")
+	if hospital and getResourceState(hospital) == "running" and exports["es-system"]:canGiveMedicalCare() then
+		local bMedical = exports['rightclick']:addRow("Medical care")
+		addEventHandler("onClientGUIClick", bMedical, function(button, state)
+			if button == "left" and state == "up" then
+				hidePlayerMenu()
+				triggerEvent("medical:openFor", localPlayer, targetPlayer)
+			end
+		end, false)
+	end
+
+	-- LUXURY BAG, the Verona Mall
+	local mall = getResourceFromName("mods")
+	if mall and getResourceState(mall) == "running" and exports.mods:hasMallBag(targetPlayer) then
+		local bBag = exports['rightclick']:addRow("Look at the bag")
+		addEventHandler("onClientGUIClick", bBag, function(button, state)
+			if button == "left" and state == "up" then
+				hidePlayerMenu()
+				exports.mods:showMallBag(targetPlayer)
+			end
+		end, false)
+	end
+
 	-- Stretcher system
 	local stretcherElement = getElementData(getLocalPlayer(), "realism:stretcher:hasStretcher") 
 	if stretcherElement then
