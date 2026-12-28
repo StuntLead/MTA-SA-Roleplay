@@ -74,6 +74,7 @@ function adminSetPlayerFaction(thePlayer, commandName, partialNick, factionID)
 					exports.anticheat:changeProtectedElementDataEx(targetPlayer, "faction", factionInfo, true)
 
 					triggerEvent("duty:offduty", targetPlayer)
+					RankDuties.onRankChange(getElementData(targetPlayer, "dbid"), factionID, nil, defaultRank)
 					outputChatBox("Player " .. targetPlayerNick .. " is now a member of faction '" .. getTeamName(theTeam) .. "' (#" .. factionID .. ").", thePlayer, 0, 255, 0)
 					triggerEvent("onPlayerJoinFaction", targetPlayer, theTeam)
 					outputChatBox("You were set to Faction '" .. getTeamName(theTeam) .. "'.", targetPlayer, 255, 194, 14)
@@ -203,6 +204,7 @@ function adminSetFactionLeader(thePlayer, commandName, partialNick, factionID)
 					exports.anticheat:changeProtectedElementDataEx(targetPlayer, "faction", factionInfo, true)
 
 					triggerEvent("duty:offduty", targetPlayer)
+					RankDuties.onRankChange(getElementData(targetPlayer, "dbid"), factionID, nil, theRank)
 
 					outputChatBox("Player " .. targetPlayerNick .. " is now a leader of faction '" .. getTeamName(theTeam) .. "' (#" .. factionID .. ").", thePlayer, 0, 255, 0)
 
@@ -224,7 +226,7 @@ function adminSetFactionRank(thePlayer, commandName, partialNick, factionID, ...
 	if (exports.integration:isPlayerAdmin(thePlayer)) then
 		factionID = tonumber(factionID)
 		if not (partialNick) or not (...)  then
-			outputChatBox("SYNTAX: /" .. commandName .. " [Player Partial Name] [Faction ID] [Faction Rank, 1-20]", thePlayer, 255, 194, 14)
+			outputChatBox("SYNTAX: /" .. commandName .. " [Player Partial Name] [Faction ID] [Name of the rank]", thePlayer, 255, 194, 14)
 		else
 			local targetPlayer, targetPlayerNick = exports.global:findPlayerByPartialNick(thePlayer, partialNick)
 			local rankName = table.concat({...}, " ")
@@ -234,12 +236,17 @@ function adminSetFactionRank(thePlayer, commandName, partialNick, factionID, ...
 				if not isPlayerInFaction(targetPlayer, factionID) then
 					outputChatBox("Player is not in this faction.", thePlayer, 255, 0, 0)
 					return
+				elseif not rankID then
+					outputChatBox("This faction has no rank with the name '" .. rankName .. "'.", thePlayer, 255, 0, 0)
+					return
 				end
 
 				if dbExec(exports.mysql:getConn("mta"), "UPDATE characters_faction SET faction_rank =? WHERE character_id = ? AND faction_id=?", rankID, getElementData(targetPlayer, "dbid"), factionID) then
 					local factionInfo = getElementData(targetPlayer, "faction")
+					local oldRank = factionInfo[factionID].rank
 					factionInfo[factionID].rank = rankID
 					exports.anticheat:changeProtectedElementDataEx(targetPlayer, "faction", factionInfo, true)
+					RankDuties.onRankChange(getElementData(targetPlayer, "dbid"), factionID, oldRank, rankID)
 
 					outputChatBox("Player " .. targetPlayerNick .. " is now rank " .. rankName .. ".", thePlayer, 0, 255, 0)
 					outputChatBox("Admin " .. getPlayerName(thePlayer):gsub("_"," ") .. " set you to rank " .. rankName .. " in faction #"..factionID..".", targetPlayer, 0, 255, 0)

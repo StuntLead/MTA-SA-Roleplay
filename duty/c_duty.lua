@@ -33,6 +33,28 @@ local gChks = { }
 local gButtons = { }
 local gui = { }
 
+-- The items of a package, always in the order of the allowed items. Without it every player sees another order.
+local function sortItems(items)
+	local sorted = {}
+	for _, itemDetails in pairs(items) do
+		table.insert(sorted, itemDetails)
+	end
+	table.sort(sorted, function(a, b)
+		return (tonumber(a[1]) or 0) < (tonumber(b[1]) or 0)
+	end)
+	return sorted
+end
+
+-- A uniform of the server has its own picture, everything else shows the normal skin.
+local function getSkinImage(skinID)
+	local skin, clothingID = unpack(split(skinID, ":"))
+	local clothes = getResourceFromName("clothes")
+	local uniforms = clothes and getResourceState(clothes) == "running" and getElementData(getResourceRootElement(clothes), "uniforms")
+	local uniform = clothingID and type(uniforms) == "table" and uniforms[clothingID]
+	local path = uniform and ":clothes/uniforms/preview/" .. uniform .. ".png"
+	return path and fileExists(path) and path or (":account/img/%03d.png"):format(tonumber(skin) or 0)
+end
+
 function selectPackageGUI_open(availablePackages, allowList)
 	gAvailablePackages = availablePackages
 	local screenWidth, screenHeight = guiGetScreenSize()
@@ -52,7 +74,7 @@ function selectPackageGUI_open(availablePackages, allowList)
 		local yAxis = 20 -- Start at 10
 		
 		-- Regular items
-		for index, itemDetails in pairs(packageDetails[5]) do
+		for index, itemDetails in ipairs(sortItems(packageDetails[5])) do
 			local guiPrefix = guiTabName.."-package"..tostring(index).."-"
 			
 			gui[guiPrefix.."chk1"] = guiCreateCheckBox(xAxis + 30, yAxis+50, 16, 17, "chk", false, false, gui[guiTabName])
@@ -120,8 +142,6 @@ function selectPackageGUI_open(availablePackages, allowList)
 		for skinIndex, skinID in pairs(skinTable) do
 			count = count + 1
 			--local skinID = table.concat(skinID, ":")
-			local skinImg = ("%03d"):format(skinID:gsub(":(.*)$", ""), 10)
-
 			gui[guiTabName.."-radio-"..skinID] = guiCreateRadioButton (xAxis + 30, yAxis+80, 15, 15, "", false, gui[guiTabName] )
 			setElementData(gui[guiTabName.."-radio-"..skinID], "button:skinID", skinID)
 			setElementData(gui[guiTabName.."-radio-"..skinID], "button:grantID", packageDetails[1])
@@ -130,7 +150,7 @@ function selectPackageGUI_open(availablePackages, allowList)
 				guiRadioButtonSetSelected(gui[guiTabName.."-radio-"..skinID], true)
 			end
 			
-			gui[guiTabName.."-skin-"..skinID] = guiCreateStaticImage (xAxis, yAxis, 75, 75, ":account/img/" .. skinImg..".png", false, gui[guiTabName] )
+			gui[guiTabName.."-skin-"..skinID] = guiCreateStaticImage (xAxis, yAxis, 75, 75, getSkinImage(skinID), false, gui[guiTabName] )
 			setElementData(gui[guiTabName.."-skin-"..skinID], "button:action", "Radio")
 			setElementData(gui[guiTabName.."-skin-"..skinID], "button:element", gui[guiTabName.."-radio-"..skinID])
 			addEventHandler("onClientGUIClick", gui[guiTabName.."-skin-"..skinID], selectPackageGUI_process)
@@ -146,10 +166,30 @@ function selectPackageGUI_open(availablePackages, allowList)
 		setElementData(gui[guiTabName.."-cancel"], "button:action", "Cancel")
 		addEventHandler("onClientGUIClick", gui[guiTabName.."-cancel"], selectPackageGUI_process)
 		
+		gui[guiTabName.."-all"] = guiCreateButton(225, 400, 200, 35, "Select all items", false, gui[guiTabName])
+		setElementData(gui[guiTabName.."-all"], "button:action", "All")
+		setElementData(gui[guiTabName.."-all"], "button:grantID", packageDetails[1])
+		addEventHandler("onClientGUIClick", gui[guiTabName.."-all"], selectPackageGUI_process)
+
 		gui[guiTabName.."-spawn"] = guiCreateButton(440, 400, 200, 35, "Spawn", false, gui[guiTabName])
 		setElementData(gui[guiTabName.."-spawn"], "button:action", "Go")
 		setElementData(gui[guiTabName.."-spawn"], "button:grantID", packageDetails[1])
 		addEventHandler("onClientGUIClick", gui[guiTabName.."-spawn"], selectPackageGUI_process)
+	end
+end
+
+-- Selects every item of a package, or none if all of them are selected already.
+function selectAllItems(grantID)
+	local boxes, isEverythingSelected = {}, true
+	for _, chkBox in ipairs(gChks) do
+		if getElementData(chkBox, "button:grantID") == grantID and getElementData(chkBox, "button:itemDetails") and guiGetEnabled(chkBox) then
+			table.insert(boxes, chkBox)
+			isEverythingSelected = isEverythingSelected and guiCheckBoxGetSelected(chkBox)
+		end
+	end
+	for _, chkBox in ipairs(boxes) do
+		guiCheckBoxSetSelected(chkBox, not isEverythingSelected)
+		guiSetEnabled(gButtons[chkBox], true)
 	end
 end
 
@@ -163,6 +203,8 @@ function selectPackageGUI_process(mouseButton, mouseState, absoluteX, absoluteY)
 				gui = { }
 				gChks = { }
 				gAvailablePackages = { }
+			elseif btnAction == "All" then
+				selectAllItems(getElementData(theGUIelement, "button:grantID"))
 			elseif btnAction == "Radio" then 
 				local victimElement = getElementData(theGUIelement, "button:element")
 				if victimElement then

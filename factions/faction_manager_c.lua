@@ -181,8 +181,48 @@ local editFact = {
     combobox = {}
 }
 
+-- Tells beside the box whether the typed ID can be used.
+local function showIdState()
+	local text = guiGetText( editFact.edit.id )
+	if text == "" then
+		guiSetText( editFact.label.idState, "Automatic: ID " .. ( FactionIds.getFree( factions_tmp ) or "?" ) )
+		guiLabelSetColor( editFact.label.idState, 200, 200, 200 )
+		return
+	end
+	local state, name = FactionIds.check( text, factions_tmp )
+	if state == "free" then
+		guiSetText( editFact.label.idState, "Free" )
+		guiLabelSetColor( editFact.label.idState, 90, 220, 90 )
+	elseif state == "reserved" then
+		guiSetText( editFact.label.idState, "Reserved for " .. name )
+		guiLabelSetColor( editFact.label.idState, 255, 194, 14 )
+	else
+		guiSetText( editFact.label.idState, state == "taken" and "Taken by " .. name or "1 to " .. FactionIds.MAX )
+		guiLabelSetColor( editFact.label.idState, 255, 90, 90 )
+	end
+end
+
+-- Whether the typed ID can be sent. A reserved one needs a second click.
+local confirmedId
+local function isIdAccepted( id )
+	local state, name, use = FactionIds.check( id, factions_tmp )
+	if state == "free" or state == "reserved" and confirmedId == id then
+		return true
+	elseif state == "reserved" then
+		confirmedId = id
+		outputChatBox( "ID " .. id .. " is reserved for " .. name .. ". The scripts use it for: " .. use .. ".", 255, 194, 14 )
+		outputChatBox( "Click Submit again if you are making this faction. Otherwise type another ID.", 255, 194, 14 )
+	elseif state == "taken" then
+		outputChatBox( "Faction ID " .. id .. " is already taken by " .. name .. ".", 255, 0, 0 )
+	else
+		outputChatBox( "The faction ID must be a whole number from 1 to " .. FactionIds.MAX .. ".", 255, 0, 0 )
+	end
+	return false
+end
+
 function editFaction( fact_id )
 	closeEditFaction()
+	confirmedId = nil
 	guiSetInputEnabled( true )
 	local data = fact_id and getFactionTableFromId( tonumber(fact_id), factions_tmp ) or nil
     editFact.window[1] = guiCreateWindow(155, 453, 385, 300, fact_id and "Edit Faction" or "Create new faction", false)
@@ -216,9 +256,19 @@ function editFaction( fact_id )
     if data then
     	guiSetText( editFact.combobox[1], types[ tostring(data.type or 5) ] )
     end
-    editFact.edit.id = guiCreateEdit(117, 65, 246, 29, data and data.id or "auto", false, editFact.window[1])
-    guiSetEnabled( editFact.edit.id, false )
-    guiEditSetMaxLength( editFact.edit.id, 10 )
+    if fact_id then
+    	-- the ID of a faction that exists can't be changed
+    	editFact.edit.id = guiCreateEdit(117, 65, 246, 29, data and data.id or "?", false, editFact.window[1])
+    	guiSetEnabled( editFact.edit.id, false )
+    else
+    	editFact.edit.id = guiCreateEdit(117, 65, 62, 29, "", false, editFact.window[1])
+    	guiSetProperty( editFact.edit.id, "ValidationString", "[0-9]{0,3}" )
+    	editFact.label.idState = guiCreateLabel(187, 63, 180, 33, "", false, editFact.window[1])
+    	guiLabelSetVerticalAlign( editFact.label.idState, "center" )
+    	guiLabelSetHorizontalAlign( editFact.label.idState, "left", true )
+    	showIdState()
+    	addEventHandler( "onClientGUIChanged", editFact.edit.id, showIdState, false )
+    end
     editFact.label[3] = guiCreateLabel(20, 100, 97, 29, "Faction Type:", false, editFact.window[1])
     guiLabelSetVerticalAlign(editFact.label[3], "center")
     editFact.label[4] = guiCreateLabel(20, 205, 97, 29, "Max Interiors:", false, editFact.window[1])
@@ -259,6 +309,8 @@ function editFaction( fact_id )
     		elseif not submit_data.type then
     			exports.global:playSoundError()
     			return not outputChatBox( "Invalid faction type.", 255, 0, 0 )
+    		elseif not fact_id and guiGetText( editFact.edit.id ) ~= "" and not isIdAccepted( tonumber( guiGetText( editFact.edit.id ) ) ) then
+    			return exports.global:playSoundError()
     		elseif not submit_data.max_interiors or submit_data.max_interiors < 0 then 
     			exports.global:playSoundError()
     			return not outputChatBox( "Max interiors must be positive. ", 255, 0, 0 )
@@ -266,6 +318,7 @@ function editFaction( fact_id )
     			exports.global:playSoundError()
 				return not outputChatBox( "Max vehicles must be positive. ", 255, 0, 0 )
     		else
+    			submit_data.id = not fact_id and tonumber( guiGetText( editFact.edit.id ) ) or nil
     			triggerServerEvent( 'factions:editFaction', resourceRoot, submit_data, fact_id )
     			togWindow( editFact.window[1], false )
     		end

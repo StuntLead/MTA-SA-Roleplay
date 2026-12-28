@@ -12,6 +12,7 @@
 	<script src="s_faction_exports.lua" type="server" />
 	<script src="c_faction_exports.lua" type="client" />
 
+	<script src="g_faction_ids.lua" type="shared" />
 	<script src="faction_manager_s.lua" type="server" />
 	<script src="faction_manager_c.lua" type="client" />
 	<export function="canAccessFactionManager" type="shared"/>
@@ -19,12 +20,17 @@
 
 	<script src="ranks/c_ranks.lua" type="client" />
 	<script src="ranks/s_ranks.lua" type="server" />
+	<script src="ranks/s_rank_duties.lua" type="server" />
 	<export function="getFactionRankData" type="server" />
 	
 	<script src="ranks/s_permissions.lua" type="server" />
 	<script src="ranks/c_permissions.lua" type="client" />
 	<export function="hasMemberPermissionTo" type="server" />
 	<export function="hasMemberPermissionTo" type="client" />
+
+	<!-- /setuplspd: ranks, duty packages and duty locations of a faction -->
+	<script src="setup/s_setup.lua" type="server" />
+	<script src="setup/s_lspd.lua" type="server" />
 
 
 	<export function="isPlayerInFaction" type="shared"/>
