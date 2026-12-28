@@ -51,7 +51,7 @@ addEvent('clothing:buy', true)
 addEventHandler('clothing:buy', root,
 	function(id)
 		-- prepare some interior info
-		local int = exports.pool:getElement('interior', getElementDimension(source))
+		local int = exports.npc:getShopProperty(source)
 		local is_active_biz = int and exports.npc:isActiveBusiness(int)
 		local status = int and getElementData(int, "status") or nil
 		local interiorType = status and tonumber(status.type or 2)
@@ -118,6 +118,7 @@ addEventHandler('clothing:buy', root,
 -- saving new or old clothes
 function saveClothes(values, player, no_output)
 	if not player then player = client end
+	if client and values.id and CustomShop.has(values.id) then return false end -- only the server changes skins of Melina's shop
 
 	-- datetime workaround
 	local fs_until = 'NULL'
@@ -184,9 +185,8 @@ addEventHandler('clothing:save', resourceRoot, saveClothes, false)
 
 addEvent('clothing:delete', true)
 addEventHandler('clothing:delete', resourceRoot, function(id, event)
-	if type(id) == 'number' and savedClothing[id] then
+	if type(id) == 'number' and savedClothing[id] and not CustomShop.has(id) then
 		savedClothing[id] = nil
-		table.remove(savedClothing, id)
 		local path = getPath(id)
 		if fileExists(path) then
 			fileDelete(path)

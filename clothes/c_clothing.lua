@@ -24,6 +24,11 @@ addCommandHandler('getclothingtexture',
 		outputChatBox('Model ' .. model .. ' has ' .. (getPrimaryTextureName(model) or 'N/A') .. ' as primary texture.', 255, 127, 0)
 	end)
 
+-- is the picture of this clothing there and working?
+function isClothingLoaded(clothing)
+	return loaded[clothing] ~= nil
+end
+
 function getSkin(command)
 	local skin = getElementModel(localPlayer)
 	local clothing = getElementData(localPlayer, "clothing:id") or "N/A"
@@ -126,8 +131,11 @@ addEventHandler( 'clothing:file', resourceRoot,
 			local written = fileWrite(file, content)
 			fileClose(file)
 
-			for _, player in ipairs(streaming[id]) do
-				addClothing(player, id, 'clothing:file')
+			for _, player in ipairs(streaming[id] or {}) do
+				-- they may wear something else by now
+				if isElement(player) and getElementData(player, 'clothing:id') == id then
+					addClothing(player, id, 'clothing:file')
+				end
 			end
 
 			streaming[id] = nil

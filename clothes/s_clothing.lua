@@ -31,6 +31,7 @@ addEventHandler('onResourceStart', resourceRoot, function()
 				count = count + 1
 			end
 			outputDebugString('[CLOTHES] Server / Loaded ' .. count .. ' clothing items')
+			Uniforms.publish()
 		end
 	end, {}, exports.mysql:getConn('mta') , "SELECT cl.sold, cl.id, cl.skin, url, cl.description, cl.price, cl.creator_char, cl.distribution, "..
 	"DATE_FORMAT(cl.date,'%b %d, %Y at %h:%i %p') AS fdate, "..
@@ -46,23 +47,38 @@ end)
 
 -- returns the file path for a texture file
 function getPath(clothing)
-	return 'cache/' .. tostring(clothing) .. '.tex'
+	return CustomShop.getPicture(clothing) or Uniforms.getPicture(clothing) or 'cache/' .. tostring(clothing) .. '.tex'
+end
+
+-- a skin can be up to 2 MB, the default speed of 50 KB/s would take too long
+local STREAM_SPEED = 500000
+local function sendClothing(player, id, content)
+	triggerLatentClientEvent(player, 'clothing:file', STREAM_SPEED, false, resourceRoot, id, content)
 end
 
 -- loads a skin from an url
 function loadFromURL(url, id)
 	fetchRemote(url, "clothes", function(str, errno)
+			local data = savedClothing[id]
+			local waiting = data and data.pending or {}
+			if data then
+				data.pending = nil
+			end
+
 			if str == 'ERROR' then
 				triggerEvent('clothing:delete', resourceRoot, id)
 				outputDebugString('[CLOTHES] / Server / clothing:stream - unable to fetch removing #'..id..' ' .. url, 2)
+			elseif errno ~= 0 then
+				outputDebugString('[CLOTHES] / Server / clothing:stream - error '..tostring(errno)..' for #'..id..' ' .. url, 2)
 			else
 				local file = fileCreate(getPath(id))
 				fileWrite(file, str)
 				fileClose(file)
 
-				if data and  data.pending then
-					triggerLatentClientEvent(data.pending, 'clothing:file', resourceRoot, id, str)
-					data.pending = nil
+				for _, player in ipairs(waiting) do
+					if isElement(player) then
+						sendClothing(player, id, str)
+					end
 				end
 			end
 		end)
@@ -85,25 +101,33 @@ addEventHandler( 'clothing:stream', resourceRoot,
 						local content = fileRead(file, size)
 
 						if #content == size then
-							triggerLatentClientEvent(client, 'clothing:file', resourceRoot, id, content)
+							sendClothing(client, id, content)
 							fileClose(file)
 						else
 							outputDebugString('clothing:stream - file ' .. path .. ' read ' .. #content .. ' bytes, but is ' .. size .. ' bytes long')
 							fileClose(file)
-							fileDelete(path)
+							if not Uniforms.getPicture(id) then
+								fileDelete(path)
+							end
 						end
 					else
 						outputDebugString('clothing:stream - file ' .. path .. ' existed but could not be opened?')
-						fileClose(file)
-						fileDelete(path)
+						if not Uniforms.getPicture(id) then
+							fileDelete(path)
+						end
 					end
 				else
 					-- try to reload the file from the given url
 					if data.pending then
 						table.insert(data.pending, client)
 					else
-						data.pending = { client }
-						loadFromURL(data.url, id)
+						local url = CustomShop.getURL(id) or data.url
+						if url and url ~= '' and not Uniforms.getPicture(id) then
+							data.pending = { client }
+							loadFromURL(url, id)
+						else
+							outputDebugString('clothing:stream - the picture ' .. path .. ' is missing.', 2)
+						end
 					end
 				end
 			else
