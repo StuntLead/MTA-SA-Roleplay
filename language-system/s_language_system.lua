@@ -69,6 +69,9 @@ function applyLanguage(from, player, message, language)
 	if not level or level == 0 or not duty or duty == 0 then
 		local skill = getSkillFromLanguage(player, language)
 		local fromskill = getSkillFromLanguage(from, language)
+		if isElement(from) and getElementType(from) == "ped" and not getElementData(from, "languages.lang1") then
+			fromskill = 100 -- an NPC without a language of its own speaks every language well
+		end
 		
 		local length = message and string.len(message) or 0
 		local percent = 100 - math.min( skill, fromskill )
