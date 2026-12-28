@@ -218,6 +218,7 @@ function createVehManagerWindow(data)
     function(button)
         if button == "left" then
             triggerServerEvent("vehlib:sendLibraryToClient", localPlayer, localPlayer)
+            closeVehManager() -- the library covers the whole screen
         end
     end ,
     false)

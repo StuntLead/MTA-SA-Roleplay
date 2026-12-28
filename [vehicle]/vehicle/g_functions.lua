@@ -68,8 +68,9 @@ function hasVehicleRoof(theVehicle)
 	return false
 end
 
-function hasVehiclePlates(theVehicle)
-	return not (platelessVehicles[theVehicle] or platelessVehicles[getElementModel(theVehicle)] or false)
+function hasVehiclePlates(theVehicle) -- a vehicle or a model
+	local model = tonumber(theVehicle) or getElementModel(theVehicle)
+	return not (platelessVehicles[theVehicle] or platelessVehicles[model] or false)
 end
 
 function hasVehicleEngine(theVehicle)

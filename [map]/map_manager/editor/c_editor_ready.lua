@@ -7,7 +7,13 @@
 
 EditorReady = { maps = {
 	{ id = "LSPD", name = "LSPD interior (modern)", objects = 295, file = "editor/maps/lspd_interior.json" },
+	{ id = "LSPD-OUT", name = "LSPD Station exterior", objects = 82, file = "editor/maps/lspd_exterior.json" },
 	{ id = "HALL", name = "City Hall exterior", objects = 393, file = "editor/maps/city_hall.json" },
+	{ id = "PRISON", name = "Federal Prison exterior", objects = 202, file = "editor/maps/prison_exterior.json" },
+	{ id = "CELLS", name = "Federal Prison interior", objects = 805, file = "editor/maps/prison_interior.json" },
+	{ id = "ASGH", name = "All Saints Hospital interior", objects = 148, file = "editor/maps/hospital_interior.json" },
+	{ id = "ASGH-OUT", name = "All Saints Hospital exterior", objects = 36, file = "editor/maps/hospital_exterior.json" },
+	{ id = "LSFD", name = "LSFD Fire Station", objects = 143, file = "editor/maps/fire_station.json" },
 } }
 
 local callbacks = {} -- by file, while it is being downloaded

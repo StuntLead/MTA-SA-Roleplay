@@ -8,15 +8,16 @@
  ]]
 
 list_ = {}
-dupont_ped = createPed(12, 205.8369140625, -5.5126953125, 1001.2109375)
-setElementInterior(dupont_ped, 5)
-setElementDimension(dupont_ped, 2)
+local MELINA = CustomShop.MELINA
+dupont_ped = createPed(MELINA.model, MELINA.x, MELINA.y, MELINA.z)
+setElementInterior(dupont_ped, MELINA.interior)
+setElementDimension(dupont_ped, MELINA.dimension)
 --[[
 dupont_ped = createPed(12, 589.7587890625, -1238.7373046875, 17.848987579346)
 setElementInterior(dupont_ped, 0)
 setElementDimension(dupont_ped, 0)
 ]]
-setPedRotation(dupont_ped, 271.68780517578)
+setPedRotation(dupont_ped, MELINA.rotation)
 setElementData(dupont_ped, 'name', "Melina Dupont", false)
 setElementData( dupont_ped, "talk", 1, false )
 setPedAnimation ( dupont_ped, "COP_AMBIENT", "Coplook_loop", -1, true, false, false )
@@ -29,7 +30,8 @@ local GUIEditor = {
     window = {}
 }
 
-function openClothesWizard(ped)
+-- Talking to Melina opens her shop, "My designs" in the shop opens this window.
+function openDesigns(ped)
 	closeClothesWizard()
 
 	default_ped.ped = ped
@@ -52,11 +54,12 @@ function openClothesWizard(ped)
 		GUIEditor.button[4] = guiCreateButton(9, 68, 243, 32, "My faction designs.", false, GUIEditor.window[1])
 	end
 	GUIEditor.button[2] = guiCreateButton(9, 68+y, 243, 32, "Submit a new design proposal "..(isModerator(localPlayer) and '' or '($25)'), false, GUIEditor.window[1])
-	GUIEditor.button[3] = guiCreateButton(9, 104+y, 243, 32, "No, thanks.", false, GUIEditor.window[1])
+	GUIEditor.button[3] = guiCreateButton(9, 104+y, 243, 32, "Back to the shop.", false, GUIEditor.window[1])
 
 	addEventHandler('onClientGUIClick', GUIEditor.window[1], function ()
 		if source == GUIEditor.button[3] then
 			closeClothesWizard()
+			openClothesWizard(dupont_ped)
 		elseif source == GUIEditor.button[2] then
 			if isModerator(localPlayer) then
 				startWizard_1()
@@ -71,7 +74,6 @@ function openClothesWizard(ped)
 	end)
 
 	addEventHandler('account:changingchar', root, closeClothesWizard)
-	triggerServerEvent('clothes:pedSay', localPlayer, getElementData(dupont_ped, 'name'), 'greet')
 end
 
 function closeClothesWizard()

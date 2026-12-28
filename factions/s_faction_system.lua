@@ -861,6 +861,7 @@ function callbackInvitePlayer(invitedPlayer, factionID)
 		exports.anticheat:changeProtectedElementDataEx(invitedPlayer, "faction", factionInfo, false)
 		outputChatBox("Player " .. invitedPlayerNick:gsub("_", " ") .. " is now a member of faction '" .. tostring(theTeamName) .. "'.", client, 0, 255, 0)
 		exports.factions:sendNotiToAllFactionMembers(factionID, invitedPlayerNick:gsub("_", " ") .. " joined as a new member of your faction '" .. tostring(theTeamName) .. "'.")
+		RankDuties.onRankChange(dbid, factionID, nil, defaultRank)
 		triggerEvent("onPlayerJoinFaction", invitedPlayer, theTeam)
 		outputChatBox("You were set to Faction '" .. tostring(theTeamName) .. "'.", invitedPlayer, 255, 194, 14)
 	else
@@ -1251,6 +1252,7 @@ addEventHandler("Duty:RemoveLocation", resourceRoot, removeLocation)
 
 function removeDuty(removeID, factionID)
 	custom[tonumber(factionID)][tonumber(removeID)] = nil
+	RankDuties.forget(tonumber(removeID), tonumber(factionID))
 	mysql:query_free("DELETE FROM duty_custom WHERE id=" .. removeID)
 	exports.logs:dbLog(client, 35, "fa" .. tostring(factionID), "Removed duty #" .. removeID)
 	--outputChatBox("Custom Duty Loadout removed!", client, 0, 255, 0)
@@ -1367,6 +1369,7 @@ addEventHandler("faction-system.saveNewRank", root,
 			factionInfo[fID].rank = newRank
 			exports.anticheat:changeProtectedElementDataEx(thePlayer, "faction", factionInfo, true)
 		end	
+		RankDuties.onRankChange(charID, fID, oldRank, newRank)
 
 		local rankName = getRankName(newRank)
 		exports.factions:sendNotiToAllFactionMembers(fID, playerName:gsub("_", " ") .. " was "..highOrLow.." from '" .. getRankName(oldRank) .. "' to '" .. rankName .. "' by "..getPlayerName(client):gsub("_", " "))

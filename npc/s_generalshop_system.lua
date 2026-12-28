@@ -22,7 +22,7 @@ function createShopKeeper(x,y,z,interior,dimension,id,shoptype,rotation, skin, s
 	end
 
 	if shoptype == 17 then
-		if tonumber(dimension) == 0 and tonumber(interior) == 0 then
+		if tonumber(dimension) == 0 and tonumber(interior) == 0 and not isInMallArea(tonumber(x), tonumber(y), tonumber(z)) then
 			return false
 		end
 	end
@@ -177,8 +177,8 @@ function createGeneralshop(thePlayer, commandName, shoptype, skin, ...)
 		local _, _, rotation = getElementRotation(thePlayer)
 
 		if shoptype == 17 then
-			if dimension == 0 and interior == 0 then
-				outputChatBox("Custom shop must be created in a business interior.", thePlayer, 255, 0, 0)
+			if dimension == 0 and interior == 0 and not getShopProperty(thePlayer, true) then
+				outputChatBox("Custom shop must be created in a business interior, or in a store of the Verona Mall.", thePlayer, 255, 0, 0)
 				return false
 			end
 		end
@@ -213,7 +213,7 @@ function getNearbyGeneralshops(thePlayer, commandName)
 	local dimension = getElementDimension(thePlayer)
 	local count = 0
 
-	local id, entrance, exit, _, found = exports['interior_system']:findProperty(thePlayer, dimension)
+	local found = getShopProperty(thePlayer)
 	local status = (found and getElementData(found, "status")) or false
 
 	if (found and status.owner == getElementData(thePlayer, "dbid")) or exports.integration:isPlayerTrialAdmin(thePlayer) or exports.integration:isPlayerSupporter(thePlayer) then
@@ -246,7 +246,8 @@ addCommandHandler("nearbyshops", getNearbyGeneralshops, false, false)
 addCommandHandler("nearbynpcs", getNearbyGeneralshops, false, false)
 function moveNPCshop(thePlayer, commandName, value)
 	local dim = getElementDimension(thePlayer)
-	local interior = exports.pool:getElement("interior", dim)
+	local interior = getShopProperty(thePlayer)
+	local isStaff = exports.integration:isPlayerTrialAdmin(thePlayer) or exports.integration:isPlayerSupporter(thePlayer)
 	if (exports.integration:isPlayerTrialAdmin(thePlayer) or exports.integration:isPlayerSupporter(thePlayer) or (interior and getElementData(interior, "status").owner == getElementData(thePlayer, "dbid"))) then
 
 	if not tonumber(value) then
@@ -268,6 +269,9 @@ function moveNPCshop(thePlayer, commandName, value)
 		return
 	elseif getElementDimension(foundShop) ~= dim then
 		outputChatBox("The shop must be in the same interior as you are trying to move it to.", thePlayer, 255, 0, 0)
+		return
+	elseif not isStaff and getShopProperty(foundShop) ~= interior then
+		outputChatBox("You can only move a shop inside your own store.", thePlayer, 255, 0, 0)
 		return
 	end
 
@@ -632,7 +636,7 @@ addEventHandler( "shop:buy", resourceRoot, function( index )
 	updateItems( shoptype, race, gender ) -- should modify /shop/ too, as shop is a reference to g_shops[type].
 
 	-- get some info about int
-	local interior = exports.pool:getElement('interior', getElementDimension( source ))
+	local interior = getShopProperty( source )
 	local status, supplies = {}, {}
 	if interior then
 		status = getElementData(interior, "status")
@@ -904,6 +908,10 @@ function updateShopSupplies(interiorID, supplies, thePlayer, cost, pedName)
 	if not status or not status.supplies then
 		return false
 	end
+	local isMallStore = getElementType(source) == "mallstore"
+	if isMallStore and not exports.mods:isInChargeOfMallStore(thePlayer, source) then
+		return false
+	end
 
 	-- The owner pays upfront in cash.
 	if not exports.global:takeMoney(thePlayer, cost) then
@@ -920,7 +928,12 @@ function updateShopSupplies(interiorID, supplies, thePlayer, cost, pedName)
 		end
 	end
 
-	local query = mysql:query_free("UPDATE interiors SET supplies='" .. mysql:escape_string(toJSON(updateSupplies)) .. "' WHERE id='" .. interiorID .. "'")
+	local query
+	if isMallStore then
+		query = exports.mods:saveMallSupplies(source, toJSON(updateSupplies))
+	else
+		query = mysql:query_free("UPDATE interiors SET supplies='" .. mysql:escape_string(toJSON(updateSupplies)) .. "' WHERE id='" .. interiorID .. "'")
+	end
 	if query then
 		status.supplies = toJSON(updateSupplies)
 		setElementData(source, "status", status)

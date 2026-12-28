@@ -18,4 +18,6 @@
 	<script src="leo-impound/impound_c.lua" type="client" />
 	<script src="leo-impound/impound_g.lua" type="shared" />
 	<export function="getImpoundLanes" type="server" />
+	<script src="leo-impound/s_station_lot.lua" type="server" />
+	<export function="setStationLot" type="server" />
 </meta>

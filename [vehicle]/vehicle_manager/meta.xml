@@ -9,7 +9,16 @@
 	<script src="s_vehicle_logs.lua" type="server" /> 
 	
 	<script src="vehicle-library/s_vehicle_library.lua" type="server" />
+	<script src="vehicle-library/c_library_ui.lua" type="client" />
+	<script src="vehicle-library/c_library_studio.lua" type="client" />
 	<script src="vehicle-library/c_vehicle_library.lua" type="client" />
+	<script src="vehicle-library/c_library_form.lua" type="client" />
+	<script src="vehicle-library/c_make_vehicle.lua" type="client" />
+	<file src="vehicle-library/segoe.ttf" />
+	<file src="vehicle-library/studio.dff" />
+	<file src="vehicle-library/studio.txd" />
+	<file src="vehicle-library/studio.col" />
+	<file src="vehicle-library/studio.fx" />
 	
 	<script src="vehicle-handling-editor/c_handling_system.lua" type="client" />
     <script src="vehicle-handling-editor/s_handling_system.lua" type="server" />
@@ -35,6 +44,11 @@
 	<script src="tuning/c_admin_tuning.lua" type="client" />
 	
 	<export function="addVehicleLogs" type="server"/>
+	<export function="getTuningParts" type="shared"/>
+	<export function="canVehicleBeTuned" type="shared"/>
+	<export function="installVehicleTuning" type="server"/>
+	<export function="setVehicleTuning" type="server"/>
+	<export function="createTestDriveVehicle" type="server"/>
 	<export function="loadCustomVehProperties" type="server"/>
 	<export function="getInfoFromVehShopID" type="server"/>
 	<export function="systemDeleteVehicle" type="server"/>

@@ -40,3 +40,16 @@ _t*.txt
 # Independent sub-projects (separate repositories)
 /admin-panel/
 
+# Written by the server: /setuplses was used
+/es-system/buildings/built.txt
+
+# Written by the server: /setupstation was used
+/pd-system/station/built.txt
+/tow-system/leo-impound/station.txt
+
+# Written by the server: the ranks and duty packages from before /setuplspd
+/factions/setup/*_before.json
+
+# The logos and adverts of the Verona Mall: pictures of real brands stay on the server
+/mods/mall/pictures/*
+!/mods/mall/pictures/README.txt

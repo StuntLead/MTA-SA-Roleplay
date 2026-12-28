@@ -102,6 +102,112 @@
 	<file src="verona/mallb_laW02.col"/>
 	<script src="s_mall.lua" type="server"/>
 
+	<!-- Verona Mall: stores and look -->
+	<script src="mall/g_mall_stores.lua" type="shared"/>
+	<script src="mall/g_mall_bags.lua" type="shared"/>
+	<script src="mall/g_mall_cars.lua" type="shared"/>
+	<script src="mall/s_mall_stores.lua" type="server"/>
+	<script src="mall/s_mall_pictures.lua" type="server"/>
+	<script src="mall/s_mall_bags.lua" type="server"/>
+	<script src="mall/s_mall_cars.lua" type="server"/>
+	<script src="mall/s_mall_garage.lua" type="server"/>
+	<script src="mall/c_mall_tools.lua" type="client"/>
+	<script src="mall/c_mall_panel.lua" type="client"/>
+	<script src="mall/c_mall_prompt.lua" type="client"/>
+	<script src="mall/c_mall_displays.lua" type="client"/>
+	<script src="mall/c_mall_window.lua" type="client"/>
+	<script src="mall/c_mall_pictures.lua" type="client"/>
+	<script src="mall/c_mall_look.lua" type="client"/>
+	<script src="mall/c_mall_music.lua" type="client"/>
+	<script src="mall/c_mall_bags.lua" type="client"/>
+	<script src="mall/c_mall_bags_window.lua" type="client"/>
+	<script src="mall/c_mall_shop.lua" type="client"/>
+	<script src="mall/c_mall_boutiques.lua" type="client"/>
+	<script src="mall/c_mall_carry.lua" type="client"/>
+	<script src="mall/c_mall_showroom.lua" type="client"/>
+	<script src="mall/c_mall_designer.lua" type="client"/>
+	<script src="mall/c_mall_cars_window.lua" type="client"/>
+	<export function="getMallStore" type="shared"/>
+	<export function="saveMallSupplies" type="server"/>
+	<export function="isInChargeOfMallStore" type="server"/>
+	<export function="hasMallBag" type="client"/>
+	<export function="showMallBag" type="client"/>
+	<file src="mall/models/mall_premium_cars.col"/>
+	<file src="mall/models/mall_premium_cars.dff"/>
+	<file src="mall/models/mall_garage.col"/>
+	<file src="mall/models/mall_garage.dff"/>
+	<file src="mall/models/premium.txd"/>
+	<file src="mall/files/tint.fx"/>
+	<file src="mall/files/music-premium-cars.wav"/>
+	<file src="mall/models/bag_chanel.col"/>
+	<file src="mall/models/bag_chanel.dff"/>
+	<file src="mall/models/bag_gucci.col"/>
+	<file src="mall/models/bag_gucci.dff"/>
+	<file src="mall/models/bag_hermes.col"/>
+	<file src="mall/models/bag_hermes.dff"/>
+	<file src="mall/models/bag_kate_spade.col"/>
+	<file src="mall/models/bag_kate_spade.dff"/>
+	<file src="mall/models/bag_louis_vuitton.col"/>
+	<file src="mall/models/bag_louis_vuitton.dff"/>
+	<file src="mall/models/bag_prada.col"/>
+	<file src="mall/models/bag_prada.dff"/>
+	<file src="mall/models/bags.txd"/>
+	<file src="mall/models/boutiques.txd"/>
+	<file src="mall/models/mall.txd"/>
+	<file src="mall/models/mall_chanel.col"/>
+	<file src="mall/models/mall_chanel.dff"/>
+	<file src="mall/models/mall_fronts_down.col"/>
+	<file src="mall/models/mall_fronts_down.dff"/>
+	<file src="mall/models/mall_fronts_up.col"/>
+	<file src="mall/models/mall_fronts_up.dff"/>
+	<file src="mall/models/mall_glass.col"/>
+	<file src="mall/models/mall_glass.dff"/>
+	<file src="mall/models/mall_glass_inside.col"/>
+	<file src="mall/models/mall_glass_inside.dff"/>
+	<file src="mall/models/mall_gucci.col"/>
+	<file src="mall/models/mall_gucci.dff"/>
+	<file src="mall/models/mall_hermes.col"/>
+	<file src="mall/models/mall_hermes.dff"/>
+	<file src="mall/models/mall_kate_spade.col"/>
+	<file src="mall/models/mall_kate_spade.dff"/>
+	<file src="mall/models/mall_louis_vuitton.col"/>
+	<file src="mall/models/mall_louis_vuitton.dff"/>
+	<file src="mall/models/mall_prada.col"/>
+	<file src="mall/models/mall_prada.dff"/>
+	<file src="mall/models/mall_shutter_small.col"/>
+	<file src="mall/models/mall_shutter_small.dff"/>
+	<file src="mall/models/mall_shutter_wide.col"/>
+	<file src="mall/models/mall_shutter_wide.dff"/>
+	<file src="mall/models/mall_things_down.col"/>
+	<file src="mall/models/mall_things_down.dff"/>
+	<file src="mall/models/mall_things_up.col"/>
+	<file src="mall/models/mall_things_up.dff"/>
+	<file src="mall/files/Anton.ttf"/>
+	<file src="mall/files/bag-croc.jpg"/>
+	<file src="mall/files/bag-pattern.fx"/>
+	<file src="mall/files/bag-picture.fx"/>
+	<file src="mall/files/bag.fx"/>
+	<file src="mall/files/flowers.png"/>
+	<file src="mall/files/logo.fx"/>
+	<file src="mall/files/map.fx"/>
+	<file src="mall/files/music-chanel.wav"/>
+	<file src="mall/files/music-gucci.wav"/>
+	<file src="mall/files/music-hermes.wav"/>
+	<file src="mall/files/music-kate-spade.wav"/>
+	<file src="mall/files/music-louis-vuitton.wav"/>
+	<file src="mall/files/music-prada.wav"/>
+	<file src="mall/files/music.wav"/>
+	<file src="mall/files/picture.fx"/>
+	<file src="mall/files/poster-1.jpg"/>
+	<file src="mall/files/poster-2.jpg"/>
+	<file src="mall/files/poster-3.jpg"/>
+	<file src="mall/files/poster-4.jpg"/>
+	<file src="mall/files/premium-cars.png"/>
+	<file src="mall/files/screen-1.jpg"/>
+	<file src="mall/files/screen-2.jpg"/>
+	<file src="mall/files/screen-3.jpg"/>
+	<file src="mall/files/shutter.wav"/>
+
 	<!-- Christmas (Exciter) -->
 	<file src="xmas/artict1.txd"/>
 	<file src="xmas/artict1.dff"/>

@@ -751,11 +751,24 @@ function useItem(itemSlot, additional)
 			outputChatBox("Place this alarm system in a vehicle inventory to install it.", source, 0, 255, 0)
 		elseif itemID == 276 then
 			outputChatBox("Place this dash cam in your vehicle's inventory to install it. Then watch it with the Dash Cam app on your phone.", source, 0, 255, 0)
+		elseif itemID == 277 then
+			outputChatBox("Stand at the locked door of a burning building and press E to break it open.", source, 255, 194, 14)
+		elseif itemID == 279 or itemID == 280 then
+			outputChatBox("Keep it in your pocket and take a seat on a ride at the Santa Maria Fun Pier.", source, 255, 194, 14)
+		elseif itemID == 278 then
+			local police = getResourceFromName("pd-system")
+			if police and getResourceState(police) == "running" then
+				triggerEvent("drone:use", source, items[itemSlot][3], itemValue)
+			end
 		elseif itemID == 132 then
-			takeItemFromSlot(source, itemSlot)
-			outputChatBox("You took your " .. itemValue .. " prescription.", source)
-			triggerEvent('sendAme', source, "takes some prescription medicine.")
-			exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 4000, false, true, true)
+			local hospital = getResourceFromName("es-system")
+			local isMedicine = hospital and getResourceState(hospital) == "running" and exports["es-system"]:takeMedicine(source, itemSlot, itemValue)
+			if not isMedicine then -- a bottle for roleplay only
+				takeItemFromSlot(source, itemSlot)
+				outputChatBox("You took your " .. itemValue .. " prescription.", source)
+				triggerEvent('sendAme', source, "takes some prescription medicine.")
+				exports.global:applyAnimation(source, "VENDING", "VEND_Drink_P", 4000, false, true, true)
+			end
 		elseif itemID == 134 then
 			outputChatBox("$" .. exports.global:formatMoney(itemValue) .. " of currency.", source)
 		elseif itemID == 137 then -- New snake cam, Adams

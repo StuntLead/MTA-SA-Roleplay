@@ -7,6 +7,12 @@ setElementInterior(rosie, 6)
 --setPedAnimation(rosie, "INT_OFFICE", "OFF_Sit_Idle_Loop", -1, true, false, false)
 setElementData(rosie, "talk", 1, false)
 setElementData(rosie, "name", "Rosie Jenkins", false)
+-- After /setuplses she works in the new hospital, see buildings/s_npcs.lua.
+addEventHandler("lses:built", resourceRoot, function()
+	if isElement(rosie) then
+		destroyElement(rosie)
+	end
+end)
 --[[
 local jacob = createPed(277, -1794.3291015625, 647.0517578125, 960.38513183594)
 local lsesOptionMenu = nil
@@ -80,6 +86,7 @@ function pedDialog_hospital(ped)
 		destroyElement(pedDialogWindow)
 	end
 	pedDialogWindow = guiCreateWindow(x, y, width, height, "Hospital Front Desk", false)
+	showCursor(true)
 
 	b1 = guiCreateButton(10, 30, width-20, 40, "I need a doctor now, someone's dying!", false, pedDialogWindow)
 	addEventHandler("onClientGUIClick", b1,
@@ -122,7 +129,7 @@ function pedDialog_hospital(ped)
 		function()
 			endDialog()
 			if thePed then
-				triggerServerEvent("lses:ped:outputchat", getResourceRootElement(), thePed, "local", "Please head to the Inpatient Services room, down the hall and first elevator on the left. A nurse will be there to assist you.")
+				triggerServerEvent("lses:ped:outputchat", getResourceRootElement(), thePed, "local", "The patient rooms are on the first floor, please take the elevator in the corridor. A nurse will be there to assist you.")
 			end
 		end, false)
 
@@ -153,9 +160,7 @@ function pedDialog_hospital(ped)
 	b7 = guiCreateButton(10, 300, width-20, 40, "Uhm. Never mind.", false, pedDialogWindow)
 	addEventHandler("onClientGUIClick", b7, pedDialog_hospital_noHelp, false)
 
-	--showCursor(true)
-
-	triggerServerEvent("airport:ped:outputchat", getResourceRootElement(), thePed, "local", "Welcome to the LSIA reception. Can I help you?")
+	triggerServerEvent("lses:ped:outputchat", getResourceRootElement(), thePed, "local", "Welcome to All Saints General Hospital. How can I help you?")
 end
 addEvent("lses:ped:hospitalfrontdesk", true)
 addEventHandler("lses:ped:hospitalfrontdesk", getRootElement(), pedDialog_hospital)
@@ -164,8 +169,10 @@ function endDialog()
 	if pedDialogWindow and isElement(pedDialogWindow) then
 		destroyElement(pedDialogWindow)
 		pedDialogWindow = nil
+		showCursor(false)
 	end
 end
+addEventHandler("onClientPlayerWasted", localPlayer, endDialog)
 
 function pedDialog_hospital_noHelp()
 	endDialog()

@@ -443,6 +443,50 @@ function getInfoFromVehShopID(vehShopID)
 	return false
 end
 
+-- Makes a new vehicle ready for a test drive of player: only they can drive it, and it has no real ID.
+function setupTestVehicle(veh, vehShopData, player, isEngineOn)
+	--ALLOCATE TEMP VEH ID
+	totalTempVehicles = totalTempVehicles + 1
+	local dbid = (-totalTempVehicles)
+	exports.pool:allocateElement(veh, dbid)
+
+	setVehicleOverrideLights(veh, 1)
+	setVehicleEngineState(veh, isEngineOn)
+	setVehicleFuelTankExplodable(veh, false)
+	setVehicleVariant(veh, exports.vehicle:getRandomVariant(getElementModel(veh)))
+
+	exports.anticheat:changeProtectedElementDataEx(veh, "dbid", dbid)
+	exports.anticheat:setEld( veh, "fuel", exports.vehicle_fuel:getMaxFuel(veh) )
+	exports.anticheat:setEld(veh, "Impounded", 0, 'all')
+	exports.anticheat:changeProtectedElementDataEx(veh, "engine", isEngineOn and 1 or 0, false)
+	exports.anticheat:changeProtectedElementDataEx(veh, "enginebroke", 0, false)
+	exports.anticheat:changeProtectedElementDataEx(veh, "faction", -1)
+	exports.anticheat:changeProtectedElementDataEx(veh, "owner", -1, false)
+	exports.anticheat:changeProtectedElementDataEx(veh, "job", 0, false)
+	exports.anticheat:changeProtectedElementDataEx(veh, "handbrake", 0, true)
+	--Custom properties
+	exports.anticheat:changeProtectedElementDataEx(veh, "brand", vehShopData.vehbrand, true)
+	exports.anticheat:changeProtectedElementDataEx(veh, "maximemodel", vehShopData.vehmodel, true)
+	exports.anticheat:changeProtectedElementDataEx(veh, "year", vehShopData.vehyear, true)
+	exports.anticheat:changeProtectedElementDataEx(veh, "vehicle_shop_id", vehShopData.id, true)
+
+	exports.anticheat:changeProtectedElementDataEx(veh, "isTestDriveCar", player)
+
+	exports['vehicle-interiors']:add( veh )
+
+	loadHandlingToVeh(veh, vehShopData.handling)
+end
+
+-- Exported, for the test drive of other resources. They put the player into it and destroy it in the end.
+function createTestDriveVehicle(vehShopID, player, x, y, z, rotation, plate)
+	local vehShopData = getInfoFromVehShopID(vehShopID)
+	local veh = vehShopData and createVehicle(tonumber(vehShopData.vehmtamodel), x, y, z, 0, 0, rotation, plate)
+	if veh then
+		setupTestVehicle(veh, vehShopData, player, true)
+	end
+	return veh or false
+end
+
 function createTestVehicle(vehShopID, thePed, fromVehLib)
 	local vehShopData = getInfoFromVehShopID(vehShopID)
 	if not vehShopData then
@@ -516,40 +560,10 @@ function createTestVehicle(vehShopID, thePed, fromVehLib)
 	local rx, ry, rz = getElementRotation(client)
 	local savepos = {getElementInterior(client),getElementDimension(client), px, py, pz , rx, ry, rz}
 
-	--ALLOCATE TEMP VEH ID
-	totalTempVehicles = totalTempVehicles + 1
-	local dbid = (-totalTempVehicles)
-	exports.pool:allocateElement(veh, dbid)
-
-	setVehicleOverrideLights(veh, 1)
-	setVehicleEngineState(veh, not fromVehLib)
-	setVehicleFuelTankExplodable(veh, false)
-	setVehicleVariant(veh, exports.vehicle:getRandomVariant(getElementModel(veh)))
-
-	exports.anticheat:changeProtectedElementDataEx(veh, "dbid", dbid)
-	exports.anticheat:setEld( veh, "fuel", exports.vehicle_fuel:getMaxFuel(veh) )
-	exports.anticheat:setEld(veh, "Impounded", 0, 'all')
-	exports.anticheat:changeProtectedElementDataEx(veh, "engine", fromVehLib and 0 or 1, false)
-	exports.anticheat:changeProtectedElementDataEx(veh, "enginebroke", 0, false)
-	exports.anticheat:changeProtectedElementDataEx(veh, "faction", -1)
-	exports.anticheat:changeProtectedElementDataEx(veh, "owner", -1, false)
-	exports.anticheat:changeProtectedElementDataEx(veh, "job", 0, false)
-	exports.anticheat:changeProtectedElementDataEx(veh, "handbrake", 0, true)
-	--Custom properties
-	exports.anticheat:changeProtectedElementDataEx(veh, "brand", vehShopData.vehbrand, true)
-	exports.anticheat:changeProtectedElementDataEx(veh, "maximemodel", vehShopData.vehmodel, true)
-	exports.anticheat:changeProtectedElementDataEx(veh, "year", vehShopData.vehyear, true)
-	exports.anticheat:changeProtectedElementDataEx(veh, "vehicle_shop_id", vehShopData.id, true)
-
-	exports.anticheat:changeProtectedElementDataEx(veh, "isTestDriveCar", client)
-
-	exports['vehicle-interiors']:add( veh )
+	setupTestVehicle(veh, vehShopData, client, not fromVehLib)
 
 	exports.anticheat:changeProtectedElementDataEx(client, "testdrivepos", savepos , false)
 	triggerClientEvent(client, "veh-manager:handling:testdrivetimerGUI", client, veh, timeLimited, thePed)
-
-	--Load Handlings
-	loadHandlingToVeh(veh, vehShopData.handling)
 
 	--WRAP PLAYER INTO TEST CAR
 	removePedFromVehicle(client)

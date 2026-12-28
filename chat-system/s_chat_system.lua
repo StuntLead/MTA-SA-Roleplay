@@ -526,9 +526,11 @@ function radio(source, radioID, message, cmd)
 				local outputInt = getElementInterior(source)
 				local outputDim = getElementDimension(source)
 				local allowedFactions = {
+					2, --LSES
 					164, --Hospital
 				}
 				hospitalInteriors = {
+					[19]=true, --All Saints General Hospital, see es-system/buildings
 					[2352]=true,
 					[2353]=true,
 					[2354]=true,
@@ -2354,7 +2356,10 @@ function payPlayer(thePlayer, commandName, targetPlayerNick, amount)
 
 				local distance = getDistanceBetweenPoints3D(x, y, z, tx, ty, tz)
 
-				if (distance<=10 and not getElementData(targetPlayer, "reconx")) then
+				local prison = getResourceFromName("prison-system")
+				if prison and getResourceState(prison) == "running" and exports["prison-system"]:isVisiting(thePlayer) then
+					outputChatBox("You can't give anything to anyone in the visiting room.", thePlayer, 255, 0, 0)
+				elseif (distance<=10 and not getElementData(targetPlayer, "reconx")) then
 					amount = math.floor(math.abs(tonumber(amount)))
 
 					local hoursplayed = getElementData(thePlayer, "hoursplayed")

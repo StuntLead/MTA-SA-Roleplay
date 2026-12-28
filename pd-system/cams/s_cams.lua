@@ -1,5 +1,5 @@
 --[[
-	Body cams and dash cams: which ones there are, who can see them, and watching them live.
+	Body cams, dash cams and drones: which ones there are, who can see them, and watching them live.
 
 	/bodycam	LSPD on duty: turns the own body cam on or off.
 	/checkcctv	LSPD on duty: the window with the CCTVs also has the body cams, the dash cams of LSPD cars and recordings.
@@ -7,7 +7,7 @@
 	Every LSPD car has a dash cam. Other cars need the dash cam item (Cams.ITEM) in their inventory, and only their owner
 	sees the pictures, with the Dash Cam app on their phone. For a faction's car that is the leader of the faction.
 
-	A camera is simply the element that has it: a player with a body cam or a vehicle with a dash cam.
+	A camera is simply the element that has it: a player with a body cam, a vehicle with a dash cam or a drone.
 ]]
 
 local SCAN_INTERVAL = 3000
@@ -51,12 +51,18 @@ function Cams.canSee(player, camera, asOwner)
 	elseif not isOnDuty(player) then
 		return false
 	end
-	return kind == "player" and bodyCams[camera] == true or kind == "vehicle" and isLSPDCar(camera)
+	return kind == "player" and bodyCams[camera] == true or kind == "vehicle" and isLSPDCar(camera) or kind == "drone" and Drones.exists(camera)
+end
+
+function Cams.isWatching(player, camera)
+	return live[player] ~= nil and live[player].camera == camera
 end
 
 function Cams.getName(camera)
 	if getElementType(camera) == "player" then
 		return (getPlayerName(camera):gsub("_", " "))
+	elseif Cams.isDrone(camera) then
+		return "Drone of " .. Drones.getName(camera)
 	end
 	local plate = getElementData(camera, "plate")
 	return exports.global:getVehicleName(camera) .. (plate and " (" .. tostring(plate) .. ")" or "")
@@ -67,27 +73,49 @@ function Cams.getArea(camera)
 end
 
 local function isInUse(camera)
+	if Cams.isDrone(camera) then
+		return Drones.isFlying(camera)
+	end
 	return getElementType(camera) == "player" or next(getVehicleOccupants(camera) or {}) ~= nil
 end
 
-local function getEntry(camera)
-	local isBody = getElementType(camera) == "player"
+local function getDroneEntry(camera)
 	return {
 		camera = camera,
-		id = tonumber(getElementData(camera, "dbid")) or 0,
-		kind = isBody and "Body cam" or "Dash cam",
-		name = Cams.getName(camera),
+		id = 0,
+		kind = "Drone",
+		name = Drones.getName(camera),
 		area = Cams.getArea(camera),
 		isInUse = isInUse(camera),
-		status = isBody and (getPedOccupiedVehicle(camera) and "In a car" or "On foot") or isInUse(camera) and "Driving" or "Parked",
+		status = Drones.getStatus(camera),
 		seconds = Recorder.getSeconds(camera),
 	}
 end
 
+local function getEntry(camera)
+	if Cams.isDrone(camera) then
+		return getDroneEntry(camera)
+	end
+	local isBody, isHelicopter = getElementType(camera) == "player", HeliCam.isIn(camera)
+	return {
+		camera = camera,
+		id = tonumber(getElementData(camera, "dbid")) or 0,
+		kind = isBody and "Body cam" or isHelicopter and "Helicopter" or "Dash cam",
+		name = Cams.getName(camera),
+		area = Cams.getArea(camera),
+		isInUse = isInUse(camera),
+		status = isBody and (getPedOccupiedVehicle(camera) and "In a car" or "On foot") or not isInUse(camera) and "Parked"
+			or isHelicopter and (HeliCam.isInUse(camera) and "Camera in use" or "Flying") or "Driving",
+		seconds = Recorder.getSeconds(camera),
+	}
+end
+
+local KIND_ORDER = { ["Drone"] = 1, ["Helicopter"] = 2, ["Body cam"] = 3, ["Dash cam"] = 4 }
+
 local function sortEntries(list)
 	table.sort(list, function(a, b)
 		if a.kind ~= b.kind then
-			return a.kind == "Body cam"
+			return KIND_ORDER[a.kind] < KIND_ORDER[b.kind]
 		elseif a.isInUse ~= b.isInUse then
 			return a.isInUse
 		elseif a.name ~= b.name then
@@ -98,9 +126,12 @@ local function sortEntries(list)
 	return list
 end
 
--- The body cams and dash cams of the LSPD
+-- The drones, body cams and dash cams of the LSPD
 function Cams.getPoliceList()
 	local list = {}
+	for _, drone in ipairs(Drones.getAll()) do
+		list[#list + 1] = getEntry(drone)
+	end
 	for player in pairs(bodyCams) do
 		list[#list + 1] = getEntry(player)
 	end
@@ -134,13 +165,21 @@ local function findCameras()
 	for player in pairs(bodyCams) do
 		cameras[player] = true
 	end
+	for _, drone in ipairs(Drones.getAll()) do
+		cameras[drone] = true
+	end
 	Recorder.setCameras(cameras)
 end
+Cams.refresh = findCameras
 
 -- WATCHING LIVE
 
 -- Used by the client for as long as it doesn't have the car or officer itself, because they are too far away
 local function getPlace(camera)
+	if Cams.isDrone(camera) then
+		local x, y, z, heading, pitch = Drones.getPlace(camera)
+		return { x = x, y = y, z = z, rx = pitch, ry = 0, rz = heading }
+	end
 	local x, y, z = getElementPosition(camera)
 	local rx, ry, rz = getElementRotation(camera)
 	return { x = x, y = y, z = z, rx = rx, ry = ry, rz = rz }
@@ -149,13 +188,14 @@ end
 local function showLive(player, camera)
 	local session = live[player]
 	session.camera = camera
-	local isBody = getElementType(camera) == "player"
+	local isBody, isDrone = getElementType(camera) == "player", Cams.isDrone(camera)
 	Watching.show(player, getElementInterior(camera), getElementDimension(camera))
 	triggerClientEvent(player, "cams:startLive", resourceRoot, {
 		camera = camera,
 		place = getPlace(camera),
 		isBody = isBody,
-		title = isBody and "LSPD BODY CAM" or session.isOwner and "DASH CAM" or "LSPD DASH CAM",
+		isDrone = isDrone,
+		title = isDrone and "LSPD DRONE" or HeliCam.isIn(camera) and "LSPD HELICOPTER" or isBody and "LSPD BODY CAM" or session.isOwner and "DASH CAM" or "LSPD DASH CAM",
 		name = Cams.getName(camera),
 		area = Cams.getArea(camera),
 	})
@@ -167,6 +207,8 @@ function Cams.watch(player, camera, asOwner)
 		return "That camera is not available."
 	elseif camera == player then
 		return "That is your own body cam."
+	elseif Cams.isDrone(camera) and not Drones.isFlying(camera) then
+		return "The drone has landed. You can still replay or save its last 3 minutes."
 	end
 	local problem = Watching.getProblem(player, "a camera")
 	if problem then
@@ -198,6 +240,8 @@ local function checkLive()
 			stopLive(player) -- an admin moved them
 		elseif not Cams.canSee(player, camera, session.isOwner) then
 			stopLive(player, "The signal of the camera was lost.")
+		elseif Cams.isDrone(camera) and not Drones.isFlying(camera) then
+			stopLive(player, Drones.getStatus(camera) == "Landed" and "The drone has landed." or "The signal of the drone was lost.")
 		else
 			if getElementInterior(camera) ~= getElementInterior(player) or getElementDimension(camera) ~= getElementDimension(player) then
 				Watching.show(player, getElementInterior(camera), getElementDimension(camera))
@@ -316,7 +360,7 @@ addEventHandler("chat:said", root, function(name, message, language, languageNam
 	name, languageName = tostring(name or "Someone"), tostring(languageName or "?")
 
 	local function canHear(camera)
-		if not isElement(camera) then
+		if not isElement(camera) or Cams.isDrone(camera) then -- a drone has no microphone, its rotors are too loud
 			return false
 		elseif closedVehicle then
 			return camera == closedVehicle or getElementType(camera) == "player" and getPedOccupiedVehicle(camera) == closedVehicle

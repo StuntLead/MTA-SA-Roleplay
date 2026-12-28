@@ -1,6 +1,5 @@
 -- MAXIME / 2015.1.31
-local lanes = {}
-local impounderCol = {
+impounderCol = { -- s_station_lot.lua changes the one of the LSPD
 	[1] = createColCuboid ( 1540.2113037109, -1616.1185302734, 10, 23, 12.5, 7),
 	[50] = createColCuboid ( 607.63671875, -614.357421875, 14, 20, 50, 10 ),
 	[4] = createColCuboid ( 2727.73828125, -2564.3408203125, 12.600810050964, 13.2, 23, 5.5 ),
@@ -30,7 +29,7 @@ releasePositions = {
         { 2669.2587890625, -2523.052734375, 13.27708530426, 0, 0, 90 },
         { 2669.2841796875, -2519.6826171875, 13.273972511292, 0, 0, 90 },
         { 2669.3173828125, -2516.3486328125, 13.272769927979, 0, 0, 90 },
-        { 2692.251953125, -2534.84765625, 13.34419631958, 154.5 },
+        { 2692.251953125, -2534.84765625, 13.34419631958, 0, 0, 154.5 },
         { 2695.4345703125, -2536.3798828125, 13.342967987061, 0, 0, 154.50549316406 },
         { 2698.662109375, -2538.173828125, 13.341193199158, 0, 0, 154.50549316406 },
         { 2701.9111328125, -2539.7822265625, 13.340803146362, 0, 0, 154.50549316406 },
@@ -120,6 +119,37 @@ end
 addEvent("tow:pedSay", true)
 addEventHandler("tow:pedSay", root, pedSay)
 
+-- Who takes cars, the badge an officer needs for it, and who gives them back.
+local IMPOUNDERS = {
+	["LSPD"] = { ped = "Justin Borunda", badge = 64, faction = 1 },
+	["SCoSA"] = { ped = "Bobby Jones", badge = 156, faction = 50 },
+	["RT"] = { ped = "Jacob Garcia", badge = 82, faction = 4 },
+}
+local RELEASERS = { ["Sergeant K. Johnson"] = 1, ["Robert Dunston"] = 50, ["Greer Reid"] = 4 }
+local COST_PER_DAY, RT_COST_PER_DAY = 75, 125
+local MAX_DAYS, MAX_FINE = 500, 50000
+local MAX_DISTANCE = 30 -- metres between the officer and the car
+
+-- The day of the year, which is how a car remembers when it was impounded. 0 would mean that it isn't impounded.
+local function getToday()
+	return math.max(1, getRealTime().yearday)
+end
+
+local function getDaysSince(day)
+	local days = getToday() - (tonumber(day) or 0)
+	return days < 0 and days + 365 or days -- it was last year
+end
+
+local function toWhole(value, maximum)
+	value = tonumber(value)
+	return value and value >= 0 and value <= maximum and math.floor(value) or nil
+end
+
+local function getReleaseCost(vehicle, lane, factionId)
+	local days = math.max(1, getDaysSince(getElementData(vehicle, "Impounded")))
+	return days * (factionId == 4 and RT_COST_PER_DAY or COST_PER_DAY) + math.max(0, math.floor(tonumber(lane.fine) or 0))
+end
+
 function getVehicleWithinBooth(factionId)
 	for i, veh in pairs(getElementsWithinColShape(impounderCol[factionId], "vehicle")) do
 		if getElementData(veh, "faction") ~= factionId and getElementData(veh, "Impounded") == 0 then
@@ -175,18 +205,27 @@ addEvent("tow:openImpGui", true)
 addEventHandler("tow:openImpGui", root, openImpGui)
 
 function leoStartImpounding(dep, vehid, laneNumber, days, fine, first, last, badge, rank, vehName, plate, vin, volations, location, other)
-	local factionId = 1
-	local pedName = "Justin Borunda"
-	if dep == "LSPD" then
-		pedName = "Justin Borunda"
-		factionId = 1
-	elseif dep == "SCoSA" then
-		pedName = "Bobby Jones"
-		factionId = 50
-	elseif dep == "RT" then
-		pedName = "Jacob Garcia"
-		factionId = 4
+	local impounder = IMPOUNDERS[dep]
+	if not impounder or client and client ~= source then
+		return false
 	end
+	local pedName, factionId = impounder.ped, impounder.faction
+	local function refuse(convoId)
+		exports.global:sendLocalText( source, " [English] "..pedName.." says: "..getConvoText(convoId), 255, 255, 255, 10 )
+		triggerClientEvent(source, "tow:reEnableImpGui", source)
+		return false
+	end
+	if not exports.global:hasItem(source, impounder.badge) then
+		return refuse('nobadge')
+	end
+	vehid, days, fine = tonumber(vehid), toWhole(days, MAX_DAYS), toWhole(fine, MAX_FINE)
+	if not days then
+		return refuse('invalid_days')
+	elseif not fine then
+		return refuse('invalid_fine')
+	end
+	laneNumber, vehName, volations, location, other = tostring(laneNumber), tostring(vehName), tostring(volations), tostring(location), tostring(other)
+	first, last, badge, rank = tostring(first), tostring(last), tostring(badge), tostring(rank)
 
 	local freeLane, used, total = getAFreeLane(factionId)
 	if not freeLane or freeLane.veh ~= "0" then
@@ -195,15 +234,15 @@ function leoStartImpounding(dep, vehid, laneNumber, days, fine, first, last, bad
 		return false
 	end
 
-	local veh = exports.pool:getElement("vehicle", vehid)
-	if getVehicleWithinBooth(factionId) ~= veh then
+	local veh = vehid and exports.pool:getElement("vehicle", vehid)
+	if not veh or getVehicleWithinBooth(factionId) ~= veh or getDistanceBetweenElements(source, veh) > MAX_DISTANCE then
 		triggerClientEvent(source, "tow:reEnableImpGui", source, true)
 		exports.global:sendLocalText( source, " [English] "..pedName.." says: "..getConvoText('one_car_at_once'), 255, 255, 255, 10 )
 		return false
 	end
 	--unlock it
 	local time = getRealTime()
-    exports.anticheat:setEld(veh, "Impounded", time.yearday, 'all')
+    exports.anticheat:setEld(veh, "Impounded", getToday(), 'all')
     setVehicleLocked(veh, false)
     exports.anticheat:changeProtectedElementDataEx(veh, "enginebroke", 1, false)
     setVehicleEngineState(veh, false)
@@ -218,8 +257,8 @@ function leoStartImpounding(dep, vehid, laneNumber, days, fine, first, last, bad
     if ( time.minute < 10 ) then
         mins = "0" .. mins
     end
-    local datestr = time.monthday .. "/" .. time.month .." " .. hour .. ":" .. mins
-    exports.global:giveItem(veh, 72, "Towing Notice: Impounded by ".. rank .." '".. first .." "..last.."', Violation(s): '"..volations.."' at '"..datestr.."', "..factionId == 4 and "" or ("Releasing in next "..days.." day(s)."))
+    local datestr = time.monthday .. "/" .. (time.month + 1) .." " .. hour .. ":" .. mins
+    exports.global:giveItem(veh, 72, "Towing Notice: Impounded by ".. rank .." '".. first .." "..last.."', Violation(s): '"..volations.."' at '"..datestr.."'"..(factionId == 4 and "." or days == 0 and ", Seized." or ", Releasing in next "..days.." day(s)."))
     --Impound it
     local mysql = exports.mysql
     local sql = "UPDATE vehicles SET x='" .. mysql:escape_string(freeLane.x) .. "', y='" .. mysql:escape_string(freeLane.y) .."', z='" .. mysql:escape_string(freeLane.z)
@@ -227,7 +266,7 @@ function leoStartImpounding(dep, vehid, laneNumber, days, fine, first, last, bad
     .. "',     	currx='" .. mysql:escape_string(freeLane.x) .. "', curry='" .. mysql:escape_string(freeLane.y) .. "', currz='" .. mysql:escape_string(freeLane.z)
     .. "',     	currrx='" .. mysql:escape_string(freeLane.rx) .. "', currry='" .. mysql:escape_string(freeLane.ry) .. "', currrz='" .. mysql:escape_string(freeLane.rz)
     .. "',     	interior='" .. mysql:escape_string(freeLane.int) .. "', currinterior='" .. mysql:escape_string(freeLane.int) .. "', dimension='" .. mysql:escape_string(freeLane.dim)
-    .. "',     	currdimension='" .. mysql:escape_string(freeLane.dim) .. "', Impounded="..(time.yearday).." WHERE id='" .. mysql:escape_string(vehid)
+    .. "',     	currdimension='" .. mysql:escape_string(freeLane.dim) .. "', Impounded="..getToday().." WHERE id='" .. mysql:escape_string(vehid)
     .. "'"
     mysql:query_free(sql)
     setVehicleRespawnPosition(veh, freeLane.x, freeLane.y, freeLane.z, freeLane.rx, freeLane.ry, freeLane.rz)
@@ -285,7 +324,7 @@ function leoStartImpounding(dep, vehid, laneNumber, days, fine, first, last, bad
 	mysql:query_free("INSERT INTO mdc_impounds SET veh="..vehid..", content='"..mysql:escape_string(report).."', reporter='"..mysql:escape_string(first.." "..last).."' ")
 
 	--notifications
-	exports.global:sendLocalDoAction(source, "Vehicle "..vehName.." has been impounded to "..factionName.."'s impound lot at lane #"..freeLane.lane..".")
+	exports.global:sendLocalDoAction(source, "Vehicle "..vehName.." has been impounded to "..factionName.."'s impound lot at lane #"..freeLane.place..".")
 	local owner = getElementData(veh, "owner")
 	local account = exports.cache:getAccountFromCharacterId(owner) or {id = 0, username="No-one"}
 	local characterName = exports.cache:getCharacterNameFromID(owner) or "No-one"
@@ -319,7 +358,10 @@ function getAFreeLane(factionId)
 		local lane = exports.mysql:fetch_assoc(q)
 		if not lane then break end
 		if lane.veh == "0" then
-			if not foundLane then foundLane = lane end
+			if not foundLane then
+				foundLane = lane
+				foundLane.place = getLaneNumber(lane)
+			end
 		else
 			countLaneUsed = countLaneUsed + 1
 		end
@@ -395,6 +437,16 @@ function unimpVeh(vehid)
 end
 
 function unimpoundedVeh(vehId)
+	if client and client ~= source then
+		return false
+	end
+	local vehicle = tonumber(vehId) and exports.pool:getElement("vehicle", tonumber(vehId))
+	local impounder = vehicle and tonumber(getElementData(vehicle, "impounder")) or 4
+	if not vehicle or not exports.factions:isPlayerInFaction(source, impounder) then
+		outputChatBox("You are not authorized to release this vehicle.", source, 255, 0, 0)
+		return false
+	end
+	vehId = tonumber(vehId)
 	local state, reason = unimpVeh(vehId)
 	outputChatBox(reason, source)
 	return state
@@ -414,24 +466,24 @@ function loadLanes()
 end
 --addEventHandler("onResourceStart", resourceRoot, loadLanes)
 
+-- Frees the lanes of vehicles that aren't impounded anymore.
 function fixLanes()
 	local lanesFreed = {}
-	for factionId, laness in pairs(lanes) do
-		for i, lane in pairs(laness) do
-			if tonumber(lane.veh) ~= 0 then
-				local veh = exports.pool:getElement("vehicle", tonumber(lane.veh))
-				if not veh or not isElement(veh) or getElementData(veh, "Impounded") == 0 or getElementData(veh, "impounder") ~= factionId then
-					lanes[factionId][i].veh = 0
-					lanes[factionId][i].release_date = nil
-					lanes[factionId][i].fine = 0
-					exports.mysql:query_free("UPDATE leo_impound_lot SET veh=0, release_date=NULL, fine=0 WHERE lane="..lane.lane)
-					lanesFreed[factionId] = (lanesFreed[factionId] or 0) + 1
-				end
-			end
+	local q = exports.mysql:query("SELECT lane, veh, faction FROM leo_impound_lot WHERE veh<>0")
+	while q do
+		local lane = exports.mysql:fetch_assoc(q)
+		if not lane then break end
+		local factionId = tonumber(lane.faction)
+		local veh = exports.pool:getElement("vehicle", tonumber(lane.veh))
+		lanesFreed[factionId] = lanesFreed[factionId] or 0
+		if not veh or not isElement(veh) or getElementData(veh, "Impounded") == 0 or getElementData(veh, "impounder") ~= factionId then
+			exports.mysql:query_free("UPDATE leo_impound_lot SET veh=0, release_date=NULL, fine=0 WHERE lane="..lane.lane)
+			lanesFreed[factionId] = lanesFreed[factionId] + 1
 		end
 	end
-	for factionId, laness in pairs(lanes) do
-		outputDebugString("[TOW] Fixed and Free'd "..(lanesFreed[factionId] or 0).." lane(s) for faction ID "..factionId)
+	exports.mysql:free_result(q)
+	for factionId, amount in pairs(lanesFreed) do
+		outputDebugString("[TOW] Fixed and Free'd "..amount.." lane(s) for faction ID "..factionId)
 	end
 end
 
@@ -441,6 +493,7 @@ function getImpoundLanes(factionId)
 	while q do
 		local lane = exports.mysql:fetch_assoc(q)
 		if not lane then break end
+		lane.lane = getLaneNumber(lane)
 		table.insert(imps, lane)
 	end
 	exports.mysql:free_result(q)
@@ -470,13 +523,9 @@ function getLaneFromVeh(vehid)
 end
 
 function openReleaseGUI(pedName)
-	local factionId = nil
-	if pedName == "Sergeant K. Johnson" then
-		factionId = 1
-	elseif pedName == "Robert Dunston" then
-		factionId = 50
-	elseif pedName == "Greer Reid" then
-		factionId = 4
+	local factionId = RELEASERS[pedName]
+	if not factionId then
+		return
 	end
 
 	local vehs = {}
@@ -489,7 +538,7 @@ function openReleaseGUI(pedName)
 		if owner == getElementData(source, "dbid") and impounded ~= 0 and impounder == factionId then
 			oneVeh.vin = getElementData(veh, "dbid")
 			oneVeh.model = exports.global:getVehicleName(veh)
-			oneVeh.impounded = getRealTime().yearday-impounded
+			oneVeh.impounded = getDaysSince(impounded)
 			oneVeh.lane = getLaneFromVeh(oneVeh.vin)
 			vehs[oneVeh.vin] = oneVeh
 			empty = nil
@@ -504,13 +553,22 @@ end
 addEvent("tow:openReleaseGUI", true)
 addEventHandler("tow:openReleaseGUI", root, openReleaseGUI)
 
-function release(pedName, vehid, cost)
-	local lane = exports.mysql:query_fetch_assoc("SELECT CASE WHEN release_date IS NULL THEN 'seized' ELSE TO_SECONDS(release_date) END AS secdiff FROM leo_impound_lot WHERE veh="..vehid.." LIMIT 1")
+function release(pedName, vehid)
+	local factionId = RELEASERS[pedName]
+	vehid = tonumber(vehid)
+	if not factionId or not vehid or client and client ~= source then
+		return false
+	end
+	local veh = exports.pool:getElement("vehicle", vehid)
+	if not veh or getElementData(veh, "owner") ~= getElementData(source, "dbid") or (tonumber(getElementData(veh, "Impounded")) or 0) == 0
+		or tonumber(getElementData(veh, "impounder")) ~= factionId then
+		exports.global:sendLocalText( source, " [English] "..pedName.." says: "..getConvoText("no_car_to_release"), 255, 255, 255, 10 )
+		return false
+	end
+
+	local lane = exports.mysql:query_fetch_assoc("SELECT fine, CASE WHEN release_date IS NULL THEN 'seized' ELSE TO_SECONDS(release_date) END AS secdiff FROM leo_impound_lot WHERE veh="..vehid.." LIMIT 1")
 	if not lane or lane.secdiff == mysql_null() then
-		local veh = exports.pool:getElement('vehicle', vehid)
-		if veh then
-			exports.anticheat:setEld(veh, 'Impounded', 0, 'all')
-		end
+		exports.anticheat:setEld(veh, 'Impounded', 0, 'all')
 		outputChatBox("Internal Error. Vehicle is not found in impound database, please get assistance from admins to teleport it to you.", source, 255, 0, 0)
 		return false
 	end
@@ -525,12 +583,12 @@ function release(pedName, vehid, cost)
 		return false
 	end
 
+	local cost = getReleaseCost(veh, lane, factionId)
 	if not exports.global:takeMoney(source, cost) then
 		exports.global:sendLocalText( source, " [English] "..pedName.." says: "..(getConvoText("$"..exports.global:formatMoney(cost).." please..")), 255, 255, 255, 10 )
 		return false
 	end
 
-	local veh = exports.pool:getElement("vehicle", vehid)
 	local impounder = getElementData(veh, "impounder")
 	local thefaction = exports.pool:getElement("team", impounder)
 	if thefaction then

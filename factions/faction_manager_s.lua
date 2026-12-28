@@ -7,6 +7,11 @@
 * ***********************************************************************************************************************
 ]]
 
+-- The same rule as for the buttons in the window, see faction_manager_c.lua.
+local function canEditFaction( player )
+	return exports.integration:isPlayerLeadAdmin( player ) or exports.integration:isPlayerFMTLeader( player )
+end
+
 addEvent( 'factions:fetchFactionList', true )
 addEventHandler( 'factions:fetchFactionList', resourceRoot, function ( )
 	dbQuery( function( qh, client )
@@ -37,6 +42,9 @@ end )
 
 addEvent( 'factions:editFaction', true )
 addEventHandler( 'factions:editFaction', resourceRoot, function( data, old_id )
+	if not canEditFaction( client ) then
+		return not triggerClientEvent( client, 'factions:editFaction:callback', resourceRoot, 'You are not allowed to change factions.' )
+	end
 	local qh = dbQuery( exports.mysql:getConn('mta'), "SELECT id, name FROM factions WHERE id!=? AND name=? LIMIT 1", old_id or 0, data.name )
 	local res, nums, id = dbPoll( qh, 10000 )
 	if res then
@@ -70,19 +78,19 @@ addEventHandler( 'factions:editFaction', resourceRoot, function( data, old_id )
 			end
 		-- if creating new faction.
 		else
-			-- Find lowest available faction ID (fills any gaps: e.g. ID 4 if 1, 2, 3, 5 exist)
-			local idQuery = dbQuery(exports.mysql:getConn('mta'), "SELECT id FROM factions ORDER BY id ASC")
+			-- The ID that was typed in, or the lowest one that is free and not reserved.
+			local idQuery = dbQuery(exports.mysql:getConn('mta'), "SELECT id, name FROM factions")
 			local idResult = dbPoll(idQuery, 10000)
-			local newID = 1
-			if idResult then
-				for _, row in ipairs(idResult) do
-					local currentID = tonumber(row.id)
-					if currentID == newID then
-						newID = newID + 1
-					elseif currentID > newID then
-						break
-					end
-				end
+			if not idResult then
+				dbFree(idQuery)
+				return not triggerClientEvent( client, 'factions:editFaction:callback', resourceRoot, 'The database did not answer. Try it again.' )
+			end
+			local newID = data.id and tonumber(data.id) or not data.id and FactionIds.getFree(idResult)
+			local idState, idOwner = FactionIds.check(newID, idResult)
+			if idState == "invalid" then
+				return not triggerClientEvent( client, 'factions:editFaction:callback', resourceRoot, 'The faction ID must be a whole number from 1 to ' .. FactionIds.MAX .. '.' )
+			elseif idState == "taken" then
+				return not triggerClientEvent( client, 'factions:editFaction:callback', resourceRoot, 'Faction ID ' .. newID .. ' is already taken by ' .. idOwner .. '.' )
 			end
 
 			local qh2 = dbQuery( exports.mysql:getConn('mta'), "INSERT INTO factions SET id=?, bankbalance='0', motd='Welcome to the faction.', note = '', name=?, type=?, max_interiors=?, max_vehicles=?, free_custom_ints=?, free_custom_skins=?, before_tax_value=?, before_wage_charge=? ", newID, data.name, data.type, data.max_interiors, data.max_vehicles, data.free_custom_ints, data.free_custom_skins, data.before_tax_value, data.free_wage_amount )
@@ -153,7 +161,7 @@ addEventHandler( 'factions:editFaction', resourceRoot, function( data, old_id )
 				locations[ finalID ] = { }
 				custom[ finalID ] = { }
 				exports.logs:dbLog( client, 4, theTeam, "MAKE FACTION")
-				exports.global:sendMessageToAdmins( "[FACTION] " .. exports.global:getPlayerFullIdentity( client ).." has created faction '" .. data.name .. "'." )
+				exports.global:sendMessageToAdmins( "[FACTION] " .. exports.global:getPlayerFullIdentity( client ).." has created faction '" .. data.name .. "' (#" .. finalID .. ")." )
 				triggerClientEvent("faction-system.cacheRanks", root, FactionRanks)
 				return triggerClientEvent( client, 'factions:editFaction:callback', resourceRoot, 'ok' )
 			else
@@ -169,6 +177,9 @@ end )
 addEvent( 'factions:delete', true )
 addEventHandler( 'factions:delete', resourceRoot, function( factionID )
 	factionID = tonumber( factionID )
+	if not factionID or not canEditFaction( client ) then
+		return
+	end
 	dbExec(exports.mysql:getConn("mta"), "DELETE FROM factions WHERE id=?", factionID )
 	dbExec(exports.mysql:getConn("mta"), "DELETE FROM faction_ranks WHERE faction_id=?", factionID )
 	--Clean all players in the faction

@@ -1,5 +1,5 @@
 --[[
-	Body cams and dash cams, for the server and the clients.
+	Body cams, dash cams and drones, for the server and the clients.
 
 	A recording is not a video. It has the places of the cars and people around the camera, five times per second, and
 	the client that watches it plays them again with its own cars and people.
@@ -8,6 +8,7 @@
 		{ time, interior, dimension, actor, state, actor, state, ... }
 	The first actor is the one with the camera. A state is the same table for as long as nothing changed:
 		a car:               { x, y, z, rx, ry, rz, flags }
+		a drone:             the same, only as the camera. rx is its pitch, ry and the flags are always 0
 		someone on foot:     { x, y, z, rz, flags, weapon }
 		someone in a car:    { vehicle = actor, seat = number }
 	Positions are whole centimetres and rotations are tenths of a degree.
@@ -24,18 +25,32 @@ Cams = {
 	DASH_VIEW = 75, -- field of view
 	BODY_VIEW = 80,
 	BODY_FORWARD = 0.3, -- metres in front of the chest
+	NAMES = { body = "Body cam", dash = "Dash cam", drone = "Drone" }, -- the kinds of recordings
 
 	CAR_SIREN = 1, CAR_LIGHTS = 2,
 	PERSON_DUCKED = 1, PERSON_AIMING = 2, PERSON_DEAD = 4,
 }
 
 -- The dash cam is behind the windshield, in the middle: metres in front of and above the front seats.
--- With these it looks over the hood in all cars of the game, except for these two.
+-- With these it looks over the hood in all cars of the game, except for these.
 local DASH_FORWARD, DASH_UP = 0.9, 0.72
 local DASH_PLACES = {
 	[530] = { 1.1, 0.72 }, -- Forklift
 	[601] = { 2.4, 1 }, -- SWAT van
+	-- under the nose of the helicopters, as in helicam/g_helicam.lua
+	[417] = { 0.93, -1.55 },
+	[447] = { 0.85, -0.68 },
+	[469] = { 0.85, -0.68 },
+	[487] = { 1.48, -0.71 },
+	[488] = { 1.57, -0.71 },
+	[497] = { 1.48, -0.69 },
+	[548] = { 0.93, -1.39 },
+	[563] = { 1.26, -0.81 },
 }
+
+function Cams.isDrone(camera)
+	return isElement(camera) and getElementType(camera) == "drone"
+end
 
 -- Where the dash cam is, seen from the vehicle. The seat is the place of its front seat.
 function Cams.getDashPlace(model, seatY, seatZ)
@@ -146,7 +161,7 @@ function Cams.decode(text, actors)
 				states[values[1]] = { vehicle = values[3], seat = values[4] }
 			else
 				local id = values[1]
-				local isCar = actors[id] and actors[id].k == "v"
+				local isCar = actors[id] and actors[id].k ~= "p"
 				local places = isCar and 6 or 4
 				local before, now, state = raw[id] or {}, {}, {}
 				for i = 1, places do

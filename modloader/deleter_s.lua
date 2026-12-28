@@ -14,13 +14,11 @@ addCommandHandler ( "mdel", function ( player, _, modDir, modName )
     
     if fileExists ( txd ) then
         fileDelete ( txd )
-        xmlDestroyNode ( mods[txd] )
         outputDebugString ( "Deleted TXD in "..modDir.." for item "..modName )
     end
     
     if fileExists ( dff ) then
         fileDelete ( dff )
-        xmlDestroyNode ( mods[dff] )
         outputDebugString ( "Deleted DFF in "..modDir.." for item "..modName )
     end
     
@@ -66,13 +64,11 @@ addCommandHandler ( "mclear", function ( player, _, modDir )
         
         if fileExists ( txd ) then
             fileDelete ( txd )
-            xmlDestroyNode ( mods[txd] )
             outputDebugString ( "Deleted TXD in "..modDir.." for item "..modelName )
         end
         
         if fileExists ( dff ) then
             fileDelete ( dff )
-            xmlDestroyNode ( mods[dff] )
             outputDebugString ( "Deleted DFF in "..modDir.." for item "..modelName )
         end
         

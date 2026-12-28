@@ -80,6 +80,15 @@ function VehicleTuning.getCategory(key)
 	end
 end
 
+-- Exported, for the design of a new car at Premium Cars. vehicle can also be a model.
+function getTuningParts()
+	return VehicleTuning.CATEGORIES
+end
+
+function canVehicleBeTuned(vehicle)
+	return VehicleTuning.isTunable(vehicle)
+end
+
 -- Whether there is anything on it that isn't stock.
 function VehicleTuning.hasParts(installed)
 	for _, category in ipairs(VehicleTuning.CATEGORIES) do

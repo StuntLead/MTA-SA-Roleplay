@@ -37,6 +37,9 @@ function doVision()
 		isVisionActive = false
 		return
 	end
+	if getElementData(localPlayer, "helicam") then
+		return -- the camera of the helicopter (pd-system/helicam) shows its own names
+	end
 	if getVehicleEngineState(tV) then
 		local px, py, pz = getElementPosition(localPlayer)
 		-- vehicles

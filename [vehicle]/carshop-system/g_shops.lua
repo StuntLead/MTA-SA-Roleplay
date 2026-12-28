@@ -187,6 +187,12 @@ shops =
 			{ 194.7490, -1950.9560, 0, 0, 0, 180, 0, 0 },
 			{ 184.2451, -1952.2333, 0, 0, 0, 180, 0, 0}, 
 		},	
+	},
+	[7] = { -- Premium Cars in the Verona Mall. Its cars stand in the store, which the resource "mods" takes care of.
+		name = "PremiumCars",
+		nicename = "Premium Cars",
+		blippoint = { 1169, -1440, 15, 0, 0 },
+		spawnpoints = {},
 	}
 }
 

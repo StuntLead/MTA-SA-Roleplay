@@ -8,7 +8,6 @@
 ]]
 
 mysql = exports.mysql
-RESULT_LIMIT = 250
 
 function getRealDoorType(doortype)
 	if doortype == 1 or doortype == 2 then
@@ -23,95 +22,87 @@ end
 addEvent("vehlib:refreshcarshops", true)
 addEventHandler("vehlib:refreshcarshops", getRootElement(), refreshCarShop)
 
-function sendLibraryToClient(receiver, ped)
+-- The number of a car dealer in g_shops.lua, by the name that its NPC has.
+local function getShopNumber(ped)
+	local name = getElementData(ped, "carshop")
+	for number, shop in ipairs(exports["carshop-system"]:getCarShops()) do
+		if shop.name == name then
+			return number
+		end
+	end
+end
+
+local function canOpenLibrary(player)
+	local integration = exports.integration
+	return integration:isPlayerVCTMember(player) or integration:isPlayerSupporter(player) or integration:isPlayerTrialAdmin(player)
+		or integration:isPlayerScripter(player) or integration:isPlayerVehicleConsultant(player)
+end
+
+local function getModdedVehicles()
+	local modloader = getResourceFromName("modloader")
+	return modloader and getResourceState(modloader) == "running" and exports.modloader:getModdedVehicles() or {}
+end
+
+-- Shows all vehicles, or with the NPC of a car dealer what is in stock there. savedID: the vehicle that was just changed.
+function sendLibraryToClient(receiver, ped, savedID)
 	if client and client ~= receiver then return end
 
-	local vehs = {}
-	local mQuery1 = nil
-	local preparedQ = "SELECT `spawnto`, `id`, `vehmtamodel`, `vehbrand`, `vehmodel`, `vehyear`, `vehprice`, `vehtax`, `vehicles_shop`.`createdby` AS 'createdby', `createdate`, `vehicles_shop`.`updatedby` AS 'updatedby', `updatedate`, `notes`, `enabled`, `stock`, `spawn_rate`, `doortype` FROM `vehicles_shop`"
-	if ped and isElement(ped) then
-		local shopName = getElementData(ped, "carshop")
-		if shopName == "grotti" then
-			preparedQ = preparedQ.." WHERE `spawnto`='1' and `stock`>0 "
-		elseif shopName == "JeffersonCarShop" then
-			preparedQ = preparedQ.." WHERE `spawnto`='2' and `stock`>0 "
-		elseif shopName == "IdlewoodBikeShop" then
-			preparedQ = preparedQ.." WHERE `spawnto`='3' and `stock`>0 "
-		elseif shopName == "SandrosCars" then
-			preparedQ = preparedQ.." WHERE `spawnto`='4' and `stock`>0 "
-		elseif shopName == "IndustrialVehicleShop" then
-			preparedQ = preparedQ.." WHERE `spawnto`='5' and `stock`>0 "
-		elseif shopName == "BoatShop" then
-			preparedQ = preparedQ.." WHERE `spawnto`='6' and `stock`>0 "
-		end
-	end
-	preparedQ = preparedQ.." ORDER BY `updatedate` DESC LIMIT ?"
-
-
-	local qh = dbQuery(mysql:getConn("mta"), preparedQ, RESULT_LIMIT)
-	local vehs = dbPoll(qh, 10000)
-
-	triggerClientEvent(receiver, "vehlib:showLibrary", receiver, vehs, ped)
-end
-addEvent("vehlib:sendLibraryToClient", true)
-addEventHandler("vehlib:sendLibraryToClient", root, sendLibraryToClient)
-
-addEvent("vehlib:fetchMoreLibraryData", true)
-addEventHandler("vehlib:fetchMoreLibraryData", root, function(page)
-	if not page then 
-		return 
-	end
-
-	local offset = RESULT_LIMIT * page
-	local qh = dbQuery(mysql:getConn("mta"), "SELECT `spawnto`, `id`, `vehmtamodel`, `vehbrand`, `vehmodel`, `vehyear`, `vehprice`, `vehtax`, `vehicles_shop`.`createdby` AS 'createdby', `createdate`, `vehicles_shop`.`updatedby` AS 'updatedby', `updatedate`, `notes`, `enabled`, `stock`, `spawn_rate`, `doortype` FROM `vehicles_shop` ORDER BY `updatedate` DESC LIMIT ?,?", offset, RESULT_LIMIT)
-	local vehs = dbPoll(qh, 10000)
-
-	if vehs and #vehs >= 1 then 
-		triggerClientEvent(client, "vehlib:loadPage", client, vehs)
-		-- If its the final page.
-		if #vehs ~= RESULT_LIMIT then 
-			triggerClientEvent(client, "vehlib:hitFinalPage", client)
-		end
-	else
-		dbFree(qh)
-	end
-end)
-
-addEvent("vehlib:searchLibrary", true)
-addEventHandler("vehlib:searchLibrary", root, function(keyword)
-	if client and client ~= source then return end
-
-	if not keyword then 
+	local query, shop = "SELECT `id`, `spawnto`, `vehmtamodel`, `vehbrand`, `vehmodel`, `vehyear`, `vehprice`, `vehtax`, `createdby`, `createdate`, `updatedby`, `updatedate`, `notes`, `enabled`, `stock`, `spawn_rate`, `doortype` FROM `vehicles_shop`"
+	if isElement(ped) then
+		shop = getShopNumber(ped)
+		if not shop then return end
+		query = query .. " WHERE `enabled` = 1 AND `stock` > 0 AND `spawnto` = ?"
+	elseif not canOpenLibrary(receiver) then
 		return
 	end
-	
-	local preparedQuery = "SELECT `spawnto`, `id`, `vehmtamodel`, `vehbrand`, `vehmodel`, `vehyear`, `vehprice`, `vehtax`, `vehicles_shop`.`createdby` AS 'createdby',`createdate`, `vehicles_shop`.`updatedby` AS 'updatedby',`updatedate`, `notes`, `enabled`, `stock`, `spawn_rate`, `doortype` FROM `vehicles_shop`"
 
-	-- Check if its a GTASA vehicle name being searched
-	local model = getVehicleModelFromName(keyword)
-	if model then 
-		keyword = model 
-		preparedQuery = preparedQuery .. "WHERE vehmtamodel = ? ORDER BY updatedate DESC LIMIT ?"
-	else
-		preparedQuery = preparedQuery .. "WHERE ? IN (id, vehyear, vehbrand, vehmodel) ORDER BY updatedate DESC LIMIT ?"
-	end
-
-	local qh = dbQuery(mysql:getConn("mta"), preparedQuery, keyword, RESULT_LIMIT)
-	local vehs = dbPoll(qh, 10000)
-	if vehs then 
-		triggerClientEvent(client, "vehlib:loadPage", client, vehs, true)
-	else 
-		dbFree(qh)
-	end
+	dbQuery(function(handle)
+		local rows = dbPoll(handle, 0)
+		if isElement(receiver) then
+			triggerLatentClientEvent(receiver, "vehlib:showLibrary", 500000, false, receiver, rows, shop and ped, getModdedVehicles(), savedID)
+		end
+	end, mysql:getConn("mta"), query .. " ORDER BY `updatedate` DESC", shop)
+end
+addEvent("vehlib:sendLibraryToClient", true)
+addEventHandler("vehlib:sendLibraryToClient", root, function(receiver, ped)
+	sendLibraryToClient(receiver, ped)
 end)
 
-function openVehlib(thePlayer)
-	if exports.integration:isPlayerVCTMember(thePlayer) or exports.integration:isPlayerSupporter(thePlayer) or exports.integration:isPlayerTrialAdmin(thePlayer) or exports.integration:isPlayerScripter(thePlayer) or exports.integration:isPlayerVehicleConsultant(thePlayer) then
-		sendLibraryToClient(thePlayer)
+-- Tells the form of the player whether it was saved, and other resources that a vehicle has changed.
+local function finishSaving(player, id)
+	id = tonumber(id) or false
+	triggerClientEvent(player, "vehlib:saved", resourceRoot, id ~= false)
+	if id then
+		sendLibraryToClient(player, nil, id)
+		triggerEvent("vehlib:changed", resourceRoot, id)
 	end
+end
+addEvent("vehlib:changed", false)
+
+function openVehlib(thePlayer)
+	sendLibraryToClient(thePlayer)
 end
 addCommandHandler("vehlib",openVehlib )
 addCommandHandler("vehiclelibrary",openVehlib)
+
+-- "Make Vehicle" in the library. /makeveh checks the rank, takes the money and tells in the chat what happened.
+addEvent("vehlib:makeVehicle", true)
+addEventHandler("vehlib:makeVehicle", resourceRoot, function(id, color1, color2, owner, price, isTinted)
+	for _, number in ipairs({ id or false, color1 or false, color2 or false, price or false }) do
+		if type(number) ~= "number" or number < 0 or number ~= math.floor(number) or number > 1e12 then
+			return
+		end
+	end
+
+	local isFaction = type(owner) == "number"
+	local isMade = false
+	if isFaction or isElement(owner) then
+		isMade = exports.vehicle:createPermanentVehicle(client, "makeveh", id, color1, color2, owner, isFaction and 1 or 0, price, isTinted and 1 or 0)
+	else
+		outputChatBox("[MAKEVEH] This player has left the server.", client, 255, 100, 100)
+	end
+	triggerClientEvent(client, "vehlib:makeVehicle:done", resourceRoot, isMade == true)
+end)
 
 function createVehicleRecord(data)
 	if not exports.integration:isPlayerVehicleConsultant(client) and not exports.integration:isPlayerLeadAdmin(client) then
@@ -129,17 +120,18 @@ function createVehicleRecord(data)
 	end
 
 	data.doortype = getRealDoorType(data.doortype) or 'NULL'
-	data.rate = data.rate or 'NULL'
-	data.stock = data.stock or 'NULL'
+	data.rate = tonumber(data.rate) or 'NULL'
+	data.stock = tonumber(data.stock) or 'NULL'
 
 	if not data.update then
 		local mQuery1 = mysql:query_insert_free("INSERT INTO vehicles_shop SET vehmtamodel='"..toSQL(data["mtaModel"]).."', vehbrand='"..toSQL(data["brand"]).."', vehmodel='"..toSQL(data["model"]).."', vehyear='"..toSQL(data["year"]).."', vehprice='"..toSQL(data["price"]).."', vehtax='"..toSQL(data["tax"]).."', createdby='"..toSQL(getElementData(client, "account:id")).."', notes='"..toSQL(data["note"]).."', enabled='"..toSQL(enabled).."', `spawnto`='"..toSQL(data["spawnto"]).."', `doortype` = " .. data.doortype ..", `stock`= "..data.stock..", `spawn_rate`= "..data.rate)
 		if not mQuery1 then
 			outputDebugString("VEHICLE MANAGER / VEHICLE LIB / createVehicleRecord / DATABASE ERROR")
-			outputChatBox("[VEHICLE MANAGER] Failed to create new vehicle #"..mQuery1.." in library.", client, 255,0,0)
+			outputChatBox("[VEHICLE MANAGER] Failed to create the new vehicle in the library.", client, 255,0,0)
+			finishSaving(client, false)
 			return false
 		end
-		sendLibraryToClient(client)
+		finishSaving(client, mQuery1)
 		outputChatBox("[VEHICLE MANAGER] New vehicle #"..mQuery1.." created in library.", client, 0,255,0)
 		exports.logs:dbLog(client, 6, { client }, " Created new vehicle #"..mQuery1.." in library.")
 		--exports.global:sendMessageToAdmins("[VEHICLE-MANAGER]: "..getElementData(client, "account:username").." has created new vehicle #"..mQuery1.." in library.")
@@ -149,10 +141,11 @@ function createVehicleRecord(data)
 			local mQuery1 = mysql:query_insert_free("INSERT INTO vehicles_shop SET vehmtamodel='"..toSQL(data["mtaModel"]).."', vehbrand='"..toSQL(data["brand"]).."', vehmodel='"..toSQL(data["model"]).."', vehyear='"..toSQL(data["year"]).."', vehprice='"..toSQL(data["price"]).."', vehtax='"..toSQL(data["tax"]).."', createdby='"..toSQL(getElementData(client, "account:id")).."', notes='"..toSQL(data["note"]).."', enabled='"..toSQL(enabled).."', `spawnto`='"..toSQL(data["spawnto"]).."', `doortype` = " .. data.doortype.. ", `stock`="..data.stock..", `spawn_rate`="..data.rate)
 			if not mQuery1 then
 				outputDebugString("VEHICLE MANAGER / VEHICLE LIB / createVehicleRecord / DATABASE ERROR")
-				outputChatBox("[VEHICLE MANAGER] Failed to create new vehicle #"..mQuery1.." in library.", client, 255,0,0)
+				outputChatBox("[VEHICLE MANAGER] Failed to create the new vehicle in the library.", client, 255,0,0)
+				finishSaving(client, false)
 				return false
 			end
-			sendLibraryToClient(client)
+			finishSaving(client, mQuery1)
 			outputChatBox("[VEHICLE MANAGER] New vehicle #"..mQuery1.." created in library.", client, 0,255,0)
 			exports.logs:dbLog(client, 6, { client }, " Created new vehicle #"..mQuery1.." in library.")
 			--exports.global:sendMessageToAdmins("[VEHICLE-MANAGER]: "..getElementData(client, "account:username").." has created new vehicle #"..mQuery1.." in library.")
@@ -162,9 +155,10 @@ function createVehicleRecord(data)
 			if not mQuery1 then
 				outputDebugString("VEHICLE MANAGER / VEHICLE LIB / UPDATEVEHICLE / DATABASE ERROR")
 				outputChatBox("[VEHICLE MANAGER] Update vehicle #"..data.id.." from vehicle library failed.", client, 255,0,0)
+				finishSaving(client, false)
 				return false
 			end
-			sendLibraryToClient(client)
+			finishSaving(client, tonumber(data.id))
 			outputChatBox("[VEHICLE MANAGER] You have updated vehicle #"..data.id.." from vehicle library.", client, 0,255,0)
 			exports.logs:dbLog(client, 6, { client }, " Updated vehicle #"..data.id.." from library.")
 			--exports.global:sendMessageToAdmins("[VEHICLE-MANAGER]: "..getElementData(client, "account:username").." has updated vehicle #"..data.id.." in library.")
@@ -174,29 +168,6 @@ function createVehicleRecord(data)
 end
 addEvent("vehlib:createVehicle", true)
 addEventHandler("vehlib:createVehicle", getRootElement(), createVehicleRecord)
-
-function getCurrentVehicleRecord(id)
-	local row = mysql:query_fetch_assoc("SELECT * FROM vehicles_shop WHERE id = '" .. mysql:escape_string(id) .. "' LIMIT 1" ) or false
-	if row then
-		local veh = {}
-		veh.id = row.id
-		veh.mtaModel = row.vehmtamodel
-		veh.brand = row.vehbrand
-		veh.model = row.vehmodel
-		veh.price = row.vehprice
-		veh.tax = row.vehtax
-		veh.year = row.vehyear
-		veh.enabled = row.enabled
-		veh.update = true
-		veh.spawnto = row.spawnto
-		veh.doortype = getRealDoorType(tonumber(row.doortype))
-		veh.stock = row.stock
-		veh.spawn_rate = row.spawn_rate
-		triggerClientEvent(client, "vehlib:showEditVehicleRecord", client, veh)
-	end
-end
-addEvent("vehlib:getCurrentVehicleRecord", true)
-addEventHandler("vehlib:getCurrentVehicleRecord", getRootElement(), getCurrentVehicleRecord)
 
 function deleteVehicleFromLibraby(id)
 	if not id then
@@ -212,6 +183,7 @@ function deleteVehicleFromLibraby(id)
 	end
 	outputChatBox("[VEHICLE MANAGER] You have deleted vehicle #"..id.." from vehicle library.", client, 0,255,0)
 	sendLibraryToClient(client)
+	triggerEvent("vehlib:changed", resourceRoot, tonumber(id))
 	return true
 end
 addEvent("vehlib:deleteVehicle", true)

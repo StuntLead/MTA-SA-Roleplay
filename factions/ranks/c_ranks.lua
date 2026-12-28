@@ -291,11 +291,75 @@ function setRankInfo(rankTbl, rankperms, perms, wageTable)
 			ranks_gui.label[1] = guiCreateLabel(0, (i*25+25), 39, 15, "Wage:", false, ranksScrollPane)
         	ranks_gui.edit[1] = guiCreateEdit(39, (i*25+25), 89, 24, "", false, ranksScrollPane)   
         	guiSetEnabled(ranks_gui.edit[1], false)
+        	createPackageBoxes(i*25+58)
         end	
 	end
 	
 	guiSetEnabled(btRanksUpdOrd, false)
 end
+
+-- Duty packages of a rank
+--------------------------->>
+
+local function getSortedPackages()
+	local duty = getResourceFromName("duty")
+	local packages = duty and getResourceState(duty) == "running" and exports.duty:getFactionPackages(faction_tab) or {}
+	local sorted = {}
+	for id, package in pairs(packages) do
+		table.insert(sorted, { id = tonumber(id), name = tostring(package[2]) })
+	end
+	table.sort(sorted, function(a, b)
+		return a.id < b.id
+	end)
+	return sorted
+end
+
+function createPackageBoxes(y)
+	for _, element in ipairs(ranks_gui.packages or {}) do
+		if isElement(element.box) then
+			destroyElement(element.box)
+		end
+	end
+	if isElement(ranks_gui.packagesLabel) then
+		destroyElement(ranks_gui.packagesLabel)
+	end
+	ranks_gui.packages = getSortedPackages()
+	if #ranks_gui.packages == 0 then
+		return
+	end
+	ranks_gui.packagesLabel = guiCreateLabel(0, y, 320, 32, "Duty packages. Everybody with this rank can use them in /duty, besides the ones you give by hand.", false, ranksScrollPane)
+	guiLabelSetHorizontalAlign(ranks_gui.packagesLabel, "left", true)
+	guiLabelSetColor(ranks_gui.packagesLabel, 57, 146, 204)
+	for i, package in ipairs(ranks_gui.packages) do
+		package.box = guiCreateCheckBox(0, y + 12 + i * 25, 320, 20, package.name, false, false, ranksScrollPane)
+		guiSetEnabled(package.box, false)
+	end
+end
+
+local function showPackagesOfRank(rankID)
+	local isInRank = {}
+	for _, id in ipairs(split(tostring(factionRanks[rankID]["duty_packages"] or ""), ",")) do
+		isInRank[tonumber(id) or 0] = true
+	end
+	for _, package in ipairs(ranks_gui.packages or {}) do
+		guiSetEnabled(package.box, true)
+		guiCheckBoxSetSelected(package.box, isInRank[package.id] == true)
+	end
+end
+
+local function getSelectedPackages()
+	if not ranks_gui.packages or #ranks_gui.packages == 0 then
+		return nil
+	end
+	local selected = {}
+	for _, package in ipairs(ranks_gui.packages) do
+		if guiCheckBoxGetSelected(package.box) then
+			table.insert(selected, package.id)
+		end
+	end
+	return selected
+end
+
 addEvent("faction-system.setRankInfo", true)
 addEventHandler("faction-system.setRankInfo", root, setRankInfo)
 
@@ -341,6 +405,7 @@ function selectRankOffList()
 		guiSetEnabled(btRanksMvDn, false)
 	end
 	
+	showPackagesOfRank(rankID)
 	guiSetText(ranks_gui.edit[1], wages[rankID] or "")
 	guiSetEnabled(ranks_gui.edit[1], true)
 
@@ -365,7 +430,11 @@ function applyPermissions()
 	end
 	local wage = guiGetText(ranks_gui.edit[1])
 	factionRanks[rankID]["permissions"] = table.concat(permissions, ",")
-	triggerServerEvent("faction-system.updateRankPermissions", resourceRoot, rankID, permissions, wage, faction_tab)
+	local packages = getSelectedPackages()
+	if packages then
+		factionRanks[rankID]["duty_packages"] = table.concat(packages, ",")
+	end
+	triggerServerEvent("faction-system.updateRankPermissions", resourceRoot, rankID, permissions, wage, faction_tab, packages)
 	hideFactionMenu()
 end
 

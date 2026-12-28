@@ -1,618 +1,377 @@
--- // Chaos
+--[[
+	The windows of /arrest: the list of prisoners, and the form to add, update or bring back one of them.
+	New jail system by: Chaos for OwlGaming
+]]
 
-PrisonGUI = {
-    gridlist = {},
-    column = {},
-    window = {},
-    button = {},
-    label = {}
+local COLUMNS = {
+	{ "Cell", 0.05 }, { "Name", 0.18 }, { "Time left", 0.17 }, { "Conviction date", 0.15 }, { "Fine", 0.07 }, { "Last updated by", 0.12 },
+	{ "ID", 0.05 }, { "Charges", 0.6 },
+}
+local COLORS = { online = { 0, 255, 0 }, isOnTheRun = { 255, 60, 60 }, isLife = { 255, 120, 0 }, isOver = { 255, 255, 0 } }
+
+local prisoners = {} -- as the server sent them
+local window, grid, buttons = nil, nil, {}
+local form
+
+-- Everything that is made here looks the same.
+local function createButton(parent, x, y, width, height, text, onClick)
+	local button = guiCreateButton(x, y, width, height, text, false, parent)
+	guiSetProperty(button, "NormalTextColour", "FFAAAAAA")
+	addEventHandler("onClientGUIClick", button, function(key)
+		if key == "left" then
+			onClick()
+		end
+	end, false)
+	return button
+end
+
+local function createLabel(parent, x, y, width, text)
+	local label = guiCreateLabel(x, y, width, 16, text, false, parent)
+	guiSetFont(label, "default-bold-small")
+	return label
+end
+
+function createCenteredWindow(width, height, title)
+	local screenWidth, screenHeight = guiGetScreenSize()
+	local element = guiCreateWindow((screenWidth - width) / 2, (screenHeight - height) / 2, width, height, title, false)
+	guiWindowSetSizable(element, false)
+	return element
+end
+
+function showError(message)
+	outputChatBox(message, 255, 0, 0)
+end
+
+function updatePrisonCursor()
+	showCursor(isElement(window) or isGateWindowOpen())
+end
+
+local function closeForm()
+	if form then
+		destroyElement(form.window)
+		form = nil
+		guiSetInputEnabled(false)
+	end
+end
+
+local function closeWindow()
+	closeForm()
+	if isElement(window) then
+		destroyElement(window)
+	end
+	window = nil
+	updatePrisonCursor()
+end
+
+addEvent("prison:close", true)
+addEventHandler("prison:close", resourceRoot, closeWindow)
+
+-- THE LIST
+
+local function getSelected()
+	local row = guiGridListGetSelectedItem(grid)
+	local charid = row and row >= 0 and guiGridListGetItemData(grid, row, 1)
+	for _, prisoner in ipairs(prisoners) do
+		if prisoner.charid == charid then
+			return prisoner
+		end
+	end
+end
+
+local function updateButtons()
+	local prisoner = getSelected()
+	guiSetEnabled(buttons.update, prisoner and not prisoner.isOnTheRun or false)
+	guiSetEnabled(buttons.release, prisoner ~= nil)
+	guiSetEnabled(buttons.back, prisoner and prisoner.isOnTheRun or false)
+end
+
+local function fillList()
+	local selected = getSelected()
+	guiGridListClear(grid)
+	for _, prisoner in ipairs(prisoners) do
+		local time, color
+		if prisoner.isOnTheRun then
+			time, color = "On the run (" .. formatTime(prisoner.left) .. ")", COLORS.isOnTheRun
+		elseif prisoner.left <= 0 then
+			time, color = "Awaiting release", COLORS.isOver
+		else
+			time, color = formatTime(prisoner.left), isLife(prisoner.left) and COLORS.isLife or nil
+		end
+		local values = {
+			prisoner.cell, (prisoner.name:gsub("_", " ")), time, prisoner.date, "$" .. prisoner.fine, prisoner.by, tostring(prisoner.id),
+			(prisoner.charges:gsub("\n", " ")),
+		}
+		local row = guiGridListAddRow(grid)
+		for column, value in ipairs(values) do
+			guiGridListSetItemText(grid, row, column, value, false, false)
+		end
+		guiGridListSetItemData(grid, row, 1, prisoner.charid)
+		if getPlayerFromName(prisoner.name) then
+			guiGridListSetItemColor(grid, row, 2, unpack(COLORS.online))
+		end
+		if color then
+			guiGridListSetItemColor(grid, row, 3, unpack(color))
+		end
+		if selected and selected.charid == prisoner.charid then
+			guiGridListSetSelectedItem(grid, row, 1)
+		end
+	end
+	updateButtons()
+end
+
+local function openForm(mode)
+	local prisoner = (mode == "update" or mode == "back") and getSelected() or nil
+	if (mode == "update" or mode == "back") and not prisoner then
+		return showError("Make a selection first.")
+	end
+	local place = isInArrestArea(localPlayer)
+	if not place then
+		return showError("You must be at the cells of the LSPD or in the intake of the prison.")
+	elseif prisoner and not isCloseTo(localPlayer, getPlayerFromName(prisoner.name)) then
+		return showError("You must be near this prisoner.")
+	end
+	createForm(mode, place, prisoner)
+end
+
+local function askRelease()
+	local prisoner = getSelected()
+	if not prisoner then
+		return showError("Make a selection first.")
+	elseif not isCloseTo(localPlayer, getPlayerFromName(prisoner.name)) then
+		return showError("You must be near this prisoner to remove them.")
+	end
+	triggerServerEvent("prison:release", resourceRoot, prisoner.charid)
+end
+
+local function openWindow()
+	window = createCenteredWindow(940, 400, "Prison system")
+	grid = guiCreateGridList(9, 25, 922, 285, false, window)
+	guiGridListSetSortingEnabled(grid, false)
+	for _, column in ipairs(COLUMNS) do
+		guiGridListAddColumn(grid, column[1], column[2])
+	end
+	addEventHandler("onClientGUIClick", grid, updateButtons, false)
+	addEventHandler("onClientGUIDoubleClick", grid, function()
+		local prisoner = getSelected()
+		if prisoner then
+			openForm(prisoner.isOnTheRun and "back" or "update")
+		end
+	end, false)
+
+	createButton(window, 9, 320, 130, 32, "Add prisoner", function() openForm("add") end)
+	buttons.update = createButton(window, 145, 320, 130, 32, "Update prisoner", function() openForm("update") end)
+	buttons.release = createButton(window, 281, 320, 130, 32, "Release prisoner", askRelease)
+	buttons.back = createButton(window, 417, 320, 130, 32, "Return to cell", function() openForm("back") end)
+	if pd_offline_jail or exports.integration:isPlayerTrialAdmin(localPlayer) then
+		createButton(window, 9, 358, 130, 32, "Add offline prisoner", function() openForm("offline") end)
+	end
+	buttons.gates = createButton(window, 665, 320, 130, 32, "Gates and alarm", function()
+		triggerServerEvent("prison:showGates", resourceRoot)
+	end)
+	createButton(window, 801, 320, 130, 70, "Close", closeWindow)
+	guiSetFont(createLabel(window, 150, 366, 640, "Green: online.  Red: on the run, catch them and return them to a cell here.  Yellow: goes free when they come online."), "default-small")
+end
+
+local function showList(list, _, canControl)
+	prisoners = list
+	if isElement(window) then
+		guiSetEnabled(buttons.gates, canControl)
+		fillList()
+	end
+end
+addEvent("prison:list", true)
+addEventHandler("prison:list", resourceRoot, showList)
+
+addEvent("prison:open", true)
+addEventHandler("prison:open", resourceRoot, function(list, isAlarmOn, canControl)
+	if not isElement(window) then
+		openWindow()
+	end
+	showList(list, isAlarmOn, canControl)
+	updatePrisonCursor()
+end)
+
+-- THE FORM
+
+-- The player the officer means with a name, a part of it, an ID or a *.
+local function findPlayer(text)
+	if text == "" then
+		return nil, "Not found."
+	elseif text == "*" then
+		return localPlayer
+	end
+	local found
+	for _, player in ipairs(getElementsByType("player")) do
+		if getElementData(player, "loggedin") == 1 then
+			if tonumber(text) then
+				if getElementData(player, "playerid") == tonumber(text) then
+					return player
+				end
+			elseif getPlayerName(player):gsub("_", " "):lower():find(text:gsub("_", " "):lower(), 1, true) then
+				if found then
+					return nil, "Multiple found."
+				end
+				found = player
+			end
+		end
+	end
+	return found, not found and "Not found." or nil
+end
+
+local function showTarget()
+	local player, problem = findPlayer(guiGetText(form.name))
+	form.target = player
+	guiSetText(form.found, player and "(ID #" .. tostring(getElementData(player, "playerid")) .. ") " .. getPlayerName(player):gsub("_", " ") or problem)
+	guiLabelSetColor(form.found, player and 0 or 255, player and 255 or 0, 0)
+	guiSetEnabled(form.send, player ~= nil)
+end
+
+local function getWholeNumber(edit)
+	local text = guiGetText(edit)
+	local number = tonumber(text == "" and "0" or text)
+	return number and number >= 0 and number % 1 == 0 and number or nil
+end
+
+local function getMinutes()
+	local days, hours, minutes = getWholeNumber(form.days), getWholeNumber(form.hours), getWholeNumber(form.minutes)
+	return days and hours and minutes and days * 1440 + hours * 60 + minutes
+end
+
+local function sendForm()
+	local cell = form.cells[guiComboBoxGetSelected(form.cell) + 1]
+	if not cell then
+		return showError("Make a cell selection first.")
+	elseif form.mode == "back" then
+		triggerServerEvent("prison:return", resourceRoot, form.prisoner.charid, cell)
+		return closeForm()
+	end
+
+	local minutes = getMinutes()
+	if not minutes then
+		return showError("The days, hours and minutes have to be whole numbers.")
+	end
+	local charges = guiGetText(form.charges):gsub("^%s+", ""):gsub("%s+$", "")
+	if #charges > MAX_CHARGES_LENGTH and not (form.prisoner and form.prisoner.charges == charges) then
+		return showError("The charges can have at most " .. MAX_CHARGES_LENGTH .. " characters.")
+	end
+
+	if form.mode == "update" then
+		-- The time that is left goes on running if nobody changed it here.
+		triggerServerEvent("prison:change", resourceRoot, form.prisoner.charid, cell, minutes ~= form.oldMinutes and minutes or nil, charges)
+		return closeForm()
+	end
+
+	local fine = getWholeNumber(form.fine)
+	if not fine or fine > MAX_FINE then
+		return showError("The maximum fine amount is $" .. MAX_FINE .. ".")
+	end
+	local target
+	if form.mode == "add" then
+		target = form.target
+		if not isElement(target) then
+			return showError("That player isn't here anymore.")
+		end
+	else
+		target = guiGetText(form.name)
+		if target == "" then
+			return showError("Did you enter a name?")
+		end
+	end
+	local isOnTheRun = false
+	for _, prisoner in ipairs(prisoners) do
+		isOnTheRun = isOnTheRun or isElement(target) and prisoner.isOnTheRun and prisoner.name == getPlayerName(target)
+	end
+	if minutes < 1 and not isOnTheRun then
+		return showError("Please enter a time of at least 1 minute.")
+	end
+	triggerServerEvent("prison:add", resourceRoot, target, cell, minutes, charges, fine)
+	closeForm()
+end
+
+local TITLES = {
+	add = { "Add new prisoner", "Add prisoner" }, offline = { "Add offline prisoner", "Add prisoner" },
+	update = { "Update prisoner", "Update prisoner" }, back = { "Return to cell", "Return to cell" },
 }
 
-ToggleGateGUI = {
-    button = {},
-    window = {},
-    combobox = {},
-    label = {}
-}
+function createForm(mode, place, prisoner)
+	closeForm()
+	guiSetInputEnabled(true)
+	form = { mode = mode, prisoner = prisoner, window = createCenteredWindow(360, 330, TITLES[mode][1]) }
+	local parent = form.window
 
-newPrisonerGUI = {
-    edit = {},
-    button = {},
-    window = {},
-    label = {},
-    memo = {}
-}
+	createLabel(parent, 14, 30, 70, mode == "add" and "Name/ID:" or mode == "offline" and "Full name:" or "Name:")
+	form.name = guiCreateEdit(84, 27, 262, 22, prisoner and prisoner.name:gsub("_", " ") or "", false, parent)
+	form.found = createLabel(parent, 86, 52, 260, "")
 
-result = {}
--- { row.id, row.charid, row.charactername, row.jail_time, row.convictionDate, row.updatedBy, row.charges, row.cell, row.fine }
+	-- The cells of this place, with how many prisoners are in each. The one of the prisoner comes first if it's somewhere else.
+	createLabel(parent, 14, 77, 70, "Cell:")
+	form.cell = guiCreateComboBox(84, 74, 130, 200, "Pick a cell", false, parent)
+	form.cells = getCellNames(place)
+	if prisoner and mode == "update" and not (cells[prisoner.cell] and cells[prisoner.cell].location == place) then
+		table.insert(form.cells, 1, prisoner.cell)
+	end
+	for index, name in ipairs(form.cells) do
+		local count = 0
+		for _, other in ipairs(prisoners) do
+			count = count + (other.cell == name and not other.isOnTheRun and 1 or 0)
+		end
+		guiComboBoxAddItem(form.cell, name .. (count > 0 and "  (" .. count .. " inside)" or "  (empty)"))
+		if prisoner and prisoner.cell == name then
+			guiComboBoxSetSelected(form.cell, index - 1)
+		end
+	end
 
-function PrisonGUIF(result)
-        showCursor(true)
+	createLabel(parent, 226, 77, 40, "Fine:")
+	form.fine = guiCreateEdit(262, 74, 84, 22, tostring(prisoner and prisoner.fine or 0), false, parent)
+	guiEditSetMaxLength(form.fine, 6)
 
-        local scr = {guiGetScreenSize()}
-        local w, h = 928, 324
-        local x, y = (scr[1]/2)-(w/2), (scr[2]/2)-(h/2)
-        PrisonGUI.window[1] = guiCreateWindow(x, y, w, h, "Prison system", false)
-        guiWindowSetSizable(PrisonGUI.window[1], false)
+	local days, hours, minutes = splitTime(prisoner and prisoner.left or 0)
+	form.oldMinutes = days * 1440 + hours * 60 + minutes
+	for index, field in ipairs({ { "days", "Days:", days }, { "hours", "Hours:", hours }, { "minutes", "Minutes:", minutes } }) do
+		local x = 14 + (index - 1) * 112
+		createLabel(parent, x, 107, 60, field[2])
+		form[field[1]] = guiCreateEdit(x, 125, 108, 26, tostring(field[3]), false, parent)
+		guiEditSetMaxLength(form[field[1]], 5)
+	end
 
-        PrisonGUI.gridlist[1] = guiCreateGridList(9, 21, 902, 217, false, PrisonGUI.window[1])
-        guiGridListSetSortingEnabled(PrisonGUI.gridlist[1], true)
-        PrisonGUI.column[1] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Unique ID", 0.1)
-        PrisonGUI.column[7] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Cell", 0.05)
-        PrisonGUI.column[2] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Name", 0.2)
-        PrisonGUI.column[3] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Conviction date", 0.15)
-        PrisonGUI.column[4] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Released in days", 0.1)
-        PrisonGUI.column[8] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Released in hours", 0.1)
-        PrisonGUI.column[10] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Online minutes", 0.08)
-        PrisonGUI.column[5] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Last updated by", 0.1)
-        PrisonGUI.column[9] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Fine", 0.1)
-        PrisonGUI.column[6] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Charges", 0.5)
+	createLabel(parent, 14, 160, 200, "Charges:")
+	form.charges = guiCreateMemo(14, 178, 332, 90, prisoner and prisoner.charges or "", false, parent)
 
-        PrisonGUI.button[1] = guiCreateButton(13, 241, 100, 73, "Close", false, PrisonGUI.window[1])
-        guiSetProperty(PrisonGUI.button[1], "NormalTextColour", "FFAAAAAA")
-        PrisonGUI.button[2] = guiCreateButton(129, 243, 119, 30, "Release prisoner", false, PrisonGUI.window[1])
-        guiSetProperty(PrisonGUI.button[2], "NormalTextColour", "FFAAAAAA")
-        PrisonGUI.button[3] = guiCreateButton(130, 280, 119, 30, "Add new prisoner", false, PrisonGUI.window[1])
-        guiSetProperty(PrisonGUI.button[3], "NormalTextColour", "FFAAAAAA")
-        PrisonGUI.button[4] = guiCreateButton(263, 243, 119, 30, "Update prisoner", false, PrisonGUI.window[1])
-        guiSetProperty(PrisonGUI.button[4], "NormalTextColour", "FFAAAAAA")
-        PrisonGUI.button[5] = guiCreateButton(588, 242, 134, 30, "Toggle gate number", false, PrisonGUI.window[1])
-        guiSetProperty(PrisonGUI.button[5], "NormalTextColour", "FFAAAAAA")
-        PrisonGUI.button[6] = guiCreateButton(588, 282, 134, 30, "Toggle all gates", false, PrisonGUI.window[1])
-        guiSetProperty(PrisonGUI.button[6], "NormalTextColour", "FFAAAAAA")
+	form.send = createButton(parent, 14, 282, 160, 34, TITLES[mode][2], sendForm)
+	createButton(parent, 186, 282, 160, 34, "Cancel", closeForm)
 
-        if pd_offline_jail or exports.integration:isPlayerTrialAdmin(getLocalPlayer()) then
-            PrisonGUI.button[7] = guiCreateButton(263, 280, 119, 30, "Add offline prisoner", false, PrisonGUI.window[1])
-            guiSetProperty(PrisonGUI.button[7], "NormalTextColour", "FFAAAAAA")
-            addEventHandler("onClientGUIClick", PrisonGUI.button[7], function()
-                addPrisonerGUI(source)
-            end, false)
-        end
-
-        for _,res in ipairs(result) do
-            local row = guiGridListAddRow( PrisonGUI.gridlist[1] )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[1], tostring( res[1] ), false, true )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[2], tostring( res[3] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[3], tostring( res[5] ), false, false )
-            if getPlayerFromName(tostring(res[3])) then
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[2], 0, 255, 0)
-            end
-            -- Time for some math...
-            local days, hours, remainingtime = cleanMath(res[4])
-            if remainingtime <= 0 and tonumber(res[10]) > 0 then
-                days = "Awaiting"
-                hours = "Online Time"
-            end
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[4], tostring( days ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[8], tostring( hours ), false, false )
-            if days=="Life" then
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[4], 255, 0, 0)
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[8], 255, 0, 0)
-            elseif days=="Awaiting" and hours=="Release" then
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[4], 255, 255, 0)
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[8], 255, 255, 0)
-            elseif hours=="Online Time" then
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[4], 0, 93, 1)
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[8], 0, 93, 1)
-            end
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[5], tostring( res[6] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[6], tostring( res[7] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[7], tostring( res[8] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[9], tostring( res[9] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[10], tostring( res[10] ), false, false )
-        end
-
-        updateGates()
-
-        addEventHandler("onClientGUIClick", PrisonGUI.button[1], function() -- Close
-            destroyElement(PrisonGUI.window[1])
-            showCursor(false)
-        end, false )
-
-        addEventHandler("onClientGUIClick", PrisonGUI.button[3], function()
-            addPrisonerGUI(source)
-        end, false)
-
-        addEventHandler("onClientGUIClick", PrisonGUI.button[2], function()
-            local r, c = guiGridListGetSelectedItem ( PrisonGUI.gridlist[1] )
-            if r>=0 and c>=0 then
-                local removeid = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 1 )
-                local targetPlayer = getPlayerFromName(guiGridListGetItemText(PrisonGUI.gridlist[1], r, 3))
-                if not isCloseTo(getLocalPlayer(), targetPlayer) then
-                    outputChatBox("You must be near this prisoner to remove them.", 255, 0, 0)
-                    return
-                end
-                triggerServerEvent("removePrisoner", resourceRoot, removeid, true)
-            else
-                outputChatBox("Make a selection first.", 255, 0, 0)
-            end
-            end, false)
-
-        addEventHandler("onClientGUIClick", PrisonGUI.button[4], function()
-            local r, c = guiGridListGetSelectedItem ( PrisonGUI.gridlist[1] )
-            if r>=0 and c>=0 then
-                local targetPlayer = getPlayerFromName(guiGridListGetItemText(PrisonGUI.gridlist[1], r, 3))
-                if not isCloseTo(getLocalPlayer(), targetPlayer) then
-                    outputChatBox("You must be near this prisoner to update them.", 255, 0, 0)
-                    return
-                end
-                local ID = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 1 )
-                local name = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 3 )
-                local cell = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 2 )
-                local days = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 5 )
-                local hours = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 6 )
-                local charges = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 10 )
-                local fines = guiGridListGetItemText(PrisonGUI.gridlist[1], r, 9)
-                local r = r+1
-                addPrisonerGUI(source, name, cell, days, hours, charges, r, fines, ID)
-            elseif r==-1 then
-                outputChatBox("Make a selection first.", 255, 0, 0)
-            end
-            end, false)
-
-        addEventHandler("onClientGUIDoubleClick", PrisonGUI.gridlist[1], gridlistDoubleClick, false) -- had to put it by refresh because of MTA bugs
-
-        addEventHandler("onClientGUIClick", PrisonGUI.button[5], function() -- Toggle 1 gate
-            toggleGate()
-            end, false)
-
-        addEventHandler("onClientGUIClick", PrisonGUI.button[6], function() -- Toggle all gates
-                if getElementDimension(getLocalPlayer(  )) == gateDim then
-                    local gui = {}
-                    gui._placeHolders = {}
-
-                    local screenWidth, screenHeight = guiGetScreenSize()
-                    local windowWidth, windowHeight = 265, 143
-                    local left = screenWidth/2 - windowWidth/2
-                    local top = screenHeight/2 - windowHeight/2
-                    gui["_root"] = guiCreateWindow(left, top, windowWidth, windowHeight, "Toggle all gates", false)
-                    guiWindowSetSizable(gui["_root"], false)
-
-                    gui["label"] = guiCreateLabel(10, 35, 231, 56, "Are you sure you want to toggle all the\n gates in the prison?", false, gui["_root"])
-                    guiLabelSetHorizontalAlign(gui["label"], "center", false)
-                    guiLabelSetVerticalAlign(gui["label"], "center")
-
-                    gui["pushButton"] = guiCreateButton(30, 95, 81, 31, "Yes", false, gui["_root"])
-                        addEventHandler("onClientGUIClick", gui["pushButton"], function()
-                            triggerServerEvent("triggerAllGates", resourceRoot)
-                            setTimer(updateGates, 500, 1)
-                            destroyElement(gui["_root"])
-                            local gui = nil
-                        end, false)
-
-
-                    gui["pushButton_2"] = guiCreateButton(150, 95, 81, 31, "No", false, gui["_root"])
-                        addEventHandler("onClientGUIClick", gui["pushButton_2"], function()
-                            destroyElement(gui["_root"])
-                            local gui = nil
-                        end, false)
-                else
-                    outputChatBox("You must be in the same interior/dimension as the gates.", 255, 0, 0)
-                end
-            end, false)
-
-end
-addEvent("PrisonGUI", true)
-addEventHandler("PrisonGUI", getRootElement(), PrisonGUIF)
-
-addEvent("PrisonGUI:Close", true)
-addEventHandler("PrisonGUI:Close", getRootElement(),
-    function ()
-        destroyElement(PrisonGUI.window[1])
-        showCursor( false )
-    end
-)
-
-function gridlistDoubleClick()
-    local r, c = guiGridListGetSelectedItem ( PrisonGUI.gridlist[1] )
-    if r>=0 and c>=0 then
-        local targetPlayer = getPlayerFromName(guiGridListGetItemText(PrisonGUI.gridlist[1], r, 3))
-        if not isCloseTo(getLocalPlayer(), targetPlayer) then
-            outputChatBox("You must be near this prisoner to update them.", 255, 0, 0)
-            return
-        end
-        local ID = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 1 )
-        local name = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 3 )
-        local cell = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 2 )
-        local days = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 5 )
-        local hours = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 6 )
-        local charges = guiGridListGetItemText ( PrisonGUI.gridlist[1], r, 10 )
-        local fines = guiGridListGetItemText(PrisonGUI.gridlist[1], r, 9)
-        local r = r+1
-
-        addPrisonerGUI(source, name, cell, days, hours, charges, r, fines, ID)
-    elseif r==-1 or c==-1 then
-        outputChatBox("Make a selection first.", 255, 0, 0)
-    end
+	if mode == "add" then
+		addEventHandler("onClientGUIChanged", form.name, showTarget, false)
+		showTarget()
+	elseif mode ~= "offline" then
+		guiSetEnabled(form.name, false)
+		guiSetEnabled(form.fine, false)
+	end
+	if mode == "back" then
+		for _, name in ipairs({ "days", "hours", "minutes", "charges" }) do
+			guiSetEnabled(form[name], false)
+		end
+		guiSetText(form.found, "The rest of the time goes on. For more time, use Add prisoner.")
+		guiSetFont(form.found, "default-small")
+	end
 end
 
-addEvent( "PrisonGUI:Refresh", true )
-addEventHandler( "PrisonGUI:Refresh", localPlayer, function(result)
-        destroyElement(PrisonGUI.gridlist[1]) -- I don't want to have to do this either but MTA get cancer if you try to fill a gridlist when a user has a sort option on. It's a pain in my dick.
+-- THE OFFICER AT THE INTAKE
 
-        PrisonGUI.gridlist[1] = guiCreateGridList(9, 21, 902, 217, false, PrisonGUI.window[1])
-        guiGridListSetSortingEnabled(PrisonGUI.gridlist[1], true)
-        PrisonGUI.column[1] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Unique ID", 0.1)
-        PrisonGUI.column[7] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Cell", 0.05)
-        PrisonGUI.column[2] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Name", 0.2)
-        PrisonGUI.column[3] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Conviction date", 0.15)
-        PrisonGUI.column[4] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Released in days", 0.1)
-        PrisonGUI.column[8] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Released in hours", 0.1)
-        PrisonGUI.column[10] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Online minutes", 0.08)
-        PrisonGUI.column[5] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Last updated by", 0.1)
-        PrisonGUI.column[9] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Fine", 0.1)
-        PrisonGUI.column[6] = guiGridListAddColumn(PrisonGUI.gridlist[1], "Charges", 0.5)
+addEventHandler("onClientResourceStart", resourceRoot, function()
+	local place = PRISON.ped
+	local ped = createPed(283, place[1], place[2], place[3], place[4])
+	setElementInterior(ped, PRISON.interior)
+	setElementDimension(ped, PRISON.dimension)
+	setElementFrozen(ped, true)
+	setPedAnimation(ped, "COP_AMBIENT", "Coplook_loop", -1, true, false, false)
+	setElementData(ped, "name", "John G. Fox", false)
+	setElementData(ped, "talk", 1, true)
+	addEventHandler("onClientPedDamage", ped, cancelEvent, false)
+end)
 
-        for _,res in ipairs(result) do
-            local row = guiGridListAddRow( PrisonGUI.gridlist[1] )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[1], tostring( res[1] ), false, true )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[2], tostring( res[3] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[3], tostring( res[5] ), false, false )
-            if getPlayerFromName(tostring(res[3])) then
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[2], 0, 255, 0)
-            end
-            -- Time for some math...
-            local days, hours, remainingtime = cleanMath(res[4])
-            if remainingtime <= 0 and tonumber(res[10]) > 0 then
-                days = "Awaiting"
-                hours = "Online Time"
-            end
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[4], tostring( days ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[8], tostring( hours ), false, false )
-            if days=="Life" then
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[4], 255, 0, 0)
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[8], 255, 0, 0)
-            elseif days=="Awaiting" and hours=="Release" then
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[4], 255, 255, 0)
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[8], 255, 255, 0)
-            elseif hours=="Online Time" then
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[4], 0, 93, 1)
-                guiGridListSetItemColor(PrisonGUI.gridlist[1], row, PrisonGUI.column[8], 0, 93, 1)
-            end
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[5], tostring( res[6] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[6], tostring( res[7] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[7], tostring( res[8] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[9], tostring( res[9] ), false, false )
-            guiGridListSetItemText( PrisonGUI.gridlist[1], row, PrisonGUI.column[10], tostring( res[10] ), false, false )
-        end
-        addEventHandler("onClientGUIDoubleClick", PrisonGUI.gridlist[1], gridlistDoubleClick, false)
-        outputChatBox("List Updated.")
-    end
-, false)
-
--- Offline add source = 1
-function addPrisonerGUI(source, name, cell, days, hours, charges, row, fines, jailID)
-    if isElement(newPrisonerGUI.window[1]) then
-        destroyElement(newPrisonerGUI.window[1])
-    end
-    local arrestLocation = isInArrestColshape(getLocalPlayer())
-    if arrestLocation then
-        local scr = {guiGetScreenSize() }
-        local w, h = 329, 279
-        local x, y = (scr[1]/2)-(w/2), (scr[2]/2)-(h/2)
-        guiSetInputEnabled(true)
-        newPrisonerGUI.window[1] = guiCreateWindow(x, y, w, h, "Add new prisoner", false)
-        guiWindowSetSizable(newPrisonerGUI.window[1], false)
-
-        newPrisonerGUI.button[1] = guiCreateButton(13, 241, 123, 28, "Cancel", false, newPrisonerGUI.window[1])
-        guiSetProperty(newPrisonerGUI.button[1], "NormalTextColour", "FFAAAAAA")
-        newPrisonerGUI.button[2] = guiCreateButton(170, 241, 123, 28, "Add prisoner", false, newPrisonerGUI.window[1])
-        guiSetProperty(newPrisonerGUI.button[2], "NormalTextColour", "FFAAAAAA")
-        newPrisonerGUI.edit[5] = guiCreateEdit(150, 48, 66, 20, "", false, newPrisonerGUI.window[1])
-        guiSetText(newPrisonerGUI.edit[5], "0")
-        newPrisonerGUI.edit[1] = guiCreateEdit(79, 21, 140, 21, "", false, newPrisonerGUI.window[1])
-
-        if source==PrisonGUI.button[3] then
-            newPrisonerGUI.label[1] = guiCreateLabel(13, 22, 67, 15, "Name/ID:", false, newPrisonerGUI.window[1])
-            guiSetFont(newPrisonerGUI.label[1], "default-bold-small")
-            newPrisonerGUI.label[4] = guiCreateLabel(226, 25, 72, 17, "Not found", false, newPrisonerGUI.window[1])
-            guiLabelSetColor(newPrisonerGUI.label[4], 255, 0, 0)
-            guiSetEnabled(newPrisonerGUI.button[2], false)
-            addEventHandler("onClientGUIChanged", newPrisonerGUI.edit[1], checkNameExists)
-        elseif source==PrisonGUI.button[7] then
-            newPrisonerGUI.label[1] = guiCreateLabel(15, 22, 67, 15, "Exact Name:", false, newPrisonerGUI.window[1])
-            guiSetFont(newPrisonerGUI.label[1], "default-bold-small")
-
-            guiSetEnabled(newPrisonerGUI.edit[5], false)
-        end
-
-        newPrisonerGUI.label[2] = guiCreateLabel(12, 147, 77, 15, "Charges:", false, newPrisonerGUI.window[1])
-        guiSetFont(newPrisonerGUI.label[2], "default-bold-small")
-        newPrisonerGUI.memo[1] = guiCreateMemo(11, 162, 308, 69, "", false, newPrisonerGUI.window[1])
-        newPrisonerGUI.label[3] = guiCreateLabel(14, 48, 30, 15, "Cell:", false, newPrisonerGUI.window[1])
-        guiSetFont(newPrisonerGUI.label[3], "default-bold-small")
-        newPrisonerGUI.edit[2] = guiCreateComboBox(45, 48, 66, 200, "", false, newPrisonerGUI.window[1])
-
-        newPrisonerGUI.label[8] = guiCreateLabel(120, 48, 30, 15, "Fine:", false, newPrisonerGUI.window[1])
-        guiSetFont(newPrisonerGUI.label[8], "default-bold-small")
-        guiEditSetMaxLength(newPrisonerGUI.edit[5], 6)
-
-        newPrisonerGUI.label[5] = guiCreateLabel(13, 96, 51, 15, "Days:", false, newPrisonerGUI.window[1])
-        guiSetFont(newPrisonerGUI.label[5], "default-bold-small")
-        newPrisonerGUI.label[6] = guiCreateLabel(7, 77, 301, 15, "============Conviction Time==========", false, newPrisonerGUI.window[1])
-        guiLabelSetHorizontalAlign(newPrisonerGUI.label[6], "center", false)
-        newPrisonerGUI.label[7] = guiCreateLabel(148, 96, 51, 15, "Hours:", false, newPrisonerGUI.window[1])
-        guiSetFont(newPrisonerGUI.label[7], "default-bold-small")
-        newPrisonerGUI.edit[3] = guiCreateEdit(60, 97, 78, 40, "", false, newPrisonerGUI.window[1])
-        newPrisonerGUI.edit[4] = guiCreateEdit(199, 96, 83, 41, "", false, newPrisonerGUI.window[1])
-        guiSetText(newPrisonerGUI.edit[3], "0")
-        guiSetText(newPrisonerGUI.edit[4], "0")
-
-        if name then
-            guiSetText(newPrisonerGUI.edit[1], name)
-            guiSetText(newPrisonerGUI.edit[2], cell)
-            guiSetText(newPrisonerGUI.edit[3], days)
-            guiSetText(newPrisonerGUI.edit[4], hours)
-            guiSetText(newPrisonerGUI.memo[1], charges)
-            guiSetText(newPrisonerGUI.edit[5], fines)
-            guiSetText(newPrisonerGUI.window[1], "Update Prisoner") -- All about the cosmedics baby
-            guiSetText(newPrisonerGUI.button[2], "Update Prisoner")
-
-            guiSetEnabled(newPrisonerGUI.edit[1], false) -- Can't trust people trying to change the name while in the update window.
-            guiSetEnabled(newPrisonerGUI.edit[5], false)
-            if not tonumber(days) then
-                guiSetEnabled(newPrisonerGUI.edit[3], false)
-                guiSetEnabled(newPrisonerGUI.edit[4], false)
-            end
-
-            comboNum = -1
-            for _, value in pairs(getCells(arrestLocation)) do
-                guiComboBoxAddItem(newPrisonerGUI.edit[2], _)
-                comboNum = comboNum+1
-            end
-            guiComboBoxAddItem(newPrisonerGUI.edit[2], cell)
-            guiComboBoxSetSelected(newPrisonerGUI.edit[2], comboNum+1)
-        else
-            for _, value in pairs(getCells(arrestLocation)) do
-                guiComboBoxAddItem(newPrisonerGUI.edit[2], _)
-            end
-        end
-
-        addEventHandler("onClientGUIClick", newPrisonerGUI.button[2], function()
-            if overLimit(guiGetText(newPrisonerGUI.edit[3]), guiGetText(newPrisonerGUI.edit[4])) then -- Returns true if over hour limit
-                outputChatBox("You are attempting to jail someone over the "..tonumber(hourLimit).." hour limit.", 255, 0, 0) return end
-
-            local item = guiComboBoxGetSelected(newPrisonerGUI.edit[2])
-            if item==-1 then
-                outputChatBox("Make a cell selection first.", 255, 0, 0) return end
-
-            if string.len(guiGetText(newPrisonerGUI.edit[1])) > 0 then
-                local cell = guiComboBoxGetItemText(newPrisonerGUI.edit[2], item)
-                if source==PrisonGUI.button[3] then -- Online add
-                    if tonumber(guiGetText(newPrisonerGUI.edit[5])) <= 100000 then
-                        if tonumber(guiGetText(newPrisonerGUI.edit[4]))+tonumber(guiGetText(newPrisonerGUI.edit[3])) >= 1 then
-                            triggerServerEvent("addPrisoner", resourceRoot,
-                            user,
-                            cell, -- Cell
-                            guiGetText(newPrisonerGUI.edit[3]),-- Days
-                            guiGetText(newPrisonerGUI.edit[4]), -- Hours
-                            guiGetText(newPrisonerGUI.memo[1]), -- Charges
-                            math.floor(guiGetText(newPrisonerGUI.edit[5])),
-                            true)
-                        else
-                            outputChatBox("Please enter a higher conviction amount.", 255, 0, 0)
-                        end
-                    else
-                        outputChatBox("The maximum fine amount is $100,000.", 255, 0, 0)
-                    end
-                elseif source==PrisonGUI.button[4] or source==PrisonGUI.gridlist[1] then -- Update info
-                    online = false
-                    name = guiGetText(newPrisonerGUI.edit[1])
-                    local players = getElementsByType("player")
-                    for key, value in ipairs(players) do
-                        if getPlayerName(value) == guiGetText(newPrisonerGUI.edit[1]) then -- Run this clientside to reduce stress on the server
-                            name = value
-                            online = true
-                        end
-                    end
-                    triggerServerEvent("changePrisoner", resourceRoot,
-                    name, -- Name
-                    cell, -- Cell
-                    guiGetText(newPrisonerGUI.edit[3]),-- Days
-                    guiGetText(newPrisonerGUI.edit[4]), -- Hours
-                    guiGetText(newPrisonerGUI.memo[1]), -- Charges
-                    jailID,
-                    online)
-                else
-                    if tonumber(guiGetText(newPrisonerGUI.edit[4]))+tonumber(guiGetText(newPrisonerGUI.edit[3])) > 1 then -- Offline Add
-                        triggerServerEvent("addPrisoner", resourceRoot,
-                        guiGetText(newPrisonerGUI.edit[1]), -- Name
-                        cell, -- Cell
-                        guiGetText(newPrisonerGUI.edit[3]),-- Days
-                        guiGetText(newPrisonerGUI.edit[4]), -- Hours
-                        guiGetText(newPrisonerGUI.memo[1]), -- Charges
-                        math.floor(guiGetText(newPrisonerGUI.edit[5])),
-                        false)
-                    else
-                        outputChatBox("Please enter a higher conviction amount.", 255, 0, 0)
-                    end
-                end
-                destroyElement(newPrisonerGUI.window[1])
-                guiSetInputEnabled(false)
-            else
-                outputChatBox("Did you enter a name?", 255, 0, 0)
-            end
-        end, false)
-
-        addEventHandler("onClientGUIClick", newPrisonerGUI.button[1], function()
-            destroyElement(newPrisonerGUI.window[1])
-            guiSetInputEnabled(false)
-        end, false)
-    else
-        outputChatBox("You must be in an arrest area.", 255, 0, 0)
-    end
-end
-
-function toggleGate()
-    if isElement(ToggleGateGUI.window[1]) then
-        destroyElement(ToggleGateGUI.window[1])
-    end
-
-        local scr = {guiGetScreenSize() }
-        local w, h = 272, 200
-        local x, y = (scr[1]/2)-(w/2), (scr[2]/2)-(h/2)
-        ToggleGateGUI.window[1] = guiCreateWindow(x, y, w, h, "Toggle a gate", false)
-        guiWindowSetSizable(ToggleGateGUI.window[1], false)
-
-        ToggleGateGUI.combobox[1] = guiCreateComboBox(9, 25, 253, 200, "", false, ToggleGateGUI.window[1])
-        ToggleGateGUI.button[1] = guiCreateButton(11, 54, 120, 37, "Toggle Gate", false, ToggleGateGUI.window[1])
-        guiSetProperty(ToggleGateGUI.button[1], "NormalTextColour", "FFAAAAAA")
-        ToggleGateGUI.button[2] = guiCreateButton(136, 54, 120, 37, "Cancel", false, ToggleGateGUI.window[1])
-        guiSetProperty(ToggleGateGUI.button[2], "NormalTextColour", "FFAAAAAA")
-        --ToggleGateGUI.label[1] = guiCreateLabel(13, 100, 270, 100, "Here you can toggle one gate at a time.\nThe gates are named after the ID associated\nwith the cell.", false, ToggleGateGUI.window[1])
-        ToggleGateGUI.label[1] = guiCreateLabel(183, 120, 45, 20, "Opened", false, ToggleGateGUI.window[1])
-        ToggleGateGUI.label[2] = guiCreateLabel(183, 140, 40, 20, "Closed", false, ToggleGateGUI.window[1])
-        guiLabelSetColor(ToggleGateGUI.label[1], 0, 255, 0)
-        guiLabelSetColor(ToggleGateGUI.label[2], 255, 0, 0)
-        local tab = 2
-        currentx = 13
-        currenty = 100
-        for _, value in pairs(getElementData(resourceRoot, "gates")) do
-            local tab = tab+1
-            guiComboBoxAddItem(ToggleGateGUI.combobox[1], _)
-            ToggleGateGUI.label[tab] = guiCreateLabel(currentx, currenty, 30, 20, _, false, ToggleGateGUI.window[1])
-            if value[14] == 0 then
-                guiLabelSetColor(ToggleGateGUI.label[tab], 255, 0, 0)
-            else
-                guiLabelSetColor(ToggleGateGUI.label[tab], 0, 255, 0)
-            end
-            currenty = currenty+15
-            if currenty == 190 then
-                currentx = currentx+40
-                currenty = 100
-            end
-        end
-
-        addEventHandler("onClientGUIClick", ToggleGateGUI.button[1], function()
-            local item = guiComboBoxGetSelected(ToggleGateGUI.combobox[1])
-            if item>-1 then
-                if getElementDimension(getLocalPlayer(  )) == gateDim then
-                    local gateID = guiComboBoxGetItemText(ToggleGateGUI.combobox[1], item)
-                    triggerServerEvent("triggerAGate", resourceRoot, gateID)
-                    destroyElement(ToggleGateGUI.window[1])
-                    setTimer(updateGates, 500, 1)
-                else
-                    outputChatBox("You must be in the same interior/dimension as the gates.", 255, 0, 0)
-                end
-            else
-                outputChatBox("Select a gate first.", 255, 0, 0)
-            end
-        end, false)
-
-        addEventHandler("onClientGUIClick", ToggleGateGUI.button[2], function()
-            destroyElement(ToggleGateGUI.window[1])
-        end, false)
-end
-
-function checkNameExists()
-    local found = nil
-    local count = 0
-
-
-    local text = guiGetText(newPrisonerGUI.edit[1])
-    if text and #text > 0 then
-        local players = getElementsByType("player")
-        if tonumber(text) then
-            local id = tonumber(text)
-            for key, value in ipairs(players) do
-                if getElementData(value, "playerid") == id then
-                    found = value
-                    count = 1
-                    break
-                end
-            end
-        elseif text=="*" then
-            found = getLocalPlayer()
-            count = 1
-        else
-            for key, value in ipairs(players) do
-                local username = string.lower(tostring(getPlayerName(value)))
-                if string.find(username, string.lower(text)) then
-                    count = count + 1
-                    found = value
-                    break
-                end
-            end
-        end
-    end
-
-    if (count>1) then
-        guiSetText(newPrisonerGUI.label[4], "Multiple Found.")
-        guiLabelSetColor(newPrisonerGUI.label[4], 255, 255, 0)
-        guiSetEnabled(newPrisonerGUI.button[2], false)
-    elseif (count==1) then
-        guiSetText(newPrisonerGUI.label[4], "(ID #" .. getElementData(found, "playerid") .. ")")
-        guiLabelSetColor(newPrisonerGUI.label[4], 0, 255, 0)
-        user = found
-        guiSetEnabled(newPrisonerGUI.button[2], true)
-    elseif (count==0) then
-        guiSetText(newPrisonerGUI.label[4], "Not found.")
-        guiLabelSetColor(newPrisonerGUI.label[4], 255, 0, 0)
-        guiSetEnabled(newPrisonerGUI.button[2], false)
-    end
-end
-
-function overLimit(days, hours)
-    if hourLimit == 0 then
-        return false
-    end
-
-    local days = tonumber(days)*24
-    local hours = tonumber(hours)
-
-    if not days or not hours then -- Are you trying to enter a string?
-        return true
-    end
-
-    local sum = days+hours
-
-    if sum>hourLimit then
-        return true
-    end
-
-    return false
-end
-
-function updateGates()
-    if isElement(PrisonGUI.label[1]) then
-        destroyElement(PrisonGUI.label[1])
-        destroyElement(PrisonGUI.label[2])
-    end
-    closed = 0
-    open = 0
-    for _,res in pairs(getElementData(resourceRoot, "gates")) do
-        if res[14] == 0 then
-            closed = closed+1
-        else
-            open = open+1
-        end
-    end
-    PrisonGUI.label[1] = guiCreateLabel(750, 287, 100, 30, open.." Gates Open", false, PrisonGUI.window[1])
-    PrisonGUI.label[2] = guiCreateLabel(750, 247, 100, 30, closed.." Gates Closed", false, PrisonGUI.window[1])
-    guiLabelSetColor(PrisonGUI.label[1], 0, 255, 0)
-    guiLabelSetColor(PrisonGUI.label[2], 255, 0, 0)
-end
-
-function prisonPed()
-    local ped = createPed(283, 1430.2734375, 1503.0810546875, 10.878900527954)
-    setPedAnimation(ped, "COP_AMBIENT", "Coplook_loop", -1, true, false, false)
-    setElementFrozen(ped, true)
-    setElementRotation(ped, 0, 0, 244.56)
-    setElementDimension(ped, 851)
-    setElementInterior(ped, 3)
-
-    setElementData(ped, 'name', 'John G. Fox', false)
-    setElementData(ped, "talk", 1, true)
-
-    addEventHandler( 'onClientPedWasted', ped,
-        function()
-            setTimer(
-                function()
-                    destroyElement(ped)
-                    createShopPed()
-                end, 20000, 1)
-        end, false)
-
-    addEventHandler( 'onClientPedDamage', ped, cancelEvent, false )
-end
-addEventHandler("onClientResourceStart", resourceRoot, prisonPed)
+addEventHandler("onClientResourceStop", resourceRoot, function()
+	if form then
+		guiSetInputEnabled(false)
+	end
+end)

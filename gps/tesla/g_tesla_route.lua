@@ -3,7 +3,7 @@
 
 TeslaRoute = {}
 
-TESLA_VEHICLE_ID = 37
+TESLA_VEHICLE_ID = 61
 TESLA_PRICE = 1500 -- for the first kilometre
 TESLA_KM_PRICE = 500 -- for each kilometre after that, also if it's only partly driven
 

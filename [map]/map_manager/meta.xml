@@ -19,5 +19,13 @@
 	<script src='editor/c_map_editor.lua' type='client'/>
 	<file src="editor/objects.txt" download="false" />
 	<file src="editor/maps/lspd_interior.json" download="false" />
+	<file src="editor/maps/lspd_exterior.json" download="false" />
 	<file src="editor/maps/city_hall.json" download="false" />
+	<file src="editor/maps/prison_exterior.json" download="false" />
+	<file src="editor/maps/prison_interior.json" download="false" />
+	<file src="editor/maps/hospital_interior.json" download="false" />
+	<file src="editor/maps/hospital_exterior.json" download="false" />
+	<file src="editor/maps/fire_station.json" download="false" />
+
+	<export function="placeReadyMap" type="server" />
 </meta>	

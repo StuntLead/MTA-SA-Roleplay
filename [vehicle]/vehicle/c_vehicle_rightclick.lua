@@ -17,7 +17,8 @@ function clickVehicle(button, state, absX, absY, wx, wy, wz, element)
 	if getElementData(getLocalPlayer(), "exclusiveGUI") then
 		return
 	end
-	if (element) and (getElementType(element)=="vehicle") and (button=="right") and (state=="down") then
+	-- A local one only exists on this screen, like the cars in a showroom
+	if (element) and (getElementType(element)=="vehicle") and not isElementLocal(element) and (button=="right") and (state=="down") then
 		local x, y, z = getElementPosition(localPlayer)
 		if (getDistanceBetweenPoints3D(x, y, z, wx, wy, wz)<=3) then
 			ax = absX
@@ -145,6 +146,11 @@ function showVehicleMenu(hasRamp)
 				end
 			end
 		end
+	end
+
+	if getPedOccupiedVehicle(localPlayer) == vehicle and getVehicleType(vehicle) == "Helicopter" and getElementData(vehicle, "faction") == 1 then -- LSPD, see pd-system/helicam
+		row.helicam = rightclick:addRow("Helicopter Camera")
+		addEventHandler("onClientGUIClick", row.helicam, openHelicopterCamera, false)
 	end
 
 	if (getElementModel(vehicle)==497) or (getElementModel(vehicle)==469) then -- HELICOPTER
@@ -318,6 +324,12 @@ end
 function toggleRiotBarricade(button)
 	if (button=="left") then
 		triggerEvent("riotbarricade:menu", localPlayer, vehicle)
+	end
+end
+
+function openHelicopterCamera(button)
+	if (button=="left") then
+		triggerEvent("helicam:menu", localPlayer)
 	end
 end
 

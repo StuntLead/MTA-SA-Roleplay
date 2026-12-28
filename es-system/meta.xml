@@ -1,6 +1,14 @@
 <meta>
 	<info author="oG MTA Scripting Team" type="script" description="ES System"/>
 
+	<!-- the hospital and the fire station -->
+	<script src="buildings/g_lses.lua" type="shared"/>
+	<script src="hospital/g_medicine.lua" type="shared"/>
+	<script src="fire/g_hydrants.lua" type="shared"/>
+	<script src="fire/g_fire.lua" type="shared"/>
+	<script src="buildings/c_buildings.lua" type="client"/>
+	<script src="buildings/c_prompt.lua" type="client"/>
+
 	<script src="s_drag.lua" type="server"/>
 	
 	<script src="s_es_system.lua" type="server"/>
@@ -24,4 +32,143 @@
 	<script src="c_stretcher.lua" type="client"/>
 
 	<file src="ash.png"/>
+
+	<script src="buildings/s_npcs.lua" type="server"/>
+	<script src="buildings/s_setup.lua" type="server"/>
+	<script src="hospital/s_records.lua" type="server"/>
+	<script src="hospital/s_beds.lua" type="server"/>
+	<script src="hospital/s_treatment.lua" type="server"/>
+	<script src="hospital/s_pharmacy.lua" type="server"/>
+	<script src="hospital/s_defibrillator.lua" type="server"/>
+	<script src="hospital/c_medical.lua" type="client"/>
+	<script src="hospital/c_pharmacy.lua" type="client"/>
+	<script src="hospital/c_files.lua" type="client"/>
+	<script src="hospital/c_hospital.lua" type="client"/>
+	<script src="fire/s_house_fire.lua" type="server"/>
+	<script src="fire/s_gear.lua" type="server"/>
+	<script src="fire/s_hose.lua" type="server"/>
+	<script src="fire/s_ladder.lua" type="server"/>
+	<script src="fire/s_station.lua" type="server"/>
+	<script src="fire/c_gear.lua" type="client"/>
+	<script src="fire/c_house_fire.lua" type="client"/>
+	<script src="fire/c_hose.lua" type="client"/>
+	<script src="fire/c_ladder.lua" type="client"/>
+	<script src="fire/c_voice_lengths.lua" type="client"/>
+	<script src="fire/c_station.lua" type="client"/>
+	<export function="takeMedicine" type="server"/>
+	<export function="soundStationAlarm" type="server"/>
+	<export function="canGiveMedicalCare" type="client"/>
+
+	<file src="buildings/models/fire_station.col"/>
+	<file src="buildings/models/fire_station.dff"/>
+	<file src="buildings/models/fire_station_glass.col"/>
+	<file src="buildings/models/fire_station_glass.dff"/>
+	<file src="buildings/models/fire_station_rooms.col"/>
+	<file src="buildings/models/fire_station_rooms.dff"/>
+	<file src="buildings/models/fire_station_yard.col"/>
+	<file src="buildings/models/fire_station_yard.dff"/>
+	<file src="buildings/models/hospital.txd"/>
+	<file src="buildings/models/hospital_back.col"/>
+	<file src="buildings/models/hospital_back.dff"/>
+	<file src="buildings/models/hospital_basement.col"/>
+	<file src="buildings/models/hospital_basement.dff"/>
+	<file src="buildings/models/hospital_first.col"/>
+	<file src="buildings/models/hospital_first.dff"/>
+	<file src="buildings/models/hospital_front.col"/>
+	<file src="buildings/models/hospital_front.dff"/>
+	<file src="buildings/models/hospital_glass.col"/>
+	<file src="buildings/models/hospital_glass.dff"/>
+	<file src="buildings/models/hospital_ground.col"/>
+	<file src="buildings/models/hospital_ground.dff"/>
+	<file src="buildings/models/hospital_outside.txd"/>
+	<file src="buildings/models/hospital_roof.col"/>
+	<file src="buildings/models/hospital_roof.dff"/>
+	<file src="buildings/models/lsfd.txd"/>
+	<file src="buildings/door.fx"/>
+	<file src="buildings/images/lsfd_door.png"/>
+	<file src="buildings/images/mist.png"/>
+	<file src="buildings/images/soot.png"/>
+	<file src="buildings/images/xray.png"/>
+	<file src="fire/models/fire_axe.dff"/>
+	<file src="fire/models/fire_gear.txd"/>
+	<file src="fire/models/hose_nozzle.dff"/>
+	<file src="fire/models/ladder.dff"/>
+	<file src="sounds/axe.wav"/>
+	<file src="sounds/beep.wav"/>
+	<file src="sounds/cough.wav"/>
+	<file src="sounds/hose.wav"/>
+	<file src="sounds/house_fire.wav"/>
+	<file src="sounds/shock.wav"/>
+	<file src="sounds/station_tones.wav"/>
+	<file src="sounds/surgery.wav"/>
+	<file src="sounds/xray.wav"/>
+	<file src="sounds/voice/explosion.wav"/>
+	<file src="sounds/voice/general.wav"/>
+	<file src="sounds/voice/house.wav"/>
+	<file src="sounds/voice/respond.wav"/>
+	<file src="sounds/voice/vehicle.wav"/>
+	<file src="sounds/voice/zone_angel_pine.wav"/>
+	<file src="sounds/voice/zone_back_o_beyond.wav"/>
+	<file src="sounds/voice/zone_beacon_hill.wav"/>
+	<file src="sounds/voice/zone_blueberry.wav"/>
+	<file src="sounds/voice/zone_blueberry_acres.wav"/>
+	<file src="sounds/voice/zone_bone_county.wav"/>
+	<file src="sounds/voice/zone_commerce.wav"/>
+	<file src="sounds/voice/zone_conference_center.wav"/>
+	<file src="sounds/voice/zone_dillimore.wav"/>
+	<file src="sounds/voice/zone_downtown_los_santos.wav"/>
+	<file src="sounds/voice/zone_east_beach.wav"/>
+	<file src="sounds/voice/zone_east_los_santos.wav"/>
+	<file src="sounds/voice/zone_easter_bay_chemicals.wav"/>
+	<file src="sounds/voice/zone_el_corona.wav"/>
+	<file src="sounds/voice/zone_fern_ridge.wav"/>
+	<file src="sounds/voice/zone_fishers_lagoon.wav"/>
+	<file src="sounds/voice/zone_flint_county.wav"/>
+	<file src="sounds/voice/zone_flint_intersection.wav"/>
+	<file src="sounds/voice/zone_flint_range.wav"/>
+	<file src="sounds/voice/zone_ganton.wav"/>
+	<file src="sounds/voice/zone_glen_park.wav"/>
+	<file src="sounds/voice/zone_hampton_barns.wav"/>
+	<file src="sounds/voice/zone_hankypanky_point.wav"/>
+	<file src="sounds/voice/zone_hilltop_farm.wav"/>
+	<file src="sounds/voice/zone_idlewood.wav"/>
+	<file src="sounds/voice/zone_jefferson.wav"/>
+	<file src="sounds/voice/zone_las_colinas.wav"/>
+	<file src="sounds/voice/zone_las_venturas.wav"/>
+	<file src="sounds/voice/zone_leafy_hollow.wav"/>
+	<file src="sounds/voice/zone_little_mexico.wav"/>
+	<file src="sounds/voice/zone_los_flores.wav"/>
+	<file src="sounds/voice/zone_los_santos.wav"/>
+	<file src="sounds/voice/zone_los_santos_international.wav"/>
+	<file src="sounds/voice/zone_marina.wav"/>
+	<file src="sounds/voice/zone_market.wav"/>
+	<file src="sounds/voice/zone_market_station.wav"/>
+	<file src="sounds/voice/zone_montgomery.wav"/>
+	<file src="sounds/voice/zone_montgomery_intersection.wav"/>
+	<file src="sounds/voice/zone_mount_chiliad.wav"/>
+	<file src="sounds/voice/zone_mulholland.wav"/>
+	<file src="sounds/voice/zone_mulholland_intersection.wav"/>
+	<file src="sounds/voice/zone_north_rock.wav"/>
+	<file src="sounds/voice/zone_ocean_docks.wav"/>
+	<file src="sounds/voice/zone_palomino_creek.wav"/>
+	<file src="sounds/voice/zone_pershing_square.wav"/>
+	<file src="sounds/voice/zone_playa_del_seville.wav"/>
+	<file src="sounds/voice/zone_red_county.wav"/>
+	<file src="sounds/voice/zone_richman.wav"/>
+	<file src="sounds/voice/zone_rodeo.wav"/>
+	<file src="sounds/voice/zone_san_andreas_sound.wav"/>
+	<file src="sounds/voice/zone_san_fierro.wav"/>
+	<file src="sounds/voice/zone_santa_maria_beach.wav"/>
+	<file src="sounds/voice/zone_shady_cabin.wav"/>
+	<file src="sounds/voice/zone_shady_creeks.wav"/>
+	<file src="sounds/voice/zone_temple.wav"/>
+	<file src="sounds/voice/zone_the_farm.wav"/>
+	<file src="sounds/voice/zone_the_panopticon.wav"/>
+	<file src="sounds/voice/zone_tierra_robada.wav"/>
+	<file src="sounds/voice/zone_unity_station.wav"/>
+	<file src="sounds/voice/zone_verdant_bluffs.wav"/>
+	<file src="sounds/voice/zone_verona_beach.wav"/>
+	<file src="sounds/voice/zone_vinewood.wav"/>
+	<file src="sounds/voice/zone_whetstone.wav"/>
+	<file src="sounds/voice/zone_willowfield.wav"/>
 </meta>

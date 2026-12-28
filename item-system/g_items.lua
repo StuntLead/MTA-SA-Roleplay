@@ -295,6 +295,10 @@ g_items = {
 	[274] = { "Ice Skates", "Perfect for skating on ice!", 6, 1852, 0, 0, 0, 1, weight = 0.1},
 	[275] = { "Bicycle Lock", "Bicycle Lock.", 4, 1271, 0, 0, 0, 0, weight = 0.1}, -- SjoerdPSV 
 	[276] = { "Dash Cam", "Records what happens in front of a vehicle. Put it in the vehicle's inventory to install it.", 7, 2886, 0, 0, 180, 0.1, weight = 0.2 },
+	[277] = { "Fire Axe", "Breaks open the locked door of a building that is on fire.", 4, 337, 90, 0, 0, 0.05, weight = 2.5 },
+	[278] = { "Police Drone", "A small drone with a camera and a searchlight, in its case. Battery: #v%", 7, 1210, 270, 0, 0, 0.1, weight = 1.5 },
+	[279] = { "Fun Pier Ticket", "Good for one ride: #v", 10, 1581, 270, 270, 0, 0, weight = 0.01 },
+	[280] = { "Fun Pier Day Pass", "All rides at the Santa Maria Fun Pier until #v. Issued to #w.", 10, 1581, 270, 270, 0, 0, weight = 0.01, hideItemValue = true }, -- value = until;name;until as a number
 	[284] = { "ANPR System", "Automatic NumberPlate Recognition.", 4, 367, 270, 270, 0, 0, weight = 0.1},
 }
 

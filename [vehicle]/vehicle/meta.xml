@@ -22,6 +22,7 @@
 
     <script src="s_vehicle_system.lua" type="server" />
     <export function="createShopVehicle" type="server" />
+    <export function="createPermanentVehicle" type="server" />
     <export function="clearCharacterName" type="server" />
     <export function="getCharacterName" type="server" />
     <export function="getCharacterName" type="server" />

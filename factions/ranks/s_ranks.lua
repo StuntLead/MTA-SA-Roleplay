@@ -321,7 +321,7 @@ addEventHandler("faction-system.removeFactionRank", root, function(rankID, facti
 
 	local rankName = getRankName(rankID) or "Unknown Rank"
 	dbExec(exports.mysql:getConn("mta"), "DELETE FROM `faction_ranks` WHERE `id`=?", rankID) 
-	dbQuery(resetPlayerRanks,{rankID, factionID},exports.mysql:getConn("mta"), "SELECT * FROM `characters_faction` WHERE `faction_rank` = ?", rankID)
+	dbQuery(resetPlayerRanks,{rankID, factionID, RankDuties.get(rankID)},exports.mysql:getConn("mta"), "SELECT * FROM `characters_faction` WHERE `faction_rank` = ?", rankID)
 	outputChatBox("The '"..rankName.."' rank has been successfully deleted.", client, 255, 100, 100)
 	FactionRanks[rankID] = nil
 	if RanksByFaction[factionID] then
@@ -354,7 +354,7 @@ addEventHandler("faction-system.removeFactionRank", root, function(rankID, facti
 	getRankInfo(factionID, client)
 end)
 
-function resetPlayerRanks(query, rankId, factionId)
+function resetPlayerRanks(query, rankId, factionId, oldPackages)
 	local pollResult = dbPoll(query, 0)
 	local newRank = getDefaultRank(factionId)
 	
@@ -372,6 +372,7 @@ function resetPlayerRanks(query, rankId, factionId)
 			factionInfo[factionId].rank = newRank
 			exports.anticheat:changeProtectedElementDataEx(thePlayer, "faction", factionInfo, true)
 		end	
+		RankDuties.onRankRemoved(charID, factionId, oldPackages, newRank, row["faction_perks"])
 	end
 end
 
@@ -380,7 +381,7 @@ end
 --------------------------->>
 
 addEvent("faction-system.updateRankPermissions", true)
-addEventHandler("faction-system.updateRankPermissions", root, function(rankID, permissions, wage, factionID)
+addEventHandler("faction-system.updateRankPermissions", root, function(rankID, permissions, wage, factionID, packages)
 	if not hasMemberPermissionTo(client, factionID, "modify_ranks") then
 		return false
 	end
@@ -389,6 +390,9 @@ addEventHandler("faction-system.updateRankPermissions", root, function(rankID, p
 	local rankName = getRankName(rankID)
 	local newWage = math.min(2500, math.max(0, tonumber(wage) or 0))
 	setAllRankPermissions(rankID, permissions, newWage, factionID)
+	if type(packages) == "table" then
+		RankDuties.set(rankID, factionID, packages)
+	end
 	triggerClientEvent("faction-system.cacheRanks", root, FactionRanks)
 	outputChatBox("The permissions for '"..rankName.."' have been successfully updated.", client, 255, 100, 100)
 end) 
