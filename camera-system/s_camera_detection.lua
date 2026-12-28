@@ -2,55 +2,46 @@ function getVehicleName(veh)
 	return exports.global:getVehicleName(veh)
 end
 
-function monitorSpeed(theVehicle, matchingDimension)
-	if (matchingDimension) and (getElementType(theVehicle)=="vehicle") then
-		local enabled = getElementData(source, "speedcam:enabled")
-		if (enabled) then
-			local thePlayer = getVehicleOccupant(theVehicle)
-			if thePlayer then
-				local maxSpeed = getElementData(source, "speedcam:maxspeed")
-				local timer = setTimer(checkSpeed, 100, 30, theVehicle, thePlayer, source, maxSpeed)
-				exports.anticheat:changeProtectedElementDataEx(thePlayer, "speedcam:timer", timer, false)
+local CHECK_INTERVAL = 100
+
+-- The camera flashes for everyone in the vehicle, so they know they have just been caught.
+local function catchVehicle(vehicle, driver, speed)
+	for seat = 0, getVehicleMaxPassengers(vehicle) do
+		local occupant = getVehicleOccupant(vehicle, seat)
+		if occupant then
+			triggerClientEvent(occupant, "speedcam:cameraEffect", occupant)
+		end
+	end
+	local x, y, z = getElementPosition(driver)
+	setTimer(sendWarningToCops, 500, 1, vehicle, driver, speed, x, y, z)
+end
+
+-- Every vehicle is caught once, until it leaves the area.
+local function checkSpeedcam(camera)
+	local caught = {}
+	for _, vehicle in ipairs(getElementsWithinColShape(camera.colshape, "vehicle")) do
+		if getElementDimension(vehicle) == camera.dimension and getElementInterior(vehicle) == camera.interior then
+			local driver = getVehicleOccupant(vehicle)
+			caught[vehicle] = camera.caught[vehicle]
+			if driver and not caught[vehicle] then
+				local speed = math.floor(exports.global:getVehicleVelocity(vehicle))
+				if speed > camera.limit then
+					caught[vehicle] = true
+					catchVehicle(vehicle, driver, speed)
+				end
 			end
 		end
 	end
+	camera.caught = caught
 end
 
-function stopMonitorSpeed(theVehicle, matchingDimension)
-	if (matchingDimension) and (getElementType(theVehicle)=="vehicle") then
-		local thePlayer = getVehicleOccupant(theVehicle)
-		if thePlayer then
-			local timer = getElementData(thePlayer, "speedcam:timer")
-			if isTimer( timer ) then
-				killTimer( timer )
-			end
-			exports.anticheat:changeProtectedElementDataEx( thePlayer, "speedcam:timer",false, false)
+setTimer(function()
+	for _, camera in pairs(speedcams) do
+		if camera.enabled and isElement(camera.colshape) then
+			checkSpeedcam(camera)
 		end
 	end
-end
-
-function checkSpeed(theVehicle, thePlayer, colshape, maxSpeed)
-	local currentSpeed = math.floor(exports.global:getVehicleVelocity(theVehicle))
-
-	if (currentSpeed > maxSpeed) then
-		local timer = getElementData(thePlayer, "speedcam:timer")
-		if timer then
-			killTimer(timer)
-		end
-		exports.anticheat:changeProtectedElementDataEx(thePlayer, "speedcam:timer",false, false)
-
-		-- Flash the camera on every occupant (driver + passengers) so they know
-		-- they've just been captured by the speed camera.
-		for i = 0, getVehicleMaxPassengers(theVehicle) do
-			local p = getVehicleOccupant(theVehicle, i)
-			if p then
-				triggerClientEvent(p, "speedcam:cameraEffect", p)
-			end
-		end
-		local x, y, z = getElementPosition(thePlayer)
-		setTimer(sendWarningToCops, 500, 1, theVehicle, thePlayer, currentSpeed, x, y, z)
-	end
-end
+end, CHECK_INTERVAL, 0)
 
 
 --Color Names
@@ -126,11 +117,15 @@ local function sendSpeedingNotification(theVehicle, speed, area)
 end
 
 function sendWarningToCops(theVehicle, thePlayer, speed, x, y, z)
+	if not isElement(theVehicle) or not isElement(thePlayer) then
+		return
+	end
+
 	local direction = "in an unknown direction"
 	local areaName = getZoneName(x, y, z)
 	local nx, ny, nz = getElementPosition(thePlayer)
 	local vehicleName = getVehicleName(theVehicle)
-	local vehicleID = getElementData(theVehicle, "dbid")
+	local vehicleID = tonumber(getElementData(theVehicle, "dbid")) or 0
 	local color1, color2 = getVehicleColor(theVehicle)
 
 	local dx = nx - x
@@ -175,8 +170,9 @@ function sendWarningToCops(theVehicle, thePlayer, speed, x, y, z)
 		end
 
 		for key, value in ipairs(teamPlayers) do
-			local duty = tonumber(getElementData(value, "duty"))
-			if (duty == 1) then
+			-- Any duty of the LSPD (1) or the sheriff's department (59)
+			local dutyFaction = exports.factions:getCurrentFactionDuty(value)
+			if dutyFaction == 1 or dutyFaction == 59 then
 			local vehicleOfficerIsIn = getPedOccupiedVehicle(value)
 			if vehicleOfficerIsIn then
 					--local vehicleFaction = tonumber(getElementData(vehicleOfficerIsIn, "faction"))

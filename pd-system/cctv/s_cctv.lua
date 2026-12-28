@@ -5,6 +5,8 @@
 	/showcctvlspd		Scripter: edit cameras, set them online or offline, or delete them.
 	/checkcctv			LSPD on duty: list the cameras and watch the ones that are online. The same window has the body
 						cams, dash cams and recordings of cams/.
+
+	The CCTVs on the poles of speedcams can be watched too. They come from camera-system, with an ID such as "S4".
 ]]
 
 local LSPD_FACTION_ID = 1
@@ -15,6 +17,7 @@ local migrations = {
 }
 
 local cameras = {} -- [id] = { id, name, area, x, y, z, rx, ry, rz, interior, dimension, online, object }
+local speedcamCctvs = {} -- [id] = { id, number, name, area, online, interior, dimension }, and the lens: x, y, z, rotation, pitch
 local watched = {} -- [player] = the camera they are watching
 local openWindows = {} -- [player] = "watch" or "manage"
 
@@ -35,19 +38,35 @@ local function canUseWindow(player, mode)
 	return canWatch(player)
 end
 
-local function getCameraList()
+local function findCamera(id)
+	return speedcamCctvs[id] or cameras[tonumber(id)]
+end
+
+-- The speedcams are only for watching, after the others. Scripters manage them with /showspeedcams.
+local function getCameraList(mode)
 	local list = {}
 	for _, camera in pairs(cameras) do
 		table.insert(list, { id = camera.id, name = camera.name, area = camera.area, online = camera.online })
 	end
 	table.sort(list, function(a, b) return a.id < b.id end)
+
+	if mode == "watch" then
+		local speedcams = {}
+		for _, camera in pairs(speedcamCctvs) do
+			table.insert(speedcams, camera)
+		end
+		table.sort(speedcams, function(a, b) return a.number < b.number end)
+		for _, camera in ipairs(speedcams) do
+			table.insert(list, { id = camera.id, name = camera.name, area = camera.area, online = camera.online })
+		end
+	end
 	return list
 end
 
 -- The tab is the one to show first: "live" or "recordings", or nothing for the CCTVs.
 local function openWindow(player, mode, tab)
 	openWindows[player] = mode
-	triggerClientEvent(player, "lspdcctv:openWindow", resourceRoot, mode, getCameraList(), tab)
+	triggerClientEvent(player, "lspdcctv:openWindow", resourceRoot, mode, getCameraList(mode), tab)
 end
 
 local function closeWindow(player)
@@ -56,10 +75,9 @@ local function closeWindow(player)
 end
 
 local function refreshWindows()
-	local list = getCameraList()
 	for player, mode in pairs(openWindows) do
 		if canUseWindow(player, mode) then
-			triggerClientEvent(player, "lspdcctv:refresh", resourceRoot, list)
+			triggerClientEvent(player, "lspdcctv:refresh", resourceRoot, getCameraList(mode))
 		else
 			closeWindow(player)
 		end
@@ -112,7 +130,12 @@ local function showCamera(player, camera)
 	Watching.show(player, camera.interior, camera.dimension)
 	watched[player] = camera
 
-	local lensX, lensY, lensZ, heading, pitch = Cctv.getLens(camera)
+	local lensX, lensY, lensZ, heading, pitch
+	if speedcamCctvs[camera.id] then
+		lensX, lensY, lensZ, heading, pitch = camera.x, camera.y, camera.z, camera.rotation, camera.pitch
+	else
+		lensX, lensY, lensZ, heading, pitch = Cctv.getLens(camera)
+	end
 	triggerClientEvent(player, "lspdcctv:startView", resourceRoot, {
 		id = camera.id,
 		name = camera.name,
@@ -162,7 +185,7 @@ addEventHandler("lspdcctv:view", resourceRoot, function(cameraID)
 		return
 	end
 
-	local camera = cameras[tonumber(cameraID)]
+	local camera = findCamera(cameraID)
 	if not camera or not camera.online then
 		outputChatBox("That CCTV is offline.", player, 255, 0, 0)
 		return
@@ -181,7 +204,7 @@ end)
 -- The next or previous online camera in list order, going round at either end.
 local function getNeighbourCamera(current, direction)
 	local online, position = {}, nil
-	for _, entry in ipairs(getCameraList()) do
+	for _, entry in ipairs(getCameraList("watch")) do
 		if entry.online then
 			table.insert(online, entry.id)
 			if entry.id == current.id then
@@ -192,7 +215,7 @@ local function getNeighbourCamera(current, direction)
 	if not position or #online < 2 then
 		return nil
 	end
-	return cameras[online[(position - 1 + direction) % #online + 1]]
+	return findCamera(online[(position - 1 + direction) % #online + 1])
 end
 
 addEvent("lspdcctv:switch", true)
@@ -243,6 +266,46 @@ addCommandHandler("checkcctv", function(player)
 	end
 	openWindow(player, "watch")
 end, false, false)
+
+-- SPEEDCAMS
+
+-- camera-system calls this with the CCTVs of all speedcams after each change.
+function setSpeedcamCctvs(list)
+	speedcamCctvs = {}
+	for _, camera in ipairs(list) do
+		camera.id = "S" .. camera.number
+		speedcamCctvs[camera.id] = camera
+	end
+
+	local watchers = {}
+	for player, camera in pairs(watched) do
+		if type(camera.id) == "string" then
+			watchers[player] = camera
+		end
+	end
+	for player, old in pairs(watchers) do
+		local camera = speedcamCctvs[old.id]
+		if not camera or not camera.online then
+			stopWatching(player, "The CCTV signal was lost.")
+		else
+			watched[player] = camera
+			for _, field in ipairs({ "name", "x", "y", "z", "rotation", "pitch" }) do
+				if camera[field] ~= old[field] and Watching.isInPlace(player) then
+					showCamera(player, camera)
+					break
+				end
+			end
+		end
+	end
+	refreshWindows()
+end
+
+addEventHandler("onResourceStart", resourceRoot, function()
+	local resource = getResourceFromName("camera-system")
+	if resource and getResourceState(resource) == "running" then
+		setSpeedcamCctvs(exports["camera-system"]:getSpeedcamCctvs())
+	end
+end)
 
 -- MANAGING
 
