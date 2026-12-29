@@ -13,6 +13,7 @@
     <script src="s_stream.lua" type="server" />
     <script src="c_stream.lua" type="client" />
     <export function="newTexture" type="server" />
+    <export function="copyInteriorTextures" type="server" />
 
     <script src="s_browser_texture.lua" type="server"/>
     <script src="c_browser_texture.lua" type="client"/>

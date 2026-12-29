@@ -75,7 +75,7 @@ function showIntName(name, ownerName, inttype, cost, ID, bizMsg)
 			guiSetFont(gBuyMessage, "default")
 			guiLabelSetHorizontalAlign(gBuyMessage, "center", true)
 			guiSetAlpha(gBuyMessage, 0.0)
-		elseif (ownerName=="None") and (inttype<2) then -- Unowned any other type
+		elseif (ownerName=="None") and (inttype<2 or inttype==REAL_ROOMS) then -- Unowned any other type
 			gBuyMessage = guiCreateLabel(0.0, 0.915, 1.0, 0.3, "Press F to buy for $" .. tostring(exports.global:formatMoney(cost)) .. ".", true)
 			guiSetFont(gBuyMessage, "default")
 			guiLabelSetHorizontalAlign(gBuyMessage, "center", true)
@@ -209,7 +209,7 @@ addEventHandler("createBlipsFromTable", root, createBlipsFromTable)
 
 function createBlipAtXY(inttype, x, y)
 	if inttype and tonumber(inttype) then
-		if inttype == 3 then inttype = 0 end
+		if inttype == 3 or inttype == REAL_ROOMS then inttype = 0 end
 		createBlip(x, y, 10, 31+inttype, 2, 255, 0, 0, 255, 0, 300)
 	end
 end
@@ -217,7 +217,7 @@ addEvent("createBlipAtXY", true)
 addEventHandler("createBlipAtXY", root, createBlipAtXY)
 
 function removeBlipAtXY(inttype, x, y)
-	if inttype == 3 or type(inttype) ~= 'number' then inttype = 0 end
+	if inttype == 3 or inttype == REAL_ROOMS or type(inttype) ~= 'number' then inttype = 0 end
 	for key, value in ipairs(getElementsByType("blip")) do
 		local bx, by, bz = getElementPosition(value)
 		local icon = getBlipIcon(value)
@@ -288,7 +288,7 @@ function showHouseMenu( absX, absY )
 
 		local interiorStatus = getElementData(house, "status")
 		local interiorType = interiorStatus.type or 2
-		if interiorType>=0 and interiorType<3 then
+		if interiorType>=0 and interiorType<3 or interiorType==REAL_ROOMS then
 			row.mailbox = rightclick:addRow("Mailbox")
 			addEventHandler("onClientGUIClick", row.mailbox, function(button)
 				if button=="left" and not getElementData(localPlayer, "exclusiveGUI") then
@@ -709,6 +709,11 @@ function purchasePropertyGUI(interior, cost, isHouse, isRentable, neighborhood)
     purchaseProperty.rad[1] = guiCreateRadioButton(245, 128, 50, 20, "Yes", false, purchaseProperty.window[1])
     purchaseProperty.rad[2] = guiCreateRadioButton(295, 128, 50, 20, "No", false, purchaseProperty.window[1])
     guiRadioButtonSetSelected(purchaseProperty.rad[1], true)
+    if getElementData(interior, "status").type == REAL_ROOMS then -- its rooms are furnished already
+        guiSetVisible(purchaseProperty.label[11], false)
+        guiSetVisible(purchaseProperty.rad[1], false)
+        guiSetVisible(purchaseProperty.rad[2], false)
+    end
 
     if incompatibleForFurniture[getElementData(interior, "exit")[4]] then
     	guiSetEnabled(purchaseProperty.rad[1], false)

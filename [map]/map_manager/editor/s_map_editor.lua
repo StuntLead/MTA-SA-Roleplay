@@ -391,6 +391,33 @@ addEditorEvent("delete", function(player, mapId)
 	end)
 end)
 
+--Exported
+-- Makes a map for a property with the same objects that the maps have in another property. Used when a property is duplicated.
+function copyInteriorMap(player, from, to, name)
+	local FOUND = " FROM maps_objects o JOIN maps m ON m.id = o.map_id WHERE m.enabled = 1 AND m.approved = 1 AND o.dimension = ?"
+	local accountId = getElementData(player, "account:id")
+	query(function(rows)
+		if not rows or tonumber(rows[1].amount) == 0 then
+			return
+		end
+		query(function(result, mapId)
+			if not result or not mapId then
+				answer(player, false, "The own mapping of property #" .. from .. " couldn't be copied.")
+				return
+			end
+			query(function(isCopied)
+				if isCopied then
+					showMap(mapId, true)
+				end
+				answer(player, isCopied, isCopied and "The own mapping of property #" .. from .. " is copied too. It is map #" .. mapId .. " in the map editor."
+					or "The own mapping of property #" .. from .. " couldn't be copied.")
+			end, "INSERT INTO maps_objects " .. COLUMNS .. " SELECT ?, o.id, o.interior, ?, o.collisions, o.breakable, o.radius, o.model, o.lodModel, "
+				.. "o.posX, o.posY, o.posZ, o.rotX, o.rotY, o.rotZ, o.doublesided, o.scale, o.alpha" .. FOUND .. " ORDER BY o.`index`", mapId, to, from)
+		end, "INSERT INTO maps SET name = ?, preview = '', purposes = ?, used_by = '', reasons = '', uploader = ?, approved = 1, enabled = 1, note = ''",
+			("Property #%d %s"):format(to, name):sub(1, MapEditor.MAX_NAME_LENGTH), "Copy of the mapping in property #" .. from, accountId)
+	end, "SELECT COUNT(*) AS amount" .. FOUND, from)
+end
+
 addEventHandler("onPlayerQuit", root, function()
 	closeMaps(source)
 	saving[source] = nil

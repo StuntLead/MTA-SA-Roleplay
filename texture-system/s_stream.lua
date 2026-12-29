@@ -334,3 +334,15 @@ addEventHandler("frames:deleteAll", resourceRoot,
         end
 	end
 )
+
+--Exported
+-- Gives a property the same replaced textures as another one. Used when a property is duplicated.
+function copyInteriorTextures(from, to)
+	savedTextures[to] = {}
+	for _, data in pairs(savedTextures[from] or {}) do
+		local id = mysql:query_insert_free("INSERT INTO interior_textures SET interior = '" .. mysql:escape_string(to) .. "', texture = '" .. mysql:escape_string(data.texture) .. "', url = '" .. mysql:escape_string(data.url) .. "', rotation = '" .. (tonumber(data.rotation) or 0) .. "'")
+		if id then
+			savedTextures[to][id] = { id = id, texture = data.texture, url = data.url, rotation = data.rotation }
+		end
+	end
+end
