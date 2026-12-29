@@ -30,6 +30,10 @@
 
     <script src="c_tutorial.lua" type="client" />
 
+    <!-- where a character starts -->
+    <script src="start/s_start_places.lua" type="server" />
+    <script src="start/c_start_places.lua" type="client" />
+
     <script src="s_characters.lua" type="server" />
     <script src="c_characters.lua" type="client" />
 

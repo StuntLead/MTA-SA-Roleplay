@@ -709,10 +709,7 @@ function Characters_onClientClick(mouseButton, state, alsoluteX, alsoluteY, worl
 			setPedAnimation ( characterElementSelected, randomAnimation[1], randomAnimation[2], -1, true, false, false, false )
 			cFadeOutTime = 254
 			addEventHandler("onClientRender", getRootElement(), Characters_FadeOut)
-			fadeCamera ( false, 2, 0,0,0 )
-			setTimer(function()
-				triggerServerEvent("accounts:characters:spawn", localPlayer, characterSelected)
-			end, 2000,1)
+			StartPlaces.ask(characterSelected)
 		end
 	end
 	justClicked = state=="up"
