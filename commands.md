@@ -615,14 +615,16 @@ One command fills in everything the LSPD (faction 1) needs for `/duty`: ranks, d
 |---|---|---|
 | `/setuplspd` | Sets everything up, once | Scripters |
 | `/setuplspd undo` | Brings back the ranks, packages and locations from before | Scripters |
+| `/setuplspd duty` | Renews only the seven duty packages. Ranks, members and duty locations stay. **Your own changes to these seven packages are lost** | Scripters |
 | `/setuplspd reset` | Does it again. **Your own changes to these ranks and packages are lost** | Scripters |
 | `/duty` | Goes on or off duty, at a duty location | LSPD |
+| `/issuebadge [player]` | Gives a member their badge | Everybody with "duty perks" in F3, in every faction with badges |
 
 - The first time, the old state is saved in `factions/setup/lspd_before.json`. `undo` needs that file.
 - The old ranks are replaced. Your own packages, locations and allowed items with other names stay.
 - Every member gets a new rank: leaders become Chief of Police, a rank with the same name stays, the lowest rank becomes Cadet, and the rest is spread by their old position. Press F8 to see the list, then correct it in F3.
 - Members on duty go off duty first.
-- The radios are tuned to a channel that only the LSPD can hear. The chat tells you which one.
+- No package has a radio or a badge. Every member has their own.
 
 ### Ranks
 
@@ -645,21 +647,30 @@ Only the top three can promote, because whoever can promote can give every rank.
 
 ### Duty packages
 
-Every package has a duty belt, a radio, an earpiece and handcuffs. All except S.W.A.T. also have a badge, a flashlight and a notebook.
+Every package has a duty belt, an earpiece and handcuffs. All except S.W.A.T. also have a flashlight and a notebook.
 
 | Package | Also in it | Skins |
 |---|---|---|
 | Cadet | Manual, nightstick, pepper spray. No guns | Cadet uniforms |
-| Patrol | Breathalizer, gloves, first aid kit, nightstick, pepper spray, taser, pistol, shotgun, 50 armor | 5 officers, officer (woman) |
-| Traffic | Breathalizer, megaphone, GPS, first aid kit, nightstick, pepper spray, taser, pistol, 50 armor | Motorcycle officer, officer, officer (woman) |
+| Patrol | Breathalizer, gloves, first aid kit, nightstick, pepper spray, taser, pistol, MP5, shotgun, 50 armor | 8 officers: white, black, Hispanic and Asian, each as a man and a woman |
+| Traffic | Breathalizer, megaphone, GPS, first aid kit, nightstick, pepper spray, taser, pistol, MP5, shotgun, 50 armor | Motorcycle officer, the 8 officers |
 | Detective | Gloves, siren, police drone, camera, taser, pistol, silenced pistol, 50 armor | Detective jackets, 7 suits |
 | Supervisor | Megaphone, first aid kit, nightstick, pepper spray, taser, pistol, MP5, M4, 75 armor | Same as Patrol |
-| S.W.A.T. | Gas mask, flashbang, snake cam, tear gas, taser, MP5, M4, shotgun, sniper rifle, door ram, riot shield, 100 armor | S.W.A.T., S.W.A.T. (woman) |
+| S.W.A.T. | Gas mask, flashbang, snake cam, tear gas, taser, MP5, M4, shotgun, sniper rifle, door ram, riot shield, 100 armor | S.W.A.T. in HD: black, or green and tan. S.W.A.T. (woman) |
 | Command Staff | Megaphone, police drone, taser, pistol, shotgun, 50 armor | White shirts, 4 suits |
 
-- **S.W.A.T. is too heavy to take everything** (26.5 kg, the belt allows 22.5 kg). Choose a role, for example the sniper rifle or the riot shield. The chat tells you what didn't fit.
+- **S.W.A.T. is too heavy to take everything** (26.3 kg, the belt allows 22.5 kg). Choose a role, for example the sniper rifle or the riot shield. The chat tells you what didn't fit.
 - **S.W.A.T. for a normal officer:** F3, "Manage Duty Perks". What you give there stays, whatever rank they get.
 - The rope, glowsticks, vehicle tracker, bait system and combat shotgun are allowed too, but in no package. Leaders can add them.
+
+### Badges
+
+`/issuebadge Jizzy_dev` makes the text by itself: `[LSPD] Chief of Police | #3274 | dev`
+
+- That is the faction, the rank in the faction, a random number that nobody else has, and the last name.
+- It works for every faction with badges: LSPD, LSES, Government (GOV), San Interglobal (SAN), court (SCOSA), airport (LSIA), bank and the others. Factions without a short name show their full name.
+- The player has to be a member of the faction and stand next to you.
+- After a promotion, use it again. The new badge replaces the old one and keeps the number.
 
 ### Duty locations
 
@@ -919,6 +930,55 @@ Stand near it and press **E**.
 
 The big screen in the council chamber shows the money of the Government, the tax on goods, the tax on wages and the welfare, live. The same picture is in the meeting room and at the counter for city services.
 
+## San Interglobal
+
+The tower of SAN (faction 20) in Vinewood, in the place of the old TV studio. It has nine floors behind a normal interior entrance.
+
+### Building it: `/setupsan`
+
+| Command | What it does | Who |
+|---|---|---|
+| `/setupsan` | Builds the tower and makes a government property for the nine floors | Scripters |
+| `/setupsan [property ID]` | The same, but with a property that is there already. Its door moves to the new entrance, and it gets the nine floors. | Scripters |
+| `/setupsan reset` | Builds the maps, gates and the lift again. **Your own changes to them are lost then.** | Scripters |
+| `/setupsan lift` | Only puts the lift back on its places. Maps and gates stay as they are. | Scripters |
+
+If the old office is still there, the first command changes nothing. It tells you its ID, so you can use the second one.
+
+After that you can change everything with `/mapeditor`, `/gates` and the elevator commands. The maps are called "San Interglobal exterior" and "San Interglobal interior". The walls and the big letters belong to the building and not to the maps, so the map editor can't move them.
+
+### Outside
+
+- **Car park:** a real basement that you drive into. The metal gate at the ramp goes down into the ground with `/gate`. The ramp has walls and a roof, so nobody can jump over it.
+- **Helipads:** one on the tower and one on the studio building. The lift goes to both.
+- **Garden** with a fountain and benches, a drive with flags, satellite dishes, and four places for the news vans.
+- **Two big screens** show the news of SAN.
+
+### Inside
+
+One lift goes to all floors. Walk to it like to any other elevator.
+
+| Floor | What is there |
+|---|---|
+| -1 | The basement car park |
+| 1 | Lobby: the reception with Victoria Greene, waiting area and café |
+| 2 | News studio, control center, talk show studio, weather studio, make-up, green room, server room |
+| 3 | Newsroom, radio studio, recording, three editing rooms, photo studio, duty room, briefing room |
+| 4 | Offices: advertising, finance, human resources, legal, marketing and IT, two meeting rooms and the canteen |
+| 5 | Directors: the director, two vice directors, the secretary, the boardroom and the lounge |
+| 6 | Conference Hall with 128 seats, a stage, translators, and light and sound |
+| 7 | Ballroom, round |
+| 8 | Vinewood Ballroom, big, with a round dance floor |
+| 9 | Grand Ballroom, very big |
+| 10 | Roof of the studio building, helipad 2 |
+| 11 | Roof of the tower, helipad 1 |
+
+- **Doors:** members of SAN open them with `/gate`. They close by themselves. The visitors can walk through the corridors, the lobby, the canteen and the ballrooms. For an event in the Conference Hall you can change who opens its doors with `/gates`.
+- **Duty room:** it is only a room. Set up `/duty` there yourself.
+- **Screens:** they show the news, the weather of the server, and the real prices of the stock exchange.
+
+The inside is number 176 in `/addint` and `/intlib`, so other properties can have it too. They get the rooms, but no furniture, no doors and no lift.
+
 ## Verona Mall
 
 The 14 rooms of the Verona Mall are real stores now: a faction runs the mall, players buy stores, and the signs, the map and the screens change with it.
@@ -958,8 +1018,9 @@ Mall leaders are the leaders of the mall's faction, its members with the permiss
 | Store | What |
 |---|---|
 | 1, 2 | Prada and Kate Spade, downstairs |
-| 3, 4, 5, 6, 8, 9, 10 | Stores for players, downstairs |
+| 3, 4, 5, 6, 8, 9 | Stores for players, downstairs |
 | 7 | Premium Cars, downstairs |
+| 10 | YSL, downstairs |
 | 11, 12, 13, 14 | Louis Vuitton, Gucci, Chanel and Hermes, upstairs |
 
 The boutiques and Premium Cars always belong to the mall.
@@ -1016,8 +1077,8 @@ The folder is `mods/mall/pictures`. The pictures in it are not in Git, so the re
 
 | File name | Where | Good size |
 |---|---|---|
-| `louis-vuitton`, `gucci`, `chanel`, `hermes`, `prada`, `kate-spade`, `premium-cars` | The sign over the door | 1000 x 125, other shapes are centered |
-| `store-3` to `store-10` | The sign of a player store, by its number | 1000 x 125 |
+| `louis-vuitton`, `gucci`, `chanel`, `hermes`, `prada`, `kate-spade`, `ysl`, `premium-cars` | The sign over the door | 1000 x 125, other shapes are centered |
+| `store-3` to `store-9` | The sign of a player store, by its number | 1000 x 125 |
 | `screen-1` to `screen-12` | The big screens, a new one every 9 seconds | 1920 x 1080 |
 | `poster-1` to `poster-12` | The posters, a new one every 40 seconds | 1024 x 1536 |
 
@@ -1259,6 +1320,8 @@ Maps that come with the server are at the top of the list, with the status "Read
 | All Saints Hospital interior | In the hospital: interior 3, dimension 19 | 148 objects. Use `/setuplses` instead, it also places the gates and elevators. See [Hospital and fire station](#hospital-and-fire-station). |
 | All Saints Hospital exterior | At the hospital: interior 0, dimension 0 | 36 objects. The same. |
 | LSFD Fire Station | At the station: interior 0, dimension 0 | 143 objects. The same. |
+| San Interglobal exterior | Outside at the tower: interior 0, dimension 0 | 129 objects. Use `/setupsan` instead, it also builds the tower and places the gates and the lift. See [San Interglobal](#san-interglobal). |
+| San Interglobal interior | On the nine floors: interior 3, dimension = the ID of the property | 1798 objects. The same. |
 | Strike & Cue | In the hall: interior 3, dimension 19100 | 56 objects. Use `/setuphall` instead, it also places the door. See [Strike & Cue](#strike--cue-pool-bowling-and-arcade). |
 
 About the LSPD map:
@@ -1307,7 +1370,7 @@ The text next to the box tells you about the ID:
 |---|---|---|
 | 1 | Los Santos Police Department | All police systems |
 | 2 | Los Santos Emergency Services | Medics, firefighters and the hospital |
-| 3 | Government of Los Santos | Taxes, the casino, the Fun Pier, Strike & Cue and the golf club |
+| 3 | Government of Los Santos | Taxes, the casino, the Fun Pier, Strike & Cue, the golf club and the observatory |
 | 4 | Bureau of Traffic Services | Towing, the impound and repairs |
 | 5 | An old faction without a name | Pay 'n' Spray bills go to the faction |
 | 15 | The Sheriff's Department | The look of its cars |
@@ -1386,17 +1449,29 @@ Makes a copy of a property where you stand, for example for many equal flats in 
 | What | How |
 |---|---|
 | Find a vehicle | Type a part of the name, the year, the shop, the ID or the notes. The list changes while you type. |
-| Show only some | **All**, **Enabled**, **Off**, **In a shop**, **Modloader** (has an own model) |
+| Show only some | **All**, **Enabled**, **Off**, **Modloader** (has an own model) |
+| Find vehicles that have no entry yet | **Not registered** shows the vehicles of the game without an entry, together with **Modloader** only those with an own model. Choose one, click **Register** (Vehicle Consultant, Lead Admin and higher), then **Handling** |
+| Find vehicles that no dealer sells yet | **Not in a shop**. Works together with the other filters, such as **Modloader**. A second click turns it off |
+| Find entries that are there twice | **Duplicates** (the same name) or **Same GTA model** (they look the same in the game). They stand next to each other, with their ID and how many of them are on the server |
 | Sort | The list on the right of these buttons |
 | Next or previous vehicle | Arrow keys up and down |
 | Turn and zoom | Drag with the mouse, mouse wheel |
 | Add, change or copy a vehicle | **+ New vehicle**, **Edit**, **Copy** (Vehicle Consultant, Lead Admin and higher) |
 | Choose what the car dealers sell | **Dealerships** (Vehicle Consultant, Lead Admin and higher) |
+| See who changed the handling | **Handling history**: every saved change with the name, the date and the values before and after. **Only vehicle #...** is a change of one single vehicle (`/editveh`) |
 | Put number plates on a vehicle that has none | **Plates** (Vehicle Consultant, Lead Admin and higher) |
 | Put the cars of the dealers there again | **Restart shops** |
 | Close | Esc |
 
 The customers of the other car dealers see the same window, but only with what is in stock there.
+
+### Vehicles of /makecivveh
+
+`/makecivveh [model] [color] [color] [job ID, -1 = none] [ID in /vehlib, optional]` makes a permanent vehicle that belongs to nobody, for example for a job (Trial Admin and higher). It has the name, the doors and the handling of its entry in `/vehlib`.
+
+- Without an ID it uses the oldest enabled entry of this model. The chat tells you which one, and the IDs of the others.
+- A model without an enabled entry has the normal name and handling. As soon as you register it in `/vehlib`, all these vehicles use the new entry, also those that are already in the city.
+- The price of the entry isn't used, so repairs cost the workers the same as before.
 
 ### Number plates
 
@@ -1906,6 +1981,52 @@ The prices, the menu of the bar and the people are in `activities/hall/g_hall.lu
 - The machines are the objects 2681, 2778, 2779 and 2872. They also work when you place them somewhere else with `/mapeditor`, and cost nothing there.
 
 The price is in `activities/arcade/g_arcade.lua`. The scores are in `activities/arcade/records.json`; delete the file while the resource is stopped to start a new list.
+
+## Los Santos Observatory
+
+The building with the domes on Verdant Bluffs, west of the airport. The place outside appears by itself. The rooms behind the door need `/setupobservatory` once. The meteor nights come later.
+
+| Command or key | What it does | Who |
+|---|---|---|
+| `/observatory` | Marks the observatory on your map for 5 minutes | Everyone |
+| `/starbook` | Opens your star book | Everyone |
+| `E` at one of the 8 telescopes | Looks through it for $2 | Everyone |
+| `/setupobservatory` | Opens the front door: makes the government property with the rooms. If there is a property at the door already, it tells its ID | Scripters |
+| `/setupobservatory [property ID]` | Gives a government property that is there already the rooms of the observatory | Scripters |
+| `/delstar [name]` | Takes the name of a star away, for example when it's rude | Trial Admin and up, Scripters |
+
+At the telescope:
+
+| Key | What it does |
+|---|---|
+| Mouse and mouse wheel | Turn and zoom |
+| `T` | Changes between the city and the night sky |
+| `C` | Shows or hides the lines of the constellations |
+| `B` | Star book |
+| `N` | Names the star in the middle, once, when your star book is full |
+| `Backspace` or `E` | Leaves the telescope |
+
+### Inside
+
+A day ticket costs $15 in cash at the desk of Stella Marsh. It's for everything inside and valid until 6:00 in the morning (real time), also after you leave. The barrier opens by itself for those with a ticket. All money goes to the Government.
+
+| Place | What you can do there |
+|---|---|
+| Star Hall | `E` at a seat: sit down and look up. `SPACE` in a seat, or `E` at the desk by the door, starts the show (about 3 minutes, everybody in the hall sees it). Without a show the dome shows the sky of this moment |
+| Telescope Dome | `E` at the controls: look through the big telescope, for one player at a time. Only this one finds Uranus, Neptune, the Crab Nebula and the Whirlpool Galaxy, so a full star book needs it. Everybody else sees the picture on the big screen |
+| Space Museum | Walk to a thing and read its card. `E` on the blue scale shows your weight on other planets |
+| Orbit Cafe | `E` at the counter: coffee, water, softdrink, juice, sandwich, donut and cookie |
+
+### Rules of the sky
+
+- The night sky works between 20:00 and 6:00, and only without clouds, rain or fog.
+- The sky turns with the time of the server. The list on the right shows what you can find now and in which direction.
+- To find something, bring it into the middle, zoom in and hold still. There are 16 objects, and one secret.
+- The Space Station crosses the sky every few minutes. Some objects only come up late in the night.
+- A full star book gives $10,000 once, and you can name a star. Everybody sees it in the telescopes.
+- The Planet Walk are the planets along the main path. Stand beside one to read about it. The walls and the domes are lit at night.
+
+The money of the telescopes goes to the Government. Prices, places and texts are in `activities/observatory/g_observatory.lua`, and the objects of the sky in `g_sky.lua`. The star books are saved in `activities/observatory/books.json`.
 
 ## Verdant Isle Golf Club
 

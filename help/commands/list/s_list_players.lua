@@ -377,6 +377,8 @@ add("event-system", "Misc", {
 	{ "dropball", "", "Drops the ball." },
 	{ "baskethelp", "", "Explains basketball, on the court." },
 	{ "golf", "", "During a round of golf: shows or hides the scorecard. Otherwise: shows the way to the golf island." },
+	{ "observatory", "", "Shows the way to the Los Santos Observatory with its telescopes." },
+	{ "starbook", "", "Opens your star book: everything that you have found in the night sky." },
 	{ "mansion", "[open or alarm]", "For who has a key of the mansion above the Vinewood Sign: open lets guests in for a moment (only the owner), alarm turns the alarm on or off." },
 	{ "podium", "[text]", "At the microphone in the press room of the VIP airport: everybody in the building hears you." },
 })
@@ -425,7 +427,7 @@ add("chat-system", "Factions", {
 	{ "endinterview", "[player]", "Ends the interview with a player.", access = "type:6" },
 })
 add("item-system", "Factions", {
-	{ "issuebadge", "[player] [badge number or name]", "Gives a player a badge or ID card of your faction. On duty only.", access = "can:any:set_member_duty" },
+	{ "issuebadge", "[player]", "Gives a member of your faction a badge or ID card with their rank, a random number and their last name. Use it again after a promotion: the number stays the same.", access = "can:any:set_member_duty" },
 })
 add("vehicle", "Factions", {
 	{ "fpark fvehpos", "", "Saves where a faction vehicle is parked. It comes back there.", access = "can:any:respawn_vehs" },

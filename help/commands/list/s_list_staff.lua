@@ -186,6 +186,7 @@ add("factions", "Staff: Players", {
 add("job-system-trucker", "Staff: Players", {
 	{ "setjob", "[player] [job ID]", "Gives a player a job. Without anything behind it, it shows the jobs.", access = "trial supporter" },
 	{ "deljob", "[player]", "Takes the job of a player.", access = "trial supporter" },
+	{ "delstar", "[name of the star]", "Takes the name of a star at the observatory away.", access = "trial scripter" },
 	{ "setjoblevel", "[player] [level] [progress]", "Changes the job level of a player.", access = "lead" },
 	{ "skiproute", "[player]", "Gives a trucker a new route.", access = "trial" },
 })
@@ -203,7 +204,7 @@ add("vehicle", "Staff: Players", { { "tempsell", "[player]", "Lets a player use 
 -------------------------------------------------------------------------------- Staff: Vehicles
 add("vehicle_manager", "Staff: Vehicles", {
 	{ "vehs vehicles", "", "Opens the vehicle manager, with every vehicle of the server.", access = "trial vct scripter" },
-	{ "vehlib vehiclelibrary", "", "Opens the vehicle library: all models with their price, name and handling. Admins can also make a vehicle there, the button Dealerships gives the vehicles to the car dealers by dragging them, and the button Plates puts number plates on a vehicle that has none.", access = "trial supporter scripter vct" },
+	{ "vehlib vehiclelibrary", "", "Opens the vehicle library: all models with their price, name and handling. Admins can also make a vehicle there, the button Handling history shows who changed the handling, Dealerships gives the vehicles to the car dealers by dragging them, and the button Plates puts number plates on a vehicle that has none.", access = "trial supporter scripter vct" },
 	{ "editveh editvehicle", "", "Changes the vehicle you are in: its name, price, handling (3D editor) and more.", access = "lead vct" },
 	{ "", "", "Changes the engine, turbo, brakes and tires of a vehicle for free: go on duty, right-click the vehicle and choose ADM: Tuning.", key = "M", access = "trial scripter" },
 	{ "checkveh checkvehicle", "[vehicle ID]", "Opens everything about a vehicle. Without an ID it is the one you are in.", access = "trial supporter vctleader" },
@@ -260,7 +261,7 @@ add("vehicle_manager", "Staff: Vehicles", {
 add("vehicle", "Staff: Vehicles", {
 	{ "makeveh", "[library ID] [color] [color] [owner] [faction 0/1] [price] [tint]", "Makes a permanent vehicle for a player or a faction. The price is taken from the owner, -1 is the shop price. The button Make Vehicle in /vehlib does the same.", access = "admin leadscripter vctleader" },
 	{ "dupveh", "[vehicle ID]", "Makes a copy of a vehicle next to you, for the same owner. Everything is the same, only the number plate is new.", access = "admin leadscripter vctleader" },
-	{ "makecivveh", "[model] [color] [color] [job ID, -1 = none]", "Makes a permanent job vehicle: 1 = delivery, 2 = taxi, 3 = bus.", access = "trial" },
+	{ "makecivveh", "[model] [color] [color] [job ID, -1 = none] [ID in /vehlib, optional]", "Makes a permanent job vehicle: 1 = delivery, 2 = taxi, 3 = bus. It has the name and handling of its entry in /vehlib.", access = "trial" },
 	{ "apark avehpos", "[vehicle ID]", "Saves where a vehicle is parked. It comes back there.", access = "trial" },
 	{ "settrainrailed", "[vehicle ID] [0 or 1]", "Puts a train on the rails (0) or takes it off (1).", access = "trial" },
 	{ "settraindirection", "[vehicle ID] [0 or 1]", "Changes the direction of a train: 0 = clockwise, 1 = the other way.", access = "trial" },
@@ -528,7 +529,7 @@ add("vehicle_manager", "Scripter tools", {
 add("factions", "Scripter tools", {
 	{ "convertFactions", "", "Moves the factions of all characters to the new system.", access = "scripter" },
 	{ "cleanupDuty", "", "Cleans up old duty settings.", access = "scripter" },
-	{ "setuplspd", "[reset or undo]", "Sets up the LSPD: ranks from Chief of Police to Cadet, duty packages, allowed duty items, duty locations and uniforms. With undo the old ranks and packages come back. With reset it does everything again, and your own changes to them are lost.", access = "scripter" },
+	{ "setuplspd", "[duty, reset or undo]", "Sets up the LSPD: ranks from Chief of Police to Cadet, duty packages, allowed duty items, duty locations and uniforms. With duty only the duty packages are renewed. With undo the old ranks and packages come back. With reset it does everything again, and your own changes to them are lost.", access = "scripter" },
 })
 add("mods", "Staff: World", {
 	{ "setmallfaction", "[faction ID, 0 = none]", "Chooses the faction that runs the Verona Mall and gets the money for its stores.", access = "lead scripter" },
@@ -558,6 +559,8 @@ add("map_manager", "Scripter tools", { { "convert_all_map_files", "", "Changes o
 add("prison-system", "Scripter tools", { { "setupprison", "[reset]", "Builds the Federal Prison: turns on its two maps, places its gates and moves the front door. With reset it does that again, and your own changes to them are lost.", access = "scripter" } })
 add("gatekeepers-system", "Scripter tools", { { "setupcityhall", "[property ID]", "Gives City Hall its inside: makes the property at the front door. If there is one already, it tells its ID, and with that ID it gets the new inside.", access = "scripter" } })
 add("es-system", "Scripter tools", { { "setuplses", "[reset]", "Builds the All Saints Hospital and the fire station: turns on their maps, places gates, elevators and vehicles, and moves the front door. With reset it does that again, and your own changes to them are lost.", access = "scripter" } })
+add("activities", "Scripter tools", { { "setupobservatory", "[property ID]", "Opens the front door of the Los Santos Observatory: makes the government property with the rooms. If there is one already, it tells its ID, and with that ID it gets the rooms.", access = "scripter" } })
+add("san", "Scripter tools", { { "setupsan", "[property ID, reset or lift]", "Builds the tower of San Interglobal: turns on its maps, places the gates and the lift, and makes the property with the nine floors. If the old office is still there, it tells its ID, and with that ID the office moves into the tower. With reset it builds everything again, and your own changes to its maps and gates are lost.", access = "scripter" } })
 add("pd-system", "Scripter tools", { { "makecommandtruck", "", "Makes the command truck of the LSPD in front of you: a Linerunner and a trailer with the camera wall. Stand outside on a flat and empty place, 25 metres long.", access = "leadscripter" } })
 add("activities", "Scripter tools", { { "setuphall", "[move or furniture]", "Builds Strike & Cue, the hall for pool and bowling, with its door where you stand. Look away from the wall. With move the door comes to you, with furniture the furniture is put back.", access = "scripter" } })
 add("map_load", "Scripter tools", { { "loadmaps", "", "Loads the maps again in your game.", access = "scripter" } })

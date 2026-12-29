@@ -43,7 +43,7 @@ function commandsHelp()
 					name = "Factions",
 					{ "'F3'", "Press 'F3'", "Shows the faction menu.", "'F3'" },
 					{ "/duty", "/duty", "Gives you items/weapons required for your job in an official faction.", "/duty" },
-					{ "/issuebadge", "/issuebadge [player] [number/name]", "Issues a badge or ID to the player.", "/issuebadge Nathan_Daniels N.Daniels.64" },
+					{ "/issuebadge", "/issuebadge [player]", "Issues a badge or ID with the rank, a number and the last name of the player.", "/issuebadge Nathan_Daniels" },
 					{ "Leaders", "/fpark", "Sets the faction vehicle's parking position where it respawns at.", "/fpark"},
 					{ "Leaders", "/togglef", "Sets the Faction's OOC chat on/off.", "/togglef" },
 					{ "PD", "/backup", "Puts a backup blip on your char showing other PD members where you are.", "/backup" },
