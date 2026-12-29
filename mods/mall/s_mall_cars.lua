@@ -95,9 +95,18 @@ addEventHandler("onResourceStart", resourceRoot, function()
 	end
 end)
 
--- Somebody has changed a vehicle in /vehlib
+-- Remembers where a car was sold before, for when it leaves the mall again
+local function rememberDealer(id, shop, price, stock)
+	dbExec(Mall.getConnection(), "INSERT INTO `mall_cars` SET `id` = ?, `old_shop` = ?, `old_price` = ?, `old_stock` = ? ON DUPLICATE KEY UPDATE `place` = 0, `old_shop` = ?, `old_price` = ?, `old_stock` = ?",
+		id, shop, price, stock, shop, price, stock)
+end
+
+-- Somebody has changed a vehicle in /vehlib. With the dealerships there also: { shop, price, stock } from before, and the new shop.
 addEvent("vehlib:changed", false)
-addEventHandler("vehlib:changed", root, function()
+addEventHandler("vehlib:changed", root, function(id, old, shop)
+	if old and shop == Mall.CAR_SHOP and old.shop ~= shop then
+		rememberDealer(id, old.shop, old.price, old.stock)
+	end
 	load()
 end)
 
@@ -226,7 +235,7 @@ local function pay(player, price, credits, method, title)
 	local cost = credits + (method == "gc" and Mall.getPriceInGC(price) or 0)
 	if method == "cash" and not exports.global:hasMoney(player, price) then
 		return false, "You don't have " .. formatMoney(price) .. " in cash."
-	elseif method == "bank" and not exports.bank:hasBankMoney(player, price) then
+	elseif method == "bank" and not exports.bank:canPayPurchase(player, "car", price) then
 		return false, "You don't have " .. formatMoney(price) .. " in the bank."
 	end
 	if cost > 0 then
@@ -236,7 +245,12 @@ local function pay(player, price, credits, method, title)
 		end
 	end
 	if method ~= "gc" then
-		local isPaid, reason = Mall.takePayment(player, price, method, title)
+		local isPaid, reason
+		if method == "bank" then -- a loan pays a part of it, see bank/server/s_loans.lua
+			isPaid, reason = exports.bank:payPurchase(player, "car", price), "You don't have " .. formatMoney(price) .. " in the bank."
+		else
+			isPaid, reason = Mall.takePayment(player, price, method, title)
+		end
 		if not isPaid then
 			if cost > 0 then
 				giveCreditsBack(player, cost, title)
@@ -252,7 +266,7 @@ local function payBack(player, price, cost, method, title)
 		giveCreditsBack(player, cost, title)
 	end
 	if method == "bank" then
-		exports.bank:giveBankMoney(player, price)
+		exports.bank:cancelPurchase(player)
 	elseif method == "cash" then
 		exports.global:giveMoney(player, price)
 	end
@@ -337,6 +351,7 @@ local function sell(player, id, sent, method, price, credits)
 	Mall.payMall(price, car.name, isOffer and offer.seller or nil, SHARE, COMMISSION)
 	if method == "bank" then
 		exports.bank:addBankTransactionLog(getElementData(player, "dbid"), nil, price, TRANSFER, "Premium Cars", car.name)
+		exports.bank:finishPurchase(player, vehicleID, car.name)
 	end
 	log(player, ("BOUGHT CAR %d (%s) FOR %d BY %s AND %d GC"):format(vehicleID, car.name, price, method, cost))
 	return true, car.name
@@ -443,10 +458,7 @@ addManagerEvent("mall:car:add", function(player, id, price, stock)
 	if not row or cars[id] or NOT_FOR_SALE[model] or not TYPES[getVehicleType(model) or ""] then
 		return say(player, false, "This vehicle can't be sold here.")
 	end
-	-- Where it was sold before, for when it leaves the mall again
-	local old = { tonumber(row.spawnto) or 0, tonumber(row.vehprice) or 0, tonumber(row.stock) or 0 }
-	dbExec(Mall.getConnection(), "INSERT INTO `mall_cars` SET `id` = ?, `old_shop` = ?, `old_price` = ?, `old_stock` = ? ON DUPLICATE KEY UPDATE `place` = 0, `old_shop` = ?, `old_price` = ?, `old_stock` = ?",
-		id, old[1], old[2], old[3], old[1], old[2], old[3])
+	rememberDealer(id, tonumber(row.spawnto) or 0, tonumber(row.vehprice) or 0, tonumber(row.stock) or 0)
 	dbExec(Mall.getConnection(), "UPDATE `vehicles_shop` SET `spawnto` = ?, `vehprice` = ?, `stock` = ? WHERE `id` = ?", Mall.CAR_SHOP, price, stock, id)
 	log(player, ("ADDED CAR %d FOR %d, STOCK %d"):format(id, price, stock))
 	load(function()

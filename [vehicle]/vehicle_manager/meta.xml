@@ -9,11 +9,20 @@
 	<script src="s_vehicle_logs.lua" type="server" /> 
 	
 	<script src="vehicle-library/s_vehicle_library.lua" type="server" />
+	<script src="vehicle-library/s_dealerships.lua" type="server" />
 	<script src="vehicle-library/c_library_ui.lua" type="client" />
 	<script src="vehicle-library/c_library_studio.lua" type="client" />
 	<script src="vehicle-library/c_vehicle_library.lua" type="client" />
 	<script src="vehicle-library/c_library_form.lua" type="client" />
 	<script src="vehicle-library/c_make_vehicle.lua" type="client" />
+	<script src="vehicle-library/c_dealerships.lua" type="client" />
+	<script src="plates/g_plates.lua" type="shared" />
+	<script src="plates/s_plates.lua" type="server" />
+	<script src="plates/c_plates.lua" type="client" />
+	<script src="plates/c_plate_tool.lua" type="client" />
+	<file src="plates/plate.png" />
+	<file src="plates/plate_long.png" />
+	<file src="plates/letters.png" />
 	<file src="vehicle-library/segoe.ttf" />
 	<file src="vehicle-library/studio.dff" />
 	<file src="vehicle-library/studio.txd" />

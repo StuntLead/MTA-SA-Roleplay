@@ -97,6 +97,11 @@ function isVehicleModLoaded ( file )
     return loadedVehicleElements[vehicleMods[file]] ~= nil
 end
 
+-- For other resources: whether this player sees the vehicle of the Modloader for this model at the moment
+function isVehicleModelReplaced ( model )
+    return loadedVehicleElements[model] ~= nil
+end
+
 local function switchNextVehicle ( )
     for file,model in pairs ( vehicleMods ) do
         if isVehicleModEnabled ( file ) ~= isVehicleModLoaded ( file ) then

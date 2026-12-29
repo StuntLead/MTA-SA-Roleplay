@@ -16,5 +16,6 @@
 	<export function="isForSale" type="server" http="true" />
 	<export function="getCarShops" type="client" />
 	<export function="getCarShops" type="server" />
+	<export function="canShopSell" type="shared" />
 	<map src="belgica-boatcrusher/belgica-boatcrusher.map" dimension="0"></map>
 </meta>

@@ -160,6 +160,16 @@ local function getTuningLines(vehicle)
 	return tuningLines
 end
 
+-- Only vehicles with windows can have tinted ones, so bikes and boats don't show it.
+local isWithWindows = {} -- [model]
+local function getTintLine(vehicle)
+	local model = getElementModel(vehicle)
+	if isWithWindows[model] == nil then
+		isWithWindows[model] = exports.vehicle:hasVehicleWindows(vehicle) == true
+	end
+	return isWithWindows[model] and "Tinted: "..(getElementData(vehicle, "tinted") and "Yes" or "No") or nil
+end
+
 function showText()
 	--[[if not showing then
 		if getKeyState('lalt') then
@@ -389,6 +399,13 @@ function showText()
 										end
 									end
 								end
+							end
+
+							--GET TINT
+							local tintLine = getTintLine(theVehicle)
+							if tintLine then
+								toBeShowed = toBeShowed.."\n"..tintLine
+								lines = lines + 1
 							end
 
 							--GET TUNING

@@ -2,8 +2,10 @@
 	/vehlib: all vehicles of the server in a list, with the chosen one in 3D next to it. The staff change them here, and at
 	a car dealer the customers see what is in stock.
 
-	The left side shows one page: the list, the form of a vehicle (c_library_form.lua) or Make Vehicle (c_make_vehicle.lua).
-	A page is { draw, key, cancel, isFullView }.
+	The left side shows one page: the list, the form of a vehicle (c_library_form.lua), Make Vehicle (c_make_vehicle.lua) or
+	the number plates (plates/c_plate_tool.lua). The dealerships (c_dealerships.lua) take the whole screen. A page is
+	{ draw, key, cancel, close, press, isFullView, hasDialog, update }. update is called when the vehicles have changed, and
+	press for a click on the 3D view: it returns whether the page uses this click.
 ]]
 
 VehicleLibrary = {}
@@ -117,6 +119,46 @@ local function setEntries(rows, modded, selected)
 	end
 	updateShown()
 	select(library.byID[selected or library.selected] or library.shown[1])
+	if library.page.update then
+		library.page.update()
+	end
+end
+
+function VehicleLibrary.getEntries()
+	return library.entries
+end
+
+function VehicleLibrary.getEntry(id)
+	return library.byID[id]
+end
+
+-- values: { shop, price, stock, rate, isEnabled }, as the server has saved them
+function VehicleLibrary.changeEntry(id, values)
+	local old = library and library.byID[id]
+	if not old then
+		return
+	end
+	local row = old.row
+	row.spawnto, row.vehprice, row.stock, row.spawn_rate, row.enabled = values.shop, values.price, values.stock, values.rate, values.isEnabled and 1 or 0
+	row.updatedby = getElementData(localPlayer, "account:id")
+	local entry = createEntry(row)
+	library.byID[id] = entry
+	for index, other in ipairs(library.entries) do
+		if other == old then
+			library.entries[index] = entry
+		end
+	end
+	updateShown()
+	if library.page.update then
+		library.page.update()
+	end
+end
+
+-- For a few seconds next to the vehicle
+function VehicleLibrary.showMessage(text)
+	if library then
+		library.message, library.messageEnd = text, getTickCount() + 6000
+	end
 end
 
 local function getUsername(id)
@@ -208,11 +250,12 @@ local function drawList()
 	UI.list("vehicles", x, y, INNER, bottom - y, ROW, #library.shown, drawRow)
 
 	if not library.ped then
-		local width = (INNER - 20) / 3
+		local width = (INNER - 30) / 4
 		y = UI.height - 66
 		UI.button("+ New vehicle", x, y, width, 42, VehicleLibrary.openForm, "accent", not library.rights.canEdit)
-		UI.button("Refresh", x + width + 10, y, width, 42, VehicleLibrary.refresh)
-		UI.button("Restart shops", x + (width + 10) * 2, y, width, 42, function()
+		UI.button("Dealerships", x + width + 10, y, width, 42, VehicleLibrary.openDealerships, "accent", not library.rights.canEdit)
+		UI.button("Refresh", x + (width + 10) * 2, y, width, 42, VehicleLibrary.refresh)
+		UI.button("Restart shops", x + (width + 10) * 3, y, width, 42, function()
 			triggerServerEvent("vehlib:refreshcarshops", localPlayer)
 			UI.playSound(true)
 		end, nil, not library.rights.canTest)
@@ -282,8 +325,7 @@ end
 local function askDelete(entry)
 	local creator = getUsername(entry.row.createdby)
 	if creator ~= getElementData(localPlayer, "account:username") and not exports.integration:isPlayerVehicleConsultant(localPlayer) then
-		library.message = "You can only delete vehicles that you added. Ask " .. creator .. "."
-		library.messageEnd = getTickCount() + 6000
+		VehicleLibrary.showMessage("You can only delete vehicles that you added. Ask " .. creator .. ".")
 		return UI.playSound(false)
 	end
 	library.isDeleting = true
@@ -291,10 +333,14 @@ end
 
 local function drawStaffButtons(entry, x, y, width)
 	local rights = library.rights
+	if entry.hasPlates == nil then
+		entry.hasPlates = exports.vehicle:hasVehiclePlates(entry.model) == true
+	end
 	local buttons = {
 		{ "Edit", function() VehicleLibrary.openForm(entry) end, "accent", not rights.canEdit },
 		{ "Make vehicle", function() VehicleLibrary.openMake(entry) end, nil, not rights.canMake },
 		{ "Handling", function() openHandling(entry) end, nil, not rights.canTest },
+		{ "Plates", function() VehicleLibrary.openPlates(entry) end, nil, not rights.canEdit or not entry.hasPlates },
 		{ "Copy", function() VehicleLibrary.openForm(entry, true) end, nil, not rights.canEdit },
 		{ "Delete", function() askDelete(entry) end, "danger", not rights.canEdit },
 	}
@@ -370,6 +416,11 @@ end
 ---- The window
 
 local function draw()
+	if library.page.isFullView then
+		library.page.draw()
+		LibraryStudio.update(0, 0)
+		return
+	end
 	UI.rectangle(0, 0, LEFT, UI.height, COLORS.background, 250)
 	library.page.draw(PADDING, INNER)
 	local covered = drawDetails()
@@ -395,11 +446,8 @@ local function pressKey(key)
 	end
 end
 
--- A click next to the panels turns the vehicle.
-local function press(x, y)
-	if x < LEFT then
-		return
-	end
+-- Turns the vehicle until the button is released.
+function VehicleLibrary.turnVehicle(x, y)
 	local lastX, lastY = x, y
 	UI.drag(function(newX, newY)
 		if newX ~= lastX or newY ~= lastY then
@@ -409,8 +457,23 @@ local function press(x, y)
 	end)
 end
 
+-- A click next to the panels
+local function press(x, y)
+	if x >= LEFT and not library.page.isFullView and not (library.page.press and library.page.press()) then
+		VehicleLibrary.turnVehicle(x, y)
+	end
+end
+
+local function hasDialog()
+	return library.isDeleting or library.page.hasDialog ~= nil and library.page.hasDialog()
+end
+
 function VehicleLibrary.setPage(page)
+	local old = library.page
 	library.page = page or LIST
+	if old.close and old ~= library.page then
+		old.close()
+	end
 	if not page then
 		select(getSelected())
 	end
@@ -433,6 +496,9 @@ function closeLibrary()
 		return
 	end
 	killTimer(library.timer)
+	if library.page.close then
+		library.page.close()
+	end
 	UI.close()
 	LibraryStudio.close()
 	library = nil
@@ -466,7 +532,7 @@ addEventHandler("vehlib:showLibrary", localPlayer, function(rows, ped, modded, s
 	setElementData(localPlayer, "exclusiveGUI", true, false)
 	LibraryStudio.open()
 	setEntries(rows, modded, selected)
-	UI.open({ draw = draw, key = pressKey, press = press, hasDialog = function() return library.isDeleting end })
+	UI.open({ draw = draw, key = pressKey, press = press, hasDialog = hasDialog })
 	library.timer = setTimer(function()
 		if isPedDead(localPlayer) or getElementData(localPlayer, "loggedin") ~= 1 or getElementDimension(localPlayer) ~= library.dimension then
 			closeLibrary()
