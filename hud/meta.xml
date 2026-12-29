@@ -2,6 +2,7 @@
     <info author="OwlGaming MTA Scripting Team" type="script" description="HUD System" />
 
     <script src="c_hud.lua" type="client" />
+    <script src="c_location.lua" type="client" />
     <script src="c_nametags.lua" type="client" />
     <script src="c_achievement.lua" type="client" />
 

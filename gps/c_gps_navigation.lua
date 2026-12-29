@@ -9,6 +9,25 @@ local function destroyPreviousGps()
     blip, marker = nil, nil
 end
 
+local function setDestination(x, y, z)
+    destroyPreviousGps()
+
+    blip = createBlip(x, y, z, 0, 2, 100, 255, 100)
+    marker = createMarker(x, y, z, "checkpoint", 1, 100, 255, 100, 255)
+    addEventHandler("onClientMarkerHit", marker, function (hitPlayer)
+        if hitPlayer == localPlayer then
+            destroyPreviousGps()
+            outputChatBox("You have arrived!", 100, 255, 100)
+        end
+    end)
+end
+
+-- Other scripts on this client can set the destination too, such as the police computer.
+addEvent("gps:setDestination", false)
+addEventHandler("gps:setDestination", root, function (x, y)
+    setDestination(x, y, getGroundPosition(x, y, 500))
+end)
+
 addCommandHandler("gps", function (command, zipCode)
     if not exports.global:hasItem(localPlayer, 111) then
         outputChatBox("You do not have a GPS.", 255, 100, 100)
@@ -36,18 +55,6 @@ addCommandHandler("gps", function (command, zipCode)
         return
     end
 
-    destroyPreviousGps()
-
-    local x, y, z = getElementPosition(entrance)
-
-    blip = createBlip(x, y, z, 0, 2, 100, 255, 100)
-    marker = createMarker(x, y, z, "checkpoint", 1, 100, 255, 100, 255)
-    addEventHandler("onClientMarkerHit", marker, function (hitPlayer)
-        if hitPlayer == localPlayer then
-            destroyPreviousGps()
-            outputChatBox("You have arrived!", 100, 255, 100)
-        end
-    end)
-
+    setDestination(getElementPosition(entrance))
     outputChatBox("The destination has been loaded onto your GPS, highlighted in green.", 100, 255, 100)
 end, false, false)

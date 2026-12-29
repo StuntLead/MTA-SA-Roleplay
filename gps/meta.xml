@@ -1,5 +1,6 @@
 <meta>
     <info type="utility" version="1.0.0" />
+	<min_mta_version server="1.6.0-9.21765" />
     <script src="pathfind_g.lua"  type="shared"/>
 	<script src="minheap_g.lua"  type="shared"/>
 

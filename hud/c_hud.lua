@@ -362,7 +362,7 @@ function drawHUD()
 				table.insert(tooltips, "armour") 
 			end	
 
-			-- HEALTH, HUNGER, THIRST & CARRY (Top left of screen text display)
+			-- HEALTH, HUNGER, THIRST, LOCATION & CARRY (Top left of screen text display)
 			local health = getElementHealth( localPlayer )
 			if health then
 				local hp = math.max(0, math.floor(health))
@@ -388,6 +388,10 @@ function drawHUD()
 				end
 				addNeedBox("Hunger", getElementData(localPlayer, "hunger"))
 				addNeedBox("Thirst", getElementData(localPlayer, "thirst"))
+				local gpsLocation = getGPSLocation()
+				if gpsLocation then
+					table.insert(boxes, { "Location: " .. gpsLocation })
+				end
 				table.insert(boxes, { carryText })
 				local tiredSeconds = getElementData(localPlayer, "needs:tired")
 				if tiredSeconds then
