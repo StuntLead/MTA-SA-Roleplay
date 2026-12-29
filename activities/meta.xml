@@ -1,5 +1,6 @@
 <meta>
 	<info author="OwlGaming MTA Scripting Team" name="Activitites" description="Activities such as surfing, skateboarding, ice skating, ++" version="1.0" type="script"/>
+	<min_mta_version server="1.6.0-9.21765" />
 
 	<!-- Surfboard
 	<script src="surfboard/c_surf.lua" type="client" />
@@ -188,4 +189,106 @@
 	<file src="park/models/ride_wheel_rim.dff" />
 	<file src="park/models/ride_wheel_rim_far.col" />
 	<file src="park/models/ride_wheel_rim_far.dff" />
+
+	<!-- Strike and Cue: the hall for pool and bowling -->
+	<script src="hall/g_hall.lua" type="shared" />
+	<script src="pool/g_pool.lua" type="shared" />
+	<script src="pool/g_pool_physics.lua" type="shared" />
+	<script src="pool/g_pool_rules.lua" type="shared" />
+	<script src="bowling/g_bowling.lua" type="shared" />
+	<script src="bowling/g_bowling_physics.lua" type="shared" />
+	<script src="bowling/g_bowling_rules.lua" type="shared" />
+	<script src="bowling/g_bowling_poses.lua" type="client" />
+	<script src="hall/s_hall.lua" type="server" />
+	<script src="pool/s_pool.lua" type="server" />
+	<script src="bowling/s_bowling.lua" type="server" />
+	<script src="hall/c_ui.lua" type="client" />
+	<script src="c_far_models.lua" type="client" />
+	<script src="hall/c_hall.lua" type="client" />
+	<script src="pool/c_pool_view.lua" type="client" />
+	<script src="pool/c_pool_play.lua" type="client" />
+	<script src="pool/c_pool_window.lua" type="client" />
+	<script src="bowling/c_bowling_view.lua" type="client" />
+	<script src="bowling/c_bowling_play.lua" type="client" />
+	<script src="bowling/c_bowling_screen.lua" type="client" />
+	<script src="bowling/c_bowling_desk.lua" type="client" />
+	<script src="hall/c_hall_windows.lua" type="client" />
+	<script src="arcade/g_arcade.lua" type="shared" />
+	<script src="arcade/s_arcade.lua" type="server" />
+	<script src="arcade/c_arcade_pixels.lua" type="client" />
+	<script src="arcade/c_arcade_sprites.lua" type="client" />
+	<script src="arcade/c_game_monkey.lua" type="client" />
+	<script src="arcade/c_game_bees.lua" type="client" />
+	<script src="arcade/c_game_duality.lua" type="client" />
+	<script src="arcade/c_arcade.lua" type="client" />
+	<file src="arcade/arcade.ifp" />
+	<file src="arcade/crt.fx" />
+	<file src="arcade/letters.png" />
+	<file src="arcade/sprites.png" />
+	<file src="arcade/sounds/alarm.wav" />
+	<file src="arcade/sounds/blast.wav" />
+	<file src="arcade/sounds/bullet.wav" />
+	<file src="arcade/sounds/coin.wav" />
+	<file src="arcade/sounds/crash.wav" />
+	<file src="arcade/sounds/engine.wav" />
+	<file src="arcade/sounds/hit.wav" />
+	<file src="arcade/sounds/level.wav" />
+	<file src="arcade/sounds/life.wav" />
+	<file src="arcade/sounds/music_bees.wav" />
+	<file src="arcade/sounds/music_duality.wav" />
+	<file src="arcade/sounds/music_monkey.wav" />
+	<file src="arcade/sounds/over.wav" />
+	<file src="arcade/sounds/pick.wav" />
+	<file src="arcade/sounds/ready.wav" />
+	<file src="arcade/sounds/shot.wav" />
+	<file src="arcade/sounds/smash.wav" />
+	<file src="arcade/sounds/switch.wav" />
+	<file src="arcade/sounds/win.wav" />
+	<file src="bowling/bowling.ifp" />
+	<file src="bowling/sounds/crash.wav" />
+	<file src="bowling/sounds/drop.wav" />
+	<file src="bowling/sounds/gutter.wav" />
+	<file src="bowling/sounds/machine.wav" />
+	<file src="bowling/sounds/pin1.wav" />
+	<file src="bowling/sounds/pin2.wav" />
+	<file src="bowling/sounds/pin3.wav" />
+	<file src="bowling/sounds/pit.wav" />
+	<file src="bowling/sounds/roll.wav" />
+	<file src="bowling/models/bowl_ball_1.col" />
+	<file src="bowling/models/bowl_ball_1.dff" />
+	<file src="bowling/models/bowl_ball_2.col" />
+	<file src="bowling/models/bowl_ball_2.dff" />
+	<file src="bowling/models/bowl_ball_3.col" />
+	<file src="bowling/models/bowl_ball_3.dff" />
+	<file src="bowling/models/bowl_ball_4.col" />
+	<file src="bowling/models/bowl_ball_4.dff" />
+	<file src="bowling/models/bowl_ball_5.col" />
+	<file src="bowling/models/bowl_ball_5.dff" />
+	<file src="bowling/models/bowl_ball_6.col" />
+	<file src="bowling/models/bowl_ball_6.dff" />
+	<file src="bowling/models/bowl_sweep.col" />
+	<file src="bowling/models/bowl_sweep.dff" />
+	<file src="bowling/models/bowling.txd" />
+	<file src="pool/sounds/ball.wav" />
+	<file src="pool/sounds/cue.wav" />
+	<file src="pool/sounds/cushion.wav" />
+	<file src="pool/sounds/pocket.wav" />
+	<file src="hall/sounds/music.wav" />
+	<file src="hall/models/hall.txd" />
+	<file src="hall/models/hall_glow.col" />
+	<file src="hall/models/hall_glow.dff" />
+	<file src="hall/models/hall_pin.col" />
+	<file src="hall/models/hall_pin.dff" />
+	<file src="hall/models/hall_room.col" />
+	<file src="hall/models/hall_room.dff" />
+	<file src="hall/models/hall_sign.col" />
+	<file src="hall/models/hall_sign.dff" />
+	<file src="hall/models/hall_things.col" />
+	<file src="hall/models/hall_things.dff" />
+
+	<!-- Verdant Isle Golf Club: the golf island beside Verdant Bluffs -->
+
+	<!-- The mansion above the Vinewood Sign -->
+
+	<!-- The VIP airport north of Richman -->
 </meta>
