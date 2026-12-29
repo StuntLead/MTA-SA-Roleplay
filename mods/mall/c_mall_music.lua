@@ -9,8 +9,8 @@ local FADE_DISTANCE = 35 -- metres outside the mall until it can't be heard
 local STEP = 0.02 -- how much the volume changes in one go
 local MALL = "music.wav"
 local BOUTIQUES = {
-	[1] = "music-prada.wav", [2] = "music-kate-spade.wav", [7] = "music-premium-cars.wav", [11] = "music-louis-vuitton.wav",
-	[12] = "music-gucci.wav", [13] = "music-chanel.wav", [14] = "music-hermes.wav",
+	[1] = "music-prada.wav", [2] = "music-kate-spade.wav", [7] = "music-premium-cars.wav", [10] = "music-ysl.wav",
+	[11] = "music-louis-vuitton.wav", [12] = "music-gucci.wav", [13] = "music-chanel.wav", [14] = "music-hermes.wav",
 }
 
 local isOn = true

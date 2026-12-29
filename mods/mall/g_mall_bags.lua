@@ -1,5 +1,5 @@
 --[[
-	The bags of the six boutiques, and what the rooms look like: colors of the logo on the wall and on the packaging.
+	The bags of the seven boutiques, and what the rooms look like: colors of the logo on the wall and on the packaging.
 	The logos themselves are the pictures in mall/pictures. The models have no color, a look gives them one.
 
 	A bag: price in $ as in real life (checked in December 2026), space = the extra kg one can carry with it, main = the
@@ -76,6 +76,17 @@ Mall.BAGS = {
 			{ "Cherry red", { 194, 32, 47 }, { 143, 20, 32 }, GOLD },
 		},
 	},
+	{
+		key = "loulou", store = 10, name = "Saint Laurent Loulou", kind = "shoulder bag", price = 3100, space = 2,
+		model = "bag_ysl", main = "vm_bag_chevron", scale = 0.4, wear = { "shoulder", -0.03, -0.045, 0.055 }, size = { 0.35, 0.54 }, grip = { 0, 0, 0.489 },
+		looks = {
+			{ "Noir", { 28, 28, 30 }, { 28, 28, 30 }, GOLD },
+			{ "So Black", { 25, 25, 27 }, { 25, 25, 27 }, { 60, 60, 64 } },
+			{ "Blanc vintage", { 236, 229, 214 }, { 236, 229, 214 }, GOLD },
+			{ "Dark beige", { 185, 154, 118 }, { 185, 154, 118 }, GOLD },
+			{ "Rouge Merlot", { 100, 19, 31 }, { 100, 19, 31 }, GOLD },
+		},
+	},
 }
 
 -- Only for limited editions, on every bag. isCrocodile = with its scales.
@@ -107,6 +118,11 @@ Mall.BOUTIQUES = {
 		wall = { { 243, 166, 189 }, { 22, 22, 22 } }, pack = { { 31, 143, 92 }, { 255, 255, 255 } }, strip = { 0, 0.33, 1, 0.8 },
 		seller = { "Daisy Collins", 211, 1144.924, -1533.046, 15.796, 20.2 }, stage = { 1143.94, -1532.342, 15.836 },
 		lamps = { { 1145.62, -1526.49, 18.14 }, { 1140.68, -1528.31, 18.14 }, { 1144.81, -1531.93, 18.14 } },
+	},
+	[10] = {
+		wall = { { 18, 18, 20 }, { 236, 238, 241 } }, pack = { { 17, 17, 19 }, { 236, 238, 241 } }, mark = { 0.278, 0.047, 0.716, 0.95 },
+		seller = { "Juliette Moreau", 12, 1169.473, -1507.639, 15.796, 68.7 }, stage = { 1168.294, -1507.909, 15.836 },
+		lamps = { { 1164.56, -1503.46, 18.16 }, { 1162.65, -1508.36, 18.16 }, { 1168.21, -1507.7, 18.16 } },
 	},
 	[11] = {
 		wall = { { 90, 55, 31 }, { 230, 189, 112 } }, pack = { { 217, 130, 43 }, { 28, 42, 72 } }, mark = { 0, 0, 1, 0.8 },

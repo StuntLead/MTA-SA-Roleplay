@@ -24,7 +24,7 @@ Mall.STORES = {
 	{ x = 1155.38, y = -1431.33, angle = 270, width = 17.5, depth = 27.88, door = 8.88, floor = 14.796, ceiling = 19.05, boutique = "Premium Cars", picture = "premium-cars", defaultPicture = "mall/files/premium-cars.png" },
 	{ x = 1155.33, y = -1449.05, angle = 270, width = 11.42, depth = 12.46, door = 8.96, floor = 14.796, ceiling = 19.06 },
 	{ x = 1156.23, y = -1465, angle = 287.6, width = 17.508, depth = 9.524, door = 8.85, floor = 14.796, ceiling = 19.03 },
-	{ x = 1161.073, y = -1498.783, angle = 248.7, width = 11.435, depth = 12.363, door = 8.85, floor = 14.796, ceiling = 19.06 },
+	{ x = 1161.073, y = -1498.783, angle = 248.7, width = 11.435, depth = 12.363, door = 8.85, floor = 14.796, ceiling = 19.06, boutique = "YSL", picture = "ysl" },
 	{ x = 1103.826, y = -1529.763, angle = 131.3, width = 20.445, depth = 16.846, door = 10.47, floor = 21.745, ceiling = 26, isUpstairs = true, boutique = "Louis Vuitton", picture = "louis-vuitton" },
 	{ x = 1165.669, y = -1514.37, angle = 228.7, width = 20.445, depth = 16.784, door = 10.03, floor = 21.745, ceiling = 26, isUpstairs = true, boutique = "Gucci", picture = "gucci" },
 	{ x = 1163.07, y = -1424.51, angle = 270, width = 20.43, depth = 16.76, door = 10.46, floor = 21.745, ceiling = 25.99, isUpstairs = true, boutique = "Chanel", picture = "chanel" },

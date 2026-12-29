@@ -151,6 +151,8 @@
 	<file src="mall/models/bag_louis_vuitton.dff"/>
 	<file src="mall/models/bag_prada.col"/>
 	<file src="mall/models/bag_prada.dff"/>
+	<file src="mall/models/bag_ysl.col"/>
+	<file src="mall/models/bag_ysl.dff"/>
 	<file src="mall/models/bags.txd"/>
 	<file src="mall/models/boutiques.txd"/>
 	<file src="mall/models/mall.txd"/>
@@ -182,6 +184,8 @@
 	<file src="mall/models/mall_things_down.dff"/>
 	<file src="mall/models/mall_things_up.col"/>
 	<file src="mall/models/mall_things_up.dff"/>
+	<file src="mall/models/mall_ysl.col"/>
+	<file src="mall/models/mall_ysl.dff"/>
 	<file src="mall/files/Anton.ttf"/>
 	<file src="mall/files/bag-croc.jpg"/>
 	<file src="mall/files/bag-pattern.fx"/>
@@ -196,6 +200,7 @@
 	<file src="mall/files/music-kate-spade.wav"/>
 	<file src="mall/files/music-louis-vuitton.wav"/>
 	<file src="mall/files/music-prada.wav"/>
+	<file src="mall/files/music-ysl.wav"/>
 	<file src="mall/files/music.wav"/>
 	<file src="mall/files/picture.fx"/>
 	<file src="mall/files/poster-1.jpg"/>

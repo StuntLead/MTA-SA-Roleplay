@@ -71,11 +71,20 @@ local function save(number)
 	return dbExec(getConnection(), "INSERT INTO `mall_stores` SET `id` = ?, " .. fields .. " ON DUPLICATE KEY UPDATE " .. fields, unpack(all))
 end
 
+local function removeKeys(number)
+	exports["item-system"]:deleteAll(5, Mall.getKey(number))
+end
+
 local function createStore(number, row)
 	local element = createElement("mallstore", "mallstore" .. number)
 	setData(element, "dbid", number)
 	setData(element, "key", Mall.getKey(number))
 	local isBoutique = Mall.STORES[number].boutique ~= nil
+	local wasSold = isBoutique and row and (tonumber(row.owner) or 0) > 0
+	if wasSold then -- it was the store of a player before it became a boutique
+		row = nil
+		outputDebugString("[Verona Mall] Store " .. number .. " is " .. Mall.getDefaultName(number) .. " now. It belonged to a player before.", 2)
+	end
 	local name = row and tostring(row.name or "") or ""
 	stores[number] = {
 		element = element,
@@ -89,6 +98,10 @@ local function createStore(number, row)
 		sign = row and Mall.SIGNS[tonumber(row.sign)] and tonumber(row.sign) or 1,
 	}
 	publish(number)
+	if wasSold then
+		save(number)
+		removeKeys(number)
+	end
 end
 
 local function loadStores()
@@ -217,10 +230,6 @@ end
 addClientEvent("mall:open", sendList)
 
 ---- Selling
-
-local function removeKeys(number)
-	exports["item-system"]:deleteAll(5, Mall.getKey(number))
-end
 
 local function resetStore(number)
 	local store = stores[number]

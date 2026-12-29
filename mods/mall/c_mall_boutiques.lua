@@ -1,11 +1,12 @@
 --[[
-	The rooms of the six boutiques: the furniture, the logo on the wall and on the packaging, the bags on the shelves and
+	The rooms of the seven boutiques: the furniture, the logo on the wall and on the packaging, the bags on the shelves and
 	light at night. At a bag or at the seller one presses E to look at what the boutique sells.
 ]]
 
 local MODELS = {
 	{ "mall_prada", 1112.81, -1528.431, 14.796 },
 	{ "mall_kate_spade", 1143.565, -1528.533, 14.796 },
+	{ "mall_ysl", 1164.755, -1506.355, 14.796 },
 	{ "mall_louis_vuitton", 1090.751, -1527.642, 21.745 },
 	{ "mall_gucci", 1165.227, -1527.589, 21.745 },
 	{ "mall_chanel", 1171.45, -1434.725, 21.745 },
