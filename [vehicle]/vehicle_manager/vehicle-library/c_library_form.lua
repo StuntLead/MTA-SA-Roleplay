@@ -9,7 +9,7 @@ local GROUPS = {
 	Train = "Train", Trailer = "Trailer", ["Monster Truck"] = "Monster truck",
 }
 
-local form -- { entry, isCopy, model, shop, doors, isEnabled, errors, notes, isSaving }
+local form -- { entry, isCopy, isRegistration, model, shop, doors, isEnabled, errors, notes, isSaving }
 local models -- all vehicles of the game: { model, name, group, found }
 
 local FORM, MODELS
@@ -28,6 +28,7 @@ local function getModels()
 	end
 	return models
 end
+VehicleLibrary.getModels = getModels
 
 local function close()
 	UI.removeFields("form:")
@@ -115,7 +116,7 @@ end
 local function drawForm(x, width)
 	local isNew = not form.entry
 	UI.button("< Back", x, 26, 96, 36, close)
-	UI.text(isNew and "New vehicle" or form.isCopy and "Copy of a vehicle" or "Edit vehicle " .. form.entry.id, x + 112, 26, width - 112, 36, COLORS.text, 17)
+	UI.text(form.isRegistration and "Register a vehicle" or isNew and "New vehicle" or form.isCopy and "Copy of a vehicle" or "Edit vehicle " .. form.entry.id, x + 112, 26, width - 112, 36, COLORS.text, 17)
 
 	local half, errors = (width - 16) / 2, form.errors
 	local right = x + half + 16
@@ -134,8 +135,8 @@ local function drawForm(x, width)
 	UI.text(form.model and ("%s (%d)"):format(getVehicleNameFromModel(form.model) or "?", form.model) or "Choose a model...", x + 12, y + 22, width - 110, FIELD, form.model and COLORS.text or COLORS.soft)
 	UI.text(canChoose and "Choose" or "Stays the same", x, y + 22, width - 12, FIELD, canChoose and COLORS.accent or COLORS.soft, 10, "right")
 	y = y + 78
-	drawField("brand", "Brand", x, half, { placeholder = "Pegassi", length = 40 })
-	drawField("name", "Model", right, half, { placeholder = "Infernus", length = 60, isFocused = isNew })
+	drawField("brand", "Brand", x, half, { placeholder = "Pegassi", length = 40, isFocused = form.isRegistration })
+	drawField("name", "Model", right, half, { placeholder = "Infernus", length = 60, isFocused = isNew and not form.isRegistration })
 	y = y + 78
 	drawField("year", "Year", x, half, { placeholder = "2018", length = 4 })
 	drawLabel("Doors", right, y, half)
@@ -156,7 +157,7 @@ local function drawForm(x, width)
 
 	UI.paragraph(errors.first or form.isEnabled and "" or "While it's off, the vehicle keeps the name and the handling of the normal game.", x, y, width, 40, errors.first and COLORS.danger or COLORS.soft, 10)
 	UI.button("Cancel", x, UI.height - 66, half, 42, close)
-	UI.button(form.isSaving and "Saving..." or isNew and "Add vehicle" or form.isCopy and "Add copy" or "Save", right, UI.height - 66, half, 42, save, "accent", form.isSaving)
+	UI.button(form.isSaving and "Saving..." or form.isRegistration and "Register" or isNew and "Add vehicle" or form.isCopy and "Add copy" or "Save", right, UI.height - 66, half, 42, save, "accent", form.isSaving)
 	LibraryStudio.show(form.model)
 end
 
@@ -192,12 +193,26 @@ function VehicleLibrary.openForm(entry, isCopy)
 	VehicleLibrary.setPage(FORM)
 end
 
+-- vehicle: from getModels(). It starts as enabled, because the server uses the handling only then.
+function VehicleLibrary.openRegistration(vehicle, isModded)
+	VehicleLibrary.openForm()
+	form.isRegistration, form.model, form.isEnabled = true, vehicle.model, true
+	form.values.name = isModded and "" or vehicle.name
+	local handling = getOriginalHandling and getOriginalHandling(vehicle.model)
+	if handling and (tonumber(handling.monetary) or 0) >= 1 then
+		form.values.price = ("%d"):format(handling.monetary) -- the price in the normal game
+	end
+end
+
 -- The server has saved it, or not. When it has, it sends the new list too.
 addEvent("vehlib:saved", true)
 addEventHandler("vehlib:saved", resourceRoot, function(isSaved)
 	if not form then
 		return
 	elseif isSaved then
+		if form.isRegistration then
+			VehicleLibrary.showMessage("Registered. Now you can set its handling.")
+		end
 		close()
 	else
 		form.isSaving = false

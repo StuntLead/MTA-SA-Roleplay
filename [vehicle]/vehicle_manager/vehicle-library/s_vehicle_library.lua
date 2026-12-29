@@ -32,7 +32,7 @@ local function getShopNumber(ped)
 	end
 end
 
-local function canOpenLibrary(player)
+function canOpenLibrary(player)
 	local integration = exports.integration
 	return integration:isPlayerVCTMember(player) or integration:isPlayerSupporter(player) or integration:isPlayerTrialAdmin(player)
 		or integration:isPlayerScripter(player) or integration:isPlayerVehicleConsultant(player)
@@ -47,12 +47,16 @@ end
 function sendLibraryToClient(receiver, ped, savedID)
 	if client and client ~= receiver then return end
 
-	local query, shop = "SELECT `id`, `spawnto`, `vehmtamodel`, `vehbrand`, `vehmodel`, `vehyear`, `vehprice`, `vehtax`, `createdby`, `createdate`, `updatedby`, `updatedate`, `notes`, `enabled`, `stock`, `spawn_rate`, `doortype` FROM `vehicles_shop`"
+	local query, shop = "SELECT `id`, `spawnto`, `vehmtamodel`, `vehbrand`, `vehmodel`, `vehyear`, `vehprice`, `vehtax`, `createdby`, `createdate`, `updatedby`, `updatedate`, `notes`, `enabled`, `stock`, `spawn_rate`, `doortype`"
 	if isElement(ped) then
 		shop = getShopNumber(ped)
 		if not shop then return end
-		query = query .. " WHERE `enabled` = 1 AND `stock` > 0 AND `spawnto` = ?"
-	elseif not canOpenLibrary(receiver) then
+		query = query .. " FROM `vehicles_shop` WHERE `enabled` = 1 AND `stock` > 0 AND `spawnto` = ?"
+	elseif canOpenLibrary(receiver) then
+		-- made: how many vehicles of it are on the server
+		query = query .. ", `made` FROM `vehicles_shop` LEFT JOIN (SELECT `vehicle_shop_id`, COUNT(*) AS `made` FROM `vehicles` WHERE `deleted` = 0 "
+			.. "GROUP BY `vehicle_shop_id`) `owned` ON `owned`.`vehicle_shop_id` = `vehicles_shop`.`id`"
+	else
 		return
 	end
 
@@ -73,8 +77,8 @@ local function finishSaving(player, id)
 	id = tonumber(id) or false
 	triggerClientEvent(player, "vehlib:saved", resourceRoot, id ~= false)
 	if id then
-		sendLibraryToClient(player, nil, id)
 		triggerEvent("vehlib:changed", resourceRoot, id)
+		sendLibraryToClient(player, nil, id)
 	end
 end
 addEvent("vehlib:changed", false)
@@ -182,8 +186,8 @@ function deleteVehicleFromLibraby(id)
 		return false
 	end
 	outputChatBox("[VEHICLE MANAGER] You have deleted vehicle #"..id.." from vehicle library.", client, 0,255,0)
-	sendLibraryToClient(client)
 	triggerEvent("vehlib:changed", resourceRoot, tonumber(id))
+	sendLibraryToClient(client)
 	return true
 end
 addEvent("vehlib:deleteVehicle", true)
@@ -232,8 +236,10 @@ local function setCustomVehProperties( theVehicle, toBeSet )
 		exports.anticheat:setEld( theVehicle, "brand", toBeSet.brand, 'all' )
 		exports.anticheat:setEld( theVehicle, "maximemodel", toBeSet.model, 'all' )
 		exports.anticheat:setEld( theVehicle, "year", toBeSet.year, 'all' )
-		exports.anticheat:setEld( theVehicle, "carshop:cost", toBeSet.price, 'all' )
-		exports.anticheat:setEld( theVehicle, "carshop:taxcost", toBeSet.tax, 'all' )
+		if toBeSet.price then
+			exports.anticheat:setEld( theVehicle, "carshop:cost", toBeSet.price, 'all' )
+			exports.anticheat:setEld( theVehicle, "carshop:taxcost", toBeSet.tax, 'all' )
+		end
 		exports.anticheat:setEld( theVehicle, "vDoorType", toBeSet.doortype, 'all' )
 
 		-- handlings.
@@ -273,8 +279,10 @@ function loadCustomVehProperties( theVehicle )
 							toBeSet.brand = toBeSet.vehbrand
 							toBeSet.model = toBeSet.vehmodel
 							toBeSet.year = toBeSet.vehyear
-							toBeSet.price = toBeSet.vehprice
-							toBeSet.tax = toBeSet.vehtax
+							if not isCivilianVehicle( theVehicle ) then -- the price would change what repairs cost the workers
+								toBeSet.price = toBeSet.vehprice
+								toBeSet.tax = toBeSet.vehtax
+							end
 							toBeSet.doortype = getRealDoorType(tonumber(toBeSet.doortype))
 							setCustomVehProperties( theVehicle, toBeSet )
 							if getElementData( theVehicle, 'unique' ) then

@@ -205,18 +205,49 @@ function createPermanentVehicle(player, command, ...)
 end
 addCommandHandler("makeveh", createPermanentVehicle, false, false)
 
+-- The entry of the library for a vehicle of /makecivveh, and all entries of this model. Without an ID it's the oldest one.
+local function findLibraryEntry(model, id)
+	local entries = exports.vehicle_manager:getLibraryEntries(model) or {}
+	if not id then
+		return entries[1], entries
+	end
+	for _, entry in ipairs(entries) do
+		if entry.id == id then
+			return entry, entries
+		end
+	end
+	return nil, entries
+end
+
+local function tellLibraryEntry(player, entry, entries)
+	if not entry then
+		outputChatBox("This model has no enabled entry in /vehlib, so it has the normal name and handling. Once it has one, this vehicle uses it too.", player, 255, 194, 14)
+		return
+	end
+	outputChatBox(("It has the name and the handling of %s, ID %d in /vehlib."):format(entry.name, entry.id), player, 0, 255, 0)
+	local others = {}
+	for _, other in ipairs(entries) do
+		if other ~= entry then
+			table.insert(others, other.id)
+		end
+	end
+	if #others > 0 then
+		outputChatBox(("Other entries of this model: %s. To use one of them, write its ID at the end of the command."):format(table.concat(others, ", ", 1, math.min(#others, 15))), player, 255, 194, 14)
+	end
+end
+
 -- /makecivveh
 function createCivilianPermVehicle(thePlayer, commandName, ...)
 	if (exports.integration:isPlayerTrialAdmin(thePlayer)) then
 		local args = {...}
 		if (#args < 4) then
-			outputChatBox("SYNTAX: /" .. commandName .. " [id/name] [color1 (-1 for random)] [color2 (-1 for random)] [Job ID -1 for none]", thePlayer, 255, 194, 14)
+			outputChatBox("SYNTAX: /" .. commandName .. " [id/name] [color1 (-1 for random)] [color2 (-1 for random)] [Job ID -1 for none] [ID in /vehlib, optional]", thePlayer, 255, 194, 14)
 			outputChatBox("Job 1 = Delivery Driver", thePlayer, 255, 194, 14)
 			outputChatBox("Job 2 = Taxi Driver", thePlayer, 255, 194, 14)
 			outputChatBox("Job 3 = Bus Driver", thePlayer, 255, 194, 14)
 		else
 			local vehicleID = tonumber(args[1])
-			local col1, col2, job
+			local col1, col2, job, libraryID
 
 			if not vehicleID then -- vehicle is specified as name
 				local vehicleEnd = 1
@@ -231,11 +262,13 @@ function createCivilianPermVehicle(thePlayer, commandName, ...)
 					col1 = tonumber(args[vehicleEnd])
 					col2 = tonumber(args[vehicleEnd + 1])
 					job = tonumber(args[vehicleEnd + 2])
+					libraryID = tonumber(args[vehicleEnd + 3])
 				end
 			else
 				col1 = tonumber(args[2])
 				col2 = tonumber(args[3])
 				job = tonumber(args[4])
+				libraryID = tonumber(args[5])
 			end
 
 			local id = vehicleID
@@ -258,11 +291,18 @@ function createCivilianPermVehicle(thePlayer, commandName, ...)
 				local vehicleName = getVehicleName(veh)
 				destroyElement(veh)
 
+				local entry, entries = findLibraryEntry(id, libraryID)
+				if libraryID and not entry then
+					outputChatBox(("ID %s isn't an enabled entry of this model in /vehlib."):format(libraryID), thePlayer, 255, 0, 0)
+					return
+				end
+
 				local var1, var2 = exports.vehicle:getRandomVariant(id)
 				local smallestID = SmallestID()
-				local insertid = mysql:query_insert_free("INSERT INTO vehicles SET id='" .. mysql:escape_string(smallestID) .. "', job='" .. mysql:escape_string(job) .. "', model='" .. mysql:escape_string(id) .. "', x='" .. mysql:escape_string(x) .. "', y='" .. mysql:escape_string(y) .. "', z='" .. mysql:escape_string(z) .. "', rotx='" .. mysql:escape_string("0.0") .. "', roty='" .. mysql:escape_string("0.0") .. "', rotz='" .. mysql:escape_string(r) .. "', color1='[ [ 0, 0, 0 ] ]', color2='[ [ 0, 0, 0 ] ]', color3='[ [ 0, 0, 0 ] ]', color4='[ [0, 0, 0] ]', faction='-1', owner='-2', plate='" .. mysql:escape_string(plate) .. "', currx='" .. mysql:escape_string(x) .. "', curry='" .. mysql:escape_string(y) .. "', currz='" .. mysql:escape_string(z) .. "', currrx='0', currry='0', currrz='" .. mysql:escape_string(r) .. "', interior='" .. mysql:escape_string(interior) .. "', currinterior='" .. mysql:escape_string(interior) .. "', dimension='" .. mysql:escape_string(dimension) .. "', currdimension='" .. mysql:escape_string(dimension) .. "',variant1="..var1..",variant2="..var2..", creationDate=NOW(), createdBy="..getElementData(thePlayer, "account:id").."")
+				local insertid = mysql:query_insert_free("INSERT INTO vehicles SET id='" .. mysql:escape_string(smallestID) .. "', job='" .. mysql:escape_string(job) .. "', model='" .. mysql:escape_string(id) .. "', x='" .. mysql:escape_string(x) .. "', y='" .. mysql:escape_string(y) .. "', z='" .. mysql:escape_string(z) .. "', rotx='" .. mysql:escape_string("0.0") .. "', roty='" .. mysql:escape_string("0.0") .. "', rotz='" .. mysql:escape_string(r) .. "', color1='[ [ 0, 0, 0 ] ]', color2='[ [ 0, 0, 0 ] ]', color3='[ [ 0, 0, 0 ] ]', color4='[ [0, 0, 0] ]', faction='-1', owner='-2', plate='" .. mysql:escape_string(plate) .. "', currx='" .. mysql:escape_string(x) .. "', curry='" .. mysql:escape_string(y) .. "', currz='" .. mysql:escape_string(z) .. "', currrx='0', currry='0', currrz='" .. mysql:escape_string(r) .. "', interior='" .. mysql:escape_string(interior) .. "', currinterior='" .. mysql:escape_string(interior) .. "', dimension='" .. mysql:escape_string(dimension) .. "', currdimension='" .. mysql:escape_string(dimension) .. "',variant1="..var1..",variant2="..var2..", creationDate=NOW(), createdBy="..getElementData(thePlayer, "account:id")..(entry and ", vehicle_shop_id="..entry.id or ""))
 				if (insertid) then
 					reloadVehicle(insertid)
+					tellLibraryEntry(thePlayer, entry, entries)
 					exports.logs:dbLog(thePlayer, 6, { "ve" .. insertid }, "SPAWNVEH '"..vehicleName.."' CIVILLIAN")
 
 					local adminID = getElementData(thePlayer, "account:id")

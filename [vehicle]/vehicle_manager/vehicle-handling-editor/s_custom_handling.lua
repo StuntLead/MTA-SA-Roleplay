@@ -65,12 +65,15 @@ function resetUniqueVehicle(vehID)
 		return false
 	end
 	
+	local uniqueVehicle = exports.pool:getElement("vehicle", tonumber(vehID))
+	local record = uniqueVehicle and HandlingHistory.start(uniqueVehicle, true)
 	local mQuery1 = mysql:query_free("DELETE FROM `vehicles_custom` WHERE `id`='"..toSQL(vehID).."' ")
 	if not mQuery1 then
 		outputDebugString("VEHICLE MANAGER / VEHICLE LIB / resetUniqueVehicle / DATABASE ERROR")
 		outputChatBox("[VEHICLE MANAGER] Remove unique vehicle #"..vehID.." failed.", client, 255,0,0)
 		return false
 	end
+	HandlingHistory.finish(record, client)
 	outputChatBox("[VEHICLE MANAGER] You have removed unique vehicle #"..vehID..".", client, 0,255,0)
 	exports.logs:dbLog(client, 6, { client }, " Removed unique vehicle #"..vehID..".")
 	exports.global:sendMessageToAdmins("[VEHICLE-MANAGER]: "..getElementData(client, "account:username").." has removed unique vehicle #"..vehID..".")

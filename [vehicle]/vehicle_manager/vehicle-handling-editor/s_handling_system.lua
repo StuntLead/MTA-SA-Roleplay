@@ -229,7 +229,9 @@ function setHandling(theVehicle, changes, saveToSQL)
 	if saveToSQL == 0 or saveToSQL == 1 then
 		-- Without the tuning parts, or they would get into the database.
 		VehicleTuning.release(theVehicle)
+		local record = HandlingHistory.start(theVehicle, saveToSQL == 1)
 		saveHandling(theVehicle, saveToSQL, client)
+		HandlingHistory.finish(record, client)
 		if isElement(theVehicle) then
 			VehicleTuning.apply(theVehicle)
 		end
@@ -273,7 +275,9 @@ function deleteUniqueHandling(theVehicle, player)
 		if existed then
 			local forumText = "[INDENT]Vehicle ID:   [B]"..tostring(dbid) .."[/B][/INDENT]\n[INDENT]Current Owner:   [B]" ..tostring(getVehicleOwner(theVehicle)) .."[/B][/INDENT]"
 
+			local record = HandlingHistory.start(theVehicle, true)
 			local mQuery1 = mysql:query_free("UPDATE `vehicles_custom` SET `handling`='', `updatedby`='"..getElementData(player,"account:id").."', `updatedate`=NOW() WHERE `id`='"..toSQL(dbid).."' ")
+			HandlingHistory.finish(record, player)
 			exports.logs:dbLog(player, 6, { player, theVehicle }, " Reset unique handling for vehicle #"..dbid..".")
 			exports.global:sendMessageToAdmins("[VEHICLE-MANAGER]: "..getElementData(player, "account:username").." has reset unique handling for vehicle #"..dbid..".")
 			exports.vehicle:reloadVehicle(tonumber(dbid))
