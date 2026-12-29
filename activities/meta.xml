@@ -287,6 +287,161 @@
 	<file src="hall/models/hall_things.dff" />
 
 	<!-- Verdant Isle Golf Club: the golf island beside Verdant Bluffs -->
+	<script src="golf/g_golf_data.lua" type="shared" />
+	<script src="golf/g_golf.lua" type="shared" />
+	<script src="golf/g_golf_poses.lua" type="client" />
+	<script src="golf/g_golf_ground.lua" type="shared" />
+	<script src="golf/g_golf_physics.lua" type="shared" />
+	<script src="golf/s_golf.lua" type="server" />
+	<script src="golf/s_golf_club.lua" type="server" />
+	<script src="golf/c_golf_land.lua" type="client" />
+	<script src="golf/c_golf_view.lua" type="client" />
+	<script src="golf/c_golf_play.lua" type="client" />
+	<script src="golf/c_golf_hud.lua" type="client" />
+	<script src="golf/c_golf_window.lua" type="client" />
+	<file src="golf/course.bin" />
+	<file src="golf/golf.ifp" />
+	<file src="golf/map.png" />
+	<file src="golf/arrow.png" />
+	<file src="golf/sounds/cup.wav" />
+	<file src="golf/sounds/flag.wav" />
+	<file src="golf/sounds/hit.wav" />
+	<file src="golf/sounds/iron.wav" />
+	<file src="golf/sounds/land.wav" />
+	<file src="golf/sounds/putt.wav" />
+	<file src="golf/sounds/tree.wav" />
+	<file src="golf/sounds/water.wav" />
+	<file src="golf/models/golf.txd" />
+	<file src="golf/models/golf_bays.col" />
+	<file src="golf/models/golf_bays.dff" />
+	<file src="golf/models/golf_bridge.col" />
+	<file src="golf/models/golf_bridge.dff" />
+	<file src="golf/models/golf_club.col" />
+	<file src="golf/models/golf_club.dff" />
+	<file src="golf/models/golf_cup.col" />
+	<file src="golf/models/golf_cup.dff" />
+	<file src="golf/models/golf_far_00.col" />
+	<file src="golf/models/golf_far_00.dff" />
+	<file src="golf/models/golf_far_01.col" />
+	<file src="golf/models/golf_far_01.dff" />
+	<file src="golf/models/golf_far_02.col" />
+	<file src="golf/models/golf_far_02.dff" />
+	<file src="golf/models/golf_far_03.col" />
+	<file src="golf/models/golf_far_03.dff" />
+	<file src="golf/models/golf_far_04.col" />
+	<file src="golf/models/golf_far_04.dff" />
+	<file src="golf/models/golf_far_10.col" />
+	<file src="golf/models/golf_far_10.dff" />
+	<file src="golf/models/golf_far_11.col" />
+	<file src="golf/models/golf_far_11.dff" />
+	<file src="golf/models/golf_far_12.col" />
+	<file src="golf/models/golf_far_12.dff" />
+	<file src="golf/models/golf_far_13.col" />
+	<file src="golf/models/golf_far_13.dff" />
+	<file src="golf/models/golf_far_14.col" />
+	<file src="golf/models/golf_far_14.dff" />
+	<file src="golf/models/golf_far_20.col" />
+	<file src="golf/models/golf_far_20.dff" />
+	<file src="golf/models/golf_far_21.col" />
+	<file src="golf/models/golf_far_21.dff" />
+	<file src="golf/models/golf_far_22.col" />
+	<file src="golf/models/golf_far_22.dff" />
+	<file src="golf/models/golf_far_23.col" />
+	<file src="golf/models/golf_far_23.dff" />
+	<file src="golf/models/golf_far_24.col" />
+	<file src="golf/models/golf_far_24.dff" />
+	<file src="golf/models/golf_far_30.col" />
+	<file src="golf/models/golf_far_30.dff" />
+	<file src="golf/models/golf_far_31.col" />
+	<file src="golf/models/golf_far_31.dff" />
+	<file src="golf/models/golf_far_32.col" />
+	<file src="golf/models/golf_far_32.dff" />
+	<file src="golf/models/golf_far_33.col" />
+	<file src="golf/models/golf_far_33.dff" />
+	<file src="golf/models/golf_far_34.col" />
+	<file src="golf/models/golf_far_34.dff" />
+	<file src="golf/models/golf_far_40.col" />
+	<file src="golf/models/golf_far_40.dff" />
+	<file src="golf/models/golf_far_41.col" />
+	<file src="golf/models/golf_far_41.dff" />
+	<file src="golf/models/golf_far_42.col" />
+	<file src="golf/models/golf_far_42.dff" />
+	<file src="golf/models/golf_far_43.col" />
+	<file src="golf/models/golf_far_43.dff" />
+	<file src="golf/models/golf_far_44.col" />
+	<file src="golf/models/golf_far_44.dff" />
+	<file src="golf/models/golf_far_50.col" />
+	<file src="golf/models/golf_far_50.dff" />
+	<file src="golf/models/golf_far_51.col" />
+	<file src="golf/models/golf_far_51.dff" />
+	<file src="golf/models/golf_far_52.col" />
+	<file src="golf/models/golf_far_52.dff" />
+	<file src="golf/models/golf_far_53.col" />
+	<file src="golf/models/golf_far_53.dff" />
+	<file src="golf/models/golf_far_54.col" />
+	<file src="golf/models/golf_far_54.dff" />
+	<file src="golf/models/golf_land_00.col" />
+	<file src="golf/models/golf_land_00.dff" />
+	<file src="golf/models/golf_land_01.col" />
+	<file src="golf/models/golf_land_01.dff" />
+	<file src="golf/models/golf_land_02.col" />
+	<file src="golf/models/golf_land_02.dff" />
+	<file src="golf/models/golf_land_03.col" />
+	<file src="golf/models/golf_land_03.dff" />
+	<file src="golf/models/golf_land_04.col" />
+	<file src="golf/models/golf_land_04.dff" />
+	<file src="golf/models/golf_land_10.col" />
+	<file src="golf/models/golf_land_10.dff" />
+	<file src="golf/models/golf_land_11.col" />
+	<file src="golf/models/golf_land_11.dff" />
+	<file src="golf/models/golf_land_12.col" />
+	<file src="golf/models/golf_land_12.dff" />
+	<file src="golf/models/golf_land_13.col" />
+	<file src="golf/models/golf_land_13.dff" />
+	<file src="golf/models/golf_land_14.col" />
+	<file src="golf/models/golf_land_14.dff" />
+	<file src="golf/models/golf_land_20.col" />
+	<file src="golf/models/golf_land_20.dff" />
+	<file src="golf/models/golf_land_21.col" />
+	<file src="golf/models/golf_land_21.dff" />
+	<file src="golf/models/golf_land_22.col" />
+	<file src="golf/models/golf_land_22.dff" />
+	<file src="golf/models/golf_land_23.col" />
+	<file src="golf/models/golf_land_23.dff" />
+	<file src="golf/models/golf_land_24.col" />
+	<file src="golf/models/golf_land_24.dff" />
+	<file src="golf/models/golf_land_30.col" />
+	<file src="golf/models/golf_land_30.dff" />
+	<file src="golf/models/golf_land_31.col" />
+	<file src="golf/models/golf_land_31.dff" />
+	<file src="golf/models/golf_land_32.col" />
+	<file src="golf/models/golf_land_32.dff" />
+	<file src="golf/models/golf_land_33.col" />
+	<file src="golf/models/golf_land_33.dff" />
+	<file src="golf/models/golf_land_34.col" />
+	<file src="golf/models/golf_land_34.dff" />
+	<file src="golf/models/golf_land_40.col" />
+	<file src="golf/models/golf_land_40.dff" />
+	<file src="golf/models/golf_land_41.col" />
+	<file src="golf/models/golf_land_41.dff" />
+	<file src="golf/models/golf_land_42.col" />
+	<file src="golf/models/golf_land_42.dff" />
+	<file src="golf/models/golf_land_43.col" />
+	<file src="golf/models/golf_land_43.dff" />
+	<file src="golf/models/golf_land_44.col" />
+	<file src="golf/models/golf_land_44.dff" />
+	<file src="golf/models/golf_land_50.col" />
+	<file src="golf/models/golf_land_50.dff" />
+	<file src="golf/models/golf_land_51.col" />
+	<file src="golf/models/golf_land_51.dff" />
+	<file src="golf/models/golf_land_52.col" />
+	<file src="golf/models/golf_land_52.dff" />
+	<file src="golf/models/golf_land_53.col" />
+	<file src="golf/models/golf_land_53.dff" />
+	<file src="golf/models/golf_land_54.col" />
+	<file src="golf/models/golf_land_54.dff" />
+	<file src="golf/models/golf_signs.col" />
+	<file src="golf/models/golf_signs.dff" />
 
 	<!-- The mansion above the Vinewood Sign -->
 
