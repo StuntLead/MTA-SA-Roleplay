@@ -67,6 +67,10 @@ function sendSMS(from, to, content, private, showChatNotification)
     if not from or not to or not content or string.len(content) < 1 then
         return false
     end
+    if getElementData(source, "jammed") then
+        outputChatBox("No signal. The message was not sent.", source, 255, 0, 0)
+        return false
+    end
 
     mysql:query_insert_free("INSERT INTO `phone_sms` SET `from`='"..from.."', `to`='"..to.."', `content`='"..exports.global:toSQL(content).."', private="..private)
     local loggedElements = {source, "ph"..tostring(from), "ph"..tostring(to) }
@@ -96,7 +100,7 @@ function sendSMS(from, to, content, private, showChatNotification)
     if found and target then
         triggerEvent("phone:fetchOneSMSThread", target, to, from)
         table.insert(loggedElements, target)
-        if alertUser then
+        if alertUser and not getElementData(target, "jammed") then
             triggerClientEvent(target, "newSMSReceived", resourceRoot, from, to, content)
         end
     end
@@ -104,6 +108,26 @@ function sendSMS(from, to, content, private, showChatNotification)
 
     exports['logs']:dbLog(source, 30, loggedElements, content)
 end
+-- For other resources: a message from a hotline to all phones of a character, also when the character is offline.
+function sendNotice(from, character, content)
+    local connection = exports.mysql:getConn("mta")
+    dbQuery(function(query)
+        for _, row in ipairs(dbPoll(query, 0) or {}) do
+            local to = tonumber(row.itemValue)
+            if to then
+                dbExec(connection, "INSERT INTO `phone_sms` SET `from` = ?, `to` = ?, `content` = ?, `private` = 0", from, to, content)
+                local found, target = searchForPhone(to)
+                if found and target then
+                    triggerEvent("phone:fetchOneSMSThread", target, to, from)
+                    if getPhoneSettings(to, true) ~= 0 and not getElementData(target, "jammed") then
+                        triggerClientEvent(target, "newSMSReceived", resourceRoot, from, to, content)
+                    end
+                end
+            end
+        end
+    end, connection, "SELECT `itemValue` FROM `items` WHERE `type` = 1 AND `owner` = ? AND `itemID` = 2", character)
+end
+
 addEvent("phone:sendSMS", true)
 addEventHandler("phone:sendSMS", root, sendSMS)
 

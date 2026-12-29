@@ -39,6 +39,12 @@ function startDialing(to, from)
 		return false
 	end
 
+	if getElementData(source, "jammed") then
+		outputChatBox("No signal.", source, 255, 0, 0)
+		triggerClientEvent(source, "phone:slidePhoneOut", source)
+		return false
+	end
+
 	if not canPlayerCall(source) then
 		outputChatBox("You can not use cellphone at the moment.", source, 255,0,0)
 		triggerClientEvent(source, "phone:slidePhoneOut", source)
@@ -494,6 +500,11 @@ function talkPhone(thePlayer, commandName, ...)
 		return
 	end
 
+	if isJammed(thePlayer) then
+		outputChatBox("The line is dead, you only hear noise.", thePlayer, 255, 0, 0)
+		return
+	end
+
 	local message = table.concat({...}, " ")
 	local username = getPlayerName(thePlayer):gsub("_", " ")
 	local languageslot = getElementData(thePlayer, "languages.current") or 1
@@ -507,6 +518,11 @@ function talkPhone(thePlayer, commandName, ...)
 	local found, target = searchForPhone(callingNumber)
 	if not (found and target and isElement(target) and (getElementData(target, "loggedin") == 1)) and not isNumberAHotline(callingNumber) then
 		triggerEvent("phone:cancelPhoneCall", found or target)
+		return
+	end
+
+	if target and isJammed(target) then
+		outputChatBox("The line is dead, you only hear noise.", thePlayer, 255, 0, 0)
 		return
 	end
 

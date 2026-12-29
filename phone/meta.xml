@@ -39,6 +39,8 @@
 	<script src="phone_sms_s.lua" type="server" />
 	<script src="phone_sms_c.lua" type="client" />
 
+	<script src="s_police_line.lua" type="server" />
+
 	<script src="phone_tesla_c.lua" type="client" />
 	<script src="phone_dashcam_c.lua" type="client" />
 
@@ -97,6 +99,7 @@
 	<file src="images/appstore.png" />
 	<file src="images/hotlines.png" />
 	<file src="images/banking.png" />
+	<file src="images/stocks.png" />
 	<file src="images/browser.png" />
 	<file src="images/tesla.png" />
 	<file src="images/dashcam.png" />
@@ -112,6 +115,11 @@
 	<file src="images/backgrounds/Mountains.png" />
 
 	<export function="getSecretLine" type="server" />
+	<export function="sendNotice" type="server" />
+	<export function="findPhone" type="server" />
+	<export function="startRedCall" type="server" />
+	<export function="endRedCall" type="server" />
+	<export function="isOnRedPhone" type="server" />
 	<export function="isPhoneGUICreated" type="client" />
 	<export function="drawPhoneHome" type="client" />
 </meta>

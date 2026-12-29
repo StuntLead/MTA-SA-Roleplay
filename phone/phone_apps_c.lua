@@ -9,6 +9,7 @@ apps = {
 	--"weather",
 	--"otunes",
 	"banking",
+	"stocks",
 	"browser",
 	"tesla",
 	"dashcam",
@@ -124,6 +125,10 @@ function clientClickApp()
 					toggleOffEverything()
 					setED(localPlayer, "exclusiveGUI", false)
 					triggerServerEvent("computers:onlineBanking", localPlayer)
+				elseif clickedAppName == "stocks" then
+					toggleOffEverything()
+					setED(localPlayer, "exclusiveGUI", false)
+					exports.bank:openStocks()
 				elseif clickedAppName == "hotlines" then
 					toggleOffEverything()
 					toggleHotlines(true)

@@ -28,6 +28,7 @@ local easyHotlines = {
 
 			local query = exports.mysql:query_insert_free("INSERT INTO `mdc_calls` (`caller`,`number`,`description`) VALUES ('" .. getElementData(caller.element, "dbid") .. "','" .. caller.phone .. "','" .. exports.mysql:escape_string(tostring(zonelocation) .. " - " .. callstate.emergency) .. "')")
 			if query then
+				triggerEvent("mdc:called", caller.element, query) -- the police computer shows where the call came from
 
 				log911("[911 Call] Player: " .. getPlayerName(caller.element) .. " || Situation: " .. callstate.emergency .. ", over.")
 				players:send({

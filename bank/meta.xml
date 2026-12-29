@@ -16,6 +16,11 @@
 	<script src="s_atm_management.lua" type="server" />
 
 	<!-- The stock exchange -->
+	<script src="exchange/g_exchange.lua" type="shared" />
+	<script src="exchange/s_news.lua" type="server" />
+	<script src="exchange/s_market.lua" type="server" />
+	<script src="exchange/s_trades.lua" type="server" />
+	<script src="exchange/s_exchange_place.lua" type="server" />
 
 	<!-- The menu has the same order as these pages. -->
 	<script src="client/c_ui.lua" type="client" />
@@ -37,6 +42,10 @@
 	<script src="client/c_bar.lua" type="client" />
 	<script src="client/c_prompt.lua" type="client" />
 
+	<script src="exchange/c_market.lua" type="client" />
+	<script src="exchange/c_exchange.lua" type="client" />
+	<script src="exchange/c_screens.lua" type="client" />
+	<script src="exchange/c_exchange_place.lua" type="client" />
 
 	<script src="soundFX/s_soundFX.lua" type="server" />
 	<script src="soundFX/c_soundFX.lua" type="client" />
@@ -59,6 +68,25 @@
 	<file src="models/bk_leaf.col" />
 	<file src="models/bk_grille.dff" />
 	<file src="models/bk_grille.col" />
+	<file src="exchange/models/exchange.txd" />
+	<file src="exchange/models/sx_front.dff" />
+	<file src="exchange/models/sx_front.col" />
+	<file src="exchange/models/sx_plaza.dff" />
+	<file src="exchange/models/sx_plaza.col" />
+	<file src="exchange/models/sx_hall.dff" />
+	<file src="exchange/models/sx_hall.col" />
+	<file src="exchange/models/sx_side.dff" />
+	<file src="exchange/models/sx_side.col" />
+	<file src="exchange/models/sx_panes.dff" />
+	<file src="exchange/models/sx_panes.col" />
+	<file src="exchange/models/sx_leaf.dff" />
+	<file src="exchange/models/sx_leaf.col" />
+	<file src="exchange/models/sx_bell.dff" />
+	<file src="exchange/models/sx_bell.col" />
+	<file src="exchange/shaders/screen.fx" />
+	<file src="exchange/shaders/ticker.fx" />
+	<file src="exchange/sounds/bell.wav" />
+	<file src="exchange/sounds/news.wav" />
 	<file src="soundFX/atm_insert.mp3" />
 	<file src="soundFX/atm_error.mp3" />
 
