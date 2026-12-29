@@ -27,6 +27,7 @@
 	<script src="ranks/c_permissions.lua" type="client" />
 	<export function="hasMemberPermissionTo" type="server" />
 	<export function="hasMemberPermissionTo" type="client" />
+	<export function="canManageGovernment" type="server" />
 
 	<!-- /setuplspd: ranks, duty packages and duty locations of a faction -->
 	<script src="setup/s_setup.lua" type="server" />

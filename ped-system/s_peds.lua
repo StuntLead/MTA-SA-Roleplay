@@ -581,8 +581,8 @@ function healPed(player, ped)
 					end
 					local tax = exports.global:getTaxAmount()
 					local price = 100									
-					exports.global:giveMoney( getTeamFromName("San Fierro Emergency Services"), math.ceil((1-tax)*price) )
-					exports.global:giveMoney( getTeamFromName("Government of San Fierro"), math.ceil(tax*price) )
+					exports.global:giveMoney( exports.factions:getFactionFromID(2), math.ceil((1-tax)*price) )
+					exports.global:giveMoney( exports.factions:getFactionFromID(3), math.ceil(tax*price) )
 					if pedName then
 						outputChatBox("You healed " ..pedName.. " (NPC).", player, 0, 255, 0)
 					else

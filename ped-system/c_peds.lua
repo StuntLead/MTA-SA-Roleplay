@@ -318,9 +318,6 @@ function selectPedTypeWindow()
 
 		{"ch.reception", "City Hall: Reception", 4},
 		{"ch.jobboard", "City Hall: Job Pinboard", 4},
-		{"ch.bizreg", "City Hall: Business Registry", 4},
-		{"ch.reception", "City Hall: Reception", 4},
-		{"ch.guard", "City Hall: Guard", 4},
 
 		{"dmv.license", "DMV: Car License Ped", 4},
 		{"dmv.plates", "DMV: License Plates Ped", 4},

@@ -269,8 +269,8 @@ function processOpenTolls(tollKey, thePed, thePlayer, payByBank)
 		end
 
 		triggerGate(thePed)
-		exports.global:giveMoney( getTeamFromName("Government of Los Santos"), 3 )
-		exports.global:giveMoney( getTeamFromName("Los Santos Police Department"), 2 )
+		exports.global:giveMoney( exports.factions:getFactionFromID(3), 3 )
+		exports.global:giveMoney( exports.factions:getFactionFromID(1), 2 )
 		return "Thanks, there ya go."
 	else
 		return "Sorry, we've received order to let no-one through."

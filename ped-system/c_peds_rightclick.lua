@@ -63,22 +63,6 @@ function clickPed(button, state, absX, absY, wx, wy, wz, element)
 						triggerEvent("cBeginPlate", getLocalPlayer(), element)
 					end, true)
 
-				--CITY HALL: BUSINESS REGISTRY
-				elseif(interact == "ch.bizreg") then
-					rcMenu = exports.rightclick:create(name)
-					row.talk = exports.rightclick:addrow("Talk")
-					addEventHandler("onClientGUIClick", row.talk,  function (button, state)
-						triggerEvent("onRegistryPed", getLocalPlayer())
-					end, true)
-
-				--CITY HALL: POLITICAL PARTY REGISTRY
-				elseif(interact == "ch.politics") then
-					rcMenu = exports.rightclick:create(name)
-					row.talk = exports.rightclick:addrow("Talk")
-					addEventHandler("onClientGUIClick", row.talk,  function (button, state)
-						triggerServerEvent("onPoliticsPed", element)
-					end, true)
-
 				--BANK: Banking ped
 				elseif(interact == "bank.banking") then
 					rcMenu = exports.rightclick:create(name)
@@ -189,14 +173,6 @@ function clickPed(button, state, absX, absY, wx, wy, wz, element)
 					row.talk = exports.rightclick:addrow("Talk")
 					addEventHandler("onClientGUIClick", row.talk,  function (button, state)
 						triggerEvent("onLicense", getLocalPlayer(), element)
-					end, true)
-
-				--CITY HALL: GUARD
-				elseif(interact == "ch.guard") then --City Hall: guard
-					rcMenu = exports.rightclick:create(name)
-					row.talk = exports.rightclick:addrow("Talk")
-					addEventHandler("onClientGUIClick", row.talk,  function (button, state)
-						triggerServerEvent("gateCityHall", getLocalPlayer())
 					end, true)
 
 				--GATEANGBASE (AIRMAN CONNOR)
