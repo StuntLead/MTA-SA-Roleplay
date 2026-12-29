@@ -20,7 +20,9 @@ local DAMAGE = {
 		status = "flying" (somebody controls it), "returning", "broken" or "landed",
 		pilot, item = number of the item in the database, name,
 		battery, savedBattery, health, light, x, y, z, heading, pitch,
-		viewers = { [player] = true }, lastMove, since = ticks of the last change of the status
+		viewers = { [player] = true }, lastMove, since = ticks of the last change of the status,
+		base = only for a drone on the roof of the command truck: { vehicle, place = { x, y, z }, battery, onEnd(battery, isBroken) }.
+			It has no item, starts and lands there, and its range is measured from there.
 	}
 ]]
 local drones = {}
@@ -37,6 +39,17 @@ local function getDistance(player, drone, isFlat)
 	return getDistanceBetweenPoints3D(x, y, isFlat and drone.z or z, drone.x, drone.y, drone.z)
 end
 
+-- How far a place is from the pilot, or from the truck that the drone belongs to
+local function getHomeDistance(drone, place)
+	if drone.base then
+		if not isElement(drone.base.vehicle) then
+			return 0
+		end
+		return getDistance(drone.base.vehicle, place, true)
+	end
+	return getDistance(drone.pilot, place, true)
+end
+
 -- THE ITEM
 
 local function getSlot(player, item)
@@ -50,7 +63,7 @@ end
 
 local function saveBattery(drone)
 	local battery = math.floor(drone.battery)
-	local slot = isElement(drone.pilot) and battery ~= drone.savedBattery and getSlot(drone.pilot, drone.item)
+	local slot = not drone.base and isElement(drone.pilot) and battery ~= drone.savedBattery and getSlot(drone.pilot, drone.item)
 	if slot then
 		drone.savedBattery = battery
 		exports["item-system"]:updateItemValue(drone.pilot, slot, battery)
@@ -117,7 +130,7 @@ local function setStatus(drone, status)
 end
 
 local function releaseControls(drone, message)
-	return drone.status == "flying" and Watching.stop(drone.pilot, message, getDistance(drone.pilot, drone) < UNFREEZE_DISTANCE)
+	return drone.status == "flying" and Watching.stop(drone.pilot, message, not drone.base and getDistance(drone.pilot, drone) < UNFREEZE_DISTANCE)
 end
 
 -- The drone is back in its case, and its camera can still be watched again for a while.
@@ -133,6 +146,9 @@ local function land(element, message)
 	drone.viewers = {}
 	setStatus(drone, "landed")
 	Cams.refresh() -- it stops recording
+	if drone.base then
+		drone.base.onEnd(math.max(0, drone.battery), false)
+	end
 	if message and isElement(drone.pilot) then
 		tell(drone.pilot, message, true)
 	end
@@ -141,7 +157,7 @@ end
 local function breakDrone(element)
 	local drone = drones[element]
 	releaseControls(drone)
-	local slot = getSlot(drone.pilot, drone.item)
+	local slot = not drone.base and getSlot(drone.pilot, drone.item)
 	if slot then
 		exports["item-system"]:takeItemFromSlot(drone.pilot, slot)
 	end
@@ -149,6 +165,9 @@ local function breakDrone(element)
 	send(drone, nil, "drones:broken", element)
 	setStatus(drone, "broken")
 	Cams.refresh()
+	if drone.base then
+		drone.base.onEnd(0, true)
+	end
 	tell(drone.pilot, "Your drone was shot down.")
 	exports.logs:dbLog(drone.pilot, 4, drone.pilot, "DRONE WAS SHOT DOWN")
 end
@@ -172,17 +191,24 @@ local function takeControls(element, isNew)
 		return problem
 	end
 	setStatus(drone, "flying")
-	setPedWeaponSlot(player, 0)
-	setPedAnimation(player, "CAMERA", "camstnd_idleloop", -1, true, false, false) -- both hands in front of the chest
+	if not drone.base then
+		setPedWeaponSlot(player, 0)
+		setPedAnimation(player, "CAMERA", "camstnd_idleloop", -1, true, false, false) -- both hands in front of the chest
+	end
+	-- Somebody in the command truck only sees the street when they are moved there.
+	local interior, dimension = getElementInterior(drone.base and drone.base.vehicle or player), getElementDimension(drone.base and drone.base.vehicle or player)
 	-- However it ends, the drone comes back by itself.
-	Watching.start(player, getElementInterior(player), getElementDimension(player), function()
+	Watching.start(player, interior, dimension, function()
 		if drone.status == "flying" then
 			setStatus(drone, "returning")
 		end
-		setPedAnimation(player)
+		if not drone.base then
+			setPedAnimation(player)
+		end
 		triggerClientEvent(player, "drones:release", resourceRoot)
 	end)
-	triggerClientEvent(player, "drones:control", resourceRoot, element, isNew, math.floor(drone.battery), drone.name)
+	local home = drone.base and { vehicle = drone.base.vehicle, place = drone.base.place } or nil
+	triggerClientEvent(player, "drones:control", resourceRoot, element, isNew, math.floor(drone.battery), drone.name, home)
 end
 
 local function getLaunchProblem(player)
@@ -252,6 +278,59 @@ addEventHandler("drone:use", root, function(item, value)
 	exports.logs:dbLog(player, 4, player, "DRONE LAUNCHED")
 end)
 
+---- The drone on the roof of the command truck, see truck/s_truck_wall.lua
+
+-- base: see the list at the top. Returns the element of the drone, or nothing and why it isn't possible.
+function Drones.launchFromRoof(player, base)
+	if not Cctv.canWatch(player) then
+		return nil, "Only on-duty LSPD members can use the police drone."
+	elseif flown[player] then
+		return nil, "Your other drone is still in the air."
+	elseif base.battery <= Drones.RETURN_BATTERY then
+		return nil, "The battery of the drone is almost empty (" .. math.floor(base.battery) .. "%). It charges on the roof."
+	end
+	local x, y, z = Truck.toWorld(base.vehicle, unpack(base.place))
+	local _, _, heading = getElementRotation(base.vehicle)
+	local element = createElement("drone")
+	setElementPosition(element, x, y, z)
+	drones[element] = {
+		pilot = player, base = base, name = "Command truck",
+		battery = base.battery, savedBattery = math.floor(base.battery), health = 100, light = false,
+		x = x, y = y, z = z + 0.4, heading = heading, pitch = 0,
+		viewers = {}, lastMove = getTickCount(), status = "returning", since = getTickCount(),
+	}
+	flown[player] = element
+	local problem = takeControls(element, true)
+	if problem then
+		flown[player] = nil
+		forget(element)
+		return nil, problem
+	end
+	findViewers(element, drones[element])
+	Cams.refresh()
+	return element
+end
+
+-- The controls again, while it flies home. Returns why it isn't possible, or nil.
+function Drones.takeBack(player)
+	local drone = flown[player] and drones[flown[player]]
+	if not drone or drone.status ~= "returning" then
+		return
+	elseif drone.battery <= Drones.RETURN_BATTERY then
+		return "The battery is almost empty, so the drone comes back."
+	end
+	return takeControls(flown[player], false)
+end
+
+function Drones.getPilot(element)
+	return drones[element] and drones[element].pilot
+end
+
+-- Lands at once
+function Drones.callHome(element, message)
+	land(element, message)
+end
+
 local function isNumber(value)
 	return type(value) == "number" and math.abs(value) < 100000 -- false for NaN as well
 end
@@ -268,7 +347,7 @@ addEventHandler("drones:move", resourceRoot, function(x, y, z, heading, pitch)
 	local seconds = math.min(5, (now - drone.lastMove) / 1000)
 	if getDistanceBetweenPoints3D(x, y, z, drone.x, drone.y, drone.z) > Drones.FASTEST * 1.6 * seconds + 8 then
 		return -- nothing flies that fast
-	elseif drone.status == "flying" and getDistance(player, { x = x, y = y, z = z }, true) > Drones.RANGE + 40 then
+	elseif drone.status == "flying" and getHomeDistance(drone, { x = x, y = y, z = z }) > Drones.RANGE + 40 then
 		return
 	end
 	drone.x, drone.y, drone.z, drone.heading, drone.pitch, drone.lastMove = x, y, z, heading % 360, math.max(-90, math.min(90, pitch)), now
@@ -290,7 +369,8 @@ addEvent("drones:home", true)
 addEventHandler("drones:home", resourceRoot, function()
 	local element = client and flown[client]
 	if element then
-		releaseControls(drones[element], "The drone flies back to you. Use it again to take the controls.")
+		releaseControls(drones[element], drones[element].base and "The drone flies back to the roof. You can take the controls again."
+			or "The drone flies back to you. Use it again to take the controls.")
 	end
 end)
 
@@ -298,7 +378,10 @@ end)
 addEvent("drones:arrived", true)
 addEventHandler("drones:arrived", resourceRoot, function()
 	local element = client and flown[client]
-	if element and drones[element].status == "returning" and getDistance(client, drones[element], true) < 12 then
+	if element and drones[element].status == "returning" and getHomeDistance(drones[element], drones[element]) < 12 then
+		if drones[element].base then
+			return land(element, "The drone landed on the roof and charges now. Battery: " .. math.floor(drones[element].battery) .. "%.")
+		end
 		triggerEvent("sendAme", client, "catches the drone and puts it back in its case.")
 		land(element, "The drone is back in its case. Battery: " .. math.floor(drones[element].battery) .. "%.")
 	end
@@ -335,20 +418,20 @@ end)
 
 -- Returns a message if the flight has to end now, with nothing to say as an empty text
 local function getEnd(drone)
-	local player, now = drone.pilot, getTickCount()
-	if not isElement(player) then
+	local player, now, base = drone.pilot, getTickCount(), drone.base
+	if not isElement(player) or base and not isElement(base.vehicle) then
 		return ""
 	elseif isPedDead(player) then
 		return ""
 	elseif not Cctv.canWatch(player) then
 		return "The drone landed, because you are no longer on duty."
-	elseif getElementInterior(player) ~= 0 or getElementDimension(player) ~= 0 then
+	elseif not base and (getElementInterior(player) ~= 0 or getElementDimension(player) ~= 0) then
 		return "The drone lost your signal and landed. It is back in its case."
 	elseif now - drone.lastMove > SIGNAL_TIME or drone.status == "returning" and now - drone.since > HOME_TIME then
-		return "The drone is back in its case."
+		return base and "The drone is back on the roof." or "The drone is back in its case."
 	elseif drone.battery <= 0 then
-		return "The battery of the drone is empty. It is back in its case."
-	elseif stepNumber % ITEM_STEPS == 0 and not getSlot(player, drone.item) then
+		return base and "The battery of the drone is empty. It is back on the roof." or "The battery of the drone is empty. It is back in its case."
+	elseif not base and stepNumber % ITEM_STEPS == 0 and not getSlot(player, drone.item) then
 		return "You don't have the drone anymore."
 	end
 end
@@ -360,9 +443,9 @@ local function stepFlight(element, drone)
 		return land(element, message ~= "" and message or nil)
 	end
 	if drone.status == "flying" and drone.battery <= Drones.RETURN_BATTERY then
-		releaseControls(drone, "The battery of the drone is almost empty, so it flies back to you.")
+		releaseControls(drone, "The battery of the drone is almost empty, so it flies back" .. (drone.base and "." or " to you."))
 	end
-	if math.floor(drone.battery) <= drone.savedBattery - 10 then
+	if not drone.base and math.floor(drone.battery) <= drone.savedBattery - 10 then
 		saveBattery(drone)
 	end
 	setElementPosition(element, drone.x, drone.y, drone.z)

@@ -18,6 +18,7 @@ local EMERGENCY_ITEM = 61
 local ORANGE_ITEM = 140
 
 local SET_KINDS = { "factory", "emergency", "orange" }
+local ITEM_NAMES = { emergency = "Emergency Light Strobes", orange = "Orange Light Strobes" }
 
 -- Vehicles with built-in lights, besides the models that have a factory set in g_sirens.lua.
 local FACTORY_MODELS = {
@@ -90,12 +91,10 @@ end
 local function getKindInUse(vehicle)
 	local hasEmergency = exports.global:hasItem(vehicle, EMERGENCY_ITEM)
 	local hasOrange = exports.global:hasItem(vehicle, ORANGE_ITEM)
-	if hasEmergency and not hasOrange then
-		return "emergency"
-	elseif hasOrange and not hasEmergency then
-		return "orange"
+	if hasEmergency and hasOrange then
+		return FACTORY_MODELS[getElementModel(vehicle)] and "factory" or "emergency"
 	end
-	return "factory"
+	return hasEmergency and "emergency" or hasOrange and "orange" or "factory"
 end
 
 local function updateVehicle(vehicle)
@@ -122,6 +121,14 @@ end
 
 addEventHandler("onVehicleEnter", root, function(player, seat)
 	if seat == 0 and loaded then
+		updateVehicle(source)
+	end
+end)
+
+-- item-system tells when a strobe item is put in a vehicle or taken out. An empty vehicle waits for its driver.
+addEvent("strobelights:installed", false)
+addEventHandler("strobelights:installed", root, function()
+	if loaded and (getVehicleOccupant(source) or getElementData(source, "strobelights")) then
 		updateVehicle(source)
 	end
 end)
@@ -258,6 +265,10 @@ addEventHandler("strobelights:save", resourceRoot, function(kind, lights)
 	changeSet(model, kind, lights)
 	triggerClientEvent(player, "strobelights:saved", resourceRoot, kind)
 	outputChatBox("Strobe lights saved for every " .. getVehicleNameFromModel(model) .. ".", player, 0, 255, 0)
+	if getKindInUse(vehicle) ~= kind then
+		local need = ITEM_NAMES[kind] and "They need the item " .. ITEM_NAMES[kind] .. " inside the vehicle." or "They work without a strobe item inside the vehicle."
+		outputChatBox("The vehicle you are in doesn't use these lights now. " .. need, player, 255, 194, 14)
+	end
 	exports.logs:dbLog(player, 4, player, "STROBE LIGHTS SAVED FOR MODEL " .. model .. " (" .. kind .. ", " .. #lights .. " lights)")
 end)
 

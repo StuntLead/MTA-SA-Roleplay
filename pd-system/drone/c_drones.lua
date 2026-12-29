@@ -41,6 +41,11 @@ local function loadModels()
 	end
 end
 
+-- For the one that stands on the roof of the command truck
+function Drones.getModels()
+	return models.body, models.rotor, MOTORS, ROTOR_HEIGHT
+end
+
 -- THE PARTS
 
 local function createPart(model, drone)

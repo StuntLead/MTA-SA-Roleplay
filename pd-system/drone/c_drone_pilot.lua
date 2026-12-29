@@ -42,6 +42,15 @@ local function getAxis(isPositive, isNegative)
 	return (isPositive and 1 or 0) - (isNegative and 1 or 0)
 end
 
+-- Where it starts and lands: the roof of the command truck, or the hands of the pilot
+local function getHome()
+	if own.home and isElement(own.home.vehicle) then
+		return Truck.toWorld(own.home.vehicle, unpack(own.home.place))
+	end
+	local x, y, z = getElementPosition(localPlayer)
+	return x, y, z + HAND_HEIGHT
+end
+
 -- MOVING
 
 local function findWall(x, y, z, toX, toY, toZ)
@@ -112,7 +121,7 @@ local function flyWithKeys(seconds)
 	changeSpeed((frontX * forward + frontY * right) / length * speed, (frontY * forward - frontX * right) / length * speed, up * CLIMB_SPEED, seconds)
 
 	-- the end of the signal, and of the height
-	local pilotX, pilotY, pilotZ = getElementPosition(localPlayer)
+	local pilotX, pilotY, pilotZ = getHome()
 	local awayX, awayY = own.x - pilotX, own.y - pilotY
 	own.distance = math.sqrt(awayX * awayX + awayY * awayY)
 	if own.distance > Drones.RANGE then
@@ -131,8 +140,7 @@ local function flyWithKeys(seconds)
 end
 
 local function flyHome(seconds, now)
-	local toX, toY, toZ = getElementPosition(localPlayer)
-	toZ = toZ + HAND_HEIGHT
+	local toX, toY, toZ = getHome()
 	local awayX, awayY, awayZ = toX - own.x, toY - own.y, toZ - own.z
 	local flat = math.sqrt(awayX * awayX + awayY * awayY)
 	local distance = math.sqrt(flat * flat + awayZ * awayZ)
@@ -320,13 +328,14 @@ function Drones.stopOwn()
 end
 
 addEvent("drones:control", true)
-addEventHandler("drones:control", resourceRoot, function(element, isNew, battery, name)
+addEventHandler("drones:control", resourceRoot, function(element, isNew, battery, name, home)
 	if isNew or not own or own.element ~= element then
 		Drones.stopOwn()
-		local x, y, z = getElementPosition(localPlayer)
-		local _, _, heading = getElementRotation(localPlayer)
+		local _, _, heading = getElementRotation(home and home.vehicle or localPlayer)
+		own = { home = home }
+		local x, y, z = getHome()
 		own = {
-			element = element, x = x, y = y, z = z + HAND_HEIGHT + 0.1, speedX = 0, speedY = 0, speedZ = 1.5, heading = heading, pitch = 0,
+			element = element, home = home, x = x, y = y, z = z + (home and 0.6 or 0.1), speedX = 0, speedY = 0, speedZ = 1.5, heading = heading, pitch = 0,
 			lastTick = getTickCount(), lastSent = 0,
 		}
 		addEventHandler("onClientPreRender", root, update)
