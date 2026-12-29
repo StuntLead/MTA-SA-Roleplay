@@ -44,6 +44,7 @@ function doTheCall(thePlayer, location, message)
 		end
 	end
 	local query = exports.mysql:query_insert_free("INSERT INTO `mdc_calls` (`caller`,`number`,`description`) VALUES ('Unknown Person','"..outboundPhoneNumber.."','"..exports.mysql:escape_string(tostring(location) .. " - " .. message ).."')")
+	triggerEvent("mdc:called", root, query) -- the police computers show it
 	local debug = exports.logs:dbLog(thePlayer, 4, affectedElements, "911 NPC CALL - SIT: "..message.." -- LOC: "..tostring(location))
 	for key, value in ipairs( affectedElements ) do
 		triggerClientEvent(value, "phones:radioDispatchBeep", value)

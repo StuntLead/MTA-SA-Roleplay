@@ -145,15 +145,41 @@ local function showCamera(player, camera)
 		z = lensZ,
 		rotation = heading,
 		pitch = pitch,
+		isScreen = Watching.isScreen(player),
 	})
 end
 
-local function startWatching(player, camera)
+local function startWatching(player, camera, isScreen)
 	Watching.start(player, camera.interior, camera.dimension, function()
 		watched[player] = nil
 		triggerClientEvent(player, "lspdcctv:stopView", resourceRoot)
-	end)
+	end, isScreen)
 	showCamera(player, camera)
+end
+
+-- For the police computer, see cams/s_screen.lua. Returns why it isn't possible, or nil when they are watching.
+function Cctv.watchOnScreen(player, id)
+	local camera = findCamera(id)
+	if not camera or not camera.online then
+		return "This CCTV is offline."
+	end
+	local problem = Watching.getScreenProblem(player, camera.interior, camera.dimension)
+	if not problem then
+		closeWindow(player)
+		startWatching(player, camera, true)
+	end
+	return problem
+end
+
+-- All CCTVs with their places
+function Cctv.getScreenList()
+	local list = getCameraList("watch")
+	for _, entry in ipairs(list) do
+		local camera = findCamera(entry.id)
+		entry.x, entry.y = camera.x, camera.y
+		entry.isInside = camera.interior ~= 0 or camera.dimension ~= 0
+	end
+	return list
 end
 
 local function stopWatching(player, message, unfreezeNow)
