@@ -575,9 +575,13 @@ function doItemGiveawayChecks(player, itemID, itemValue)
 	end
 
 	-- Riot Shield
-	if itemID == 76 and shields[source] and not hasItem(source, 76) then
-		destroyElement(shields[source])
-		shields[source] = nil
+	if itemID == 76 and not hasItem(source, 76) then
+		triggerEvent("artifacts:remove", source, source, "shield")
+	end
+
+	-- Fishing Rod
+	if itemID == 49 and not hasItem(source, 49) then
+		triggerEvent("artifacts:remove", source, source, "rod")
 	end
 
 	-- MP3-player

@@ -28,6 +28,15 @@
 	<file src="uniforms/preview/lspd_cadet_m.png" type="client"/>
 	<file src="uniforms/preview/lspd_cadet_f.png" type="client"/>
 	<file src="uniforms/preview/lspd_officer_f.png" type="client"/>
+	<file src="uniforms/preview/lspd_officer_white_m.png" type="client"/>
+	<file src="uniforms/preview/lspd_officer_black_m.png" type="client"/>
+	<file src="uniforms/preview/lspd_officer_black_f.png" type="client"/>
+	<file src="uniforms/preview/lspd_officer_hispanic_m.png" type="client"/>
+	<file src="uniforms/preview/lspd_officer_hispanic_f.png" type="client"/>
+	<file src="uniforms/preview/lspd_officer_asian_m.png" type="client"/>
+	<file src="uniforms/preview/lspd_officer_asian_f.png" type="client"/>
+	<file src="uniforms/preview/lspd_swat_black.png" type="client"/>
+	<file src="uniforms/preview/lspd_swat_green.png" type="client"/>
 	<file src="uniforms/preview/lspd_detective_m.png" type="client"/>
 	<file src="uniforms/preview/lspd_detective_f.png" type="client"/>
 	<file src="uniforms/preview/lspd_swat_f.png" type="client"/>

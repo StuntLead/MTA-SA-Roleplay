@@ -6,6 +6,7 @@
 	- the ranks are replaced, every member gets the new rank that fits best,
 	- duty packages, locations and allowed items stay. Only those with the same name are replaced.
 	The first time, everything is saved in a file. `undo` puts it back.
+	`duty` renews only the duty packages. Ranks, members and duty locations stay as they are.
 ]]
 
 FactionSetup = {}
@@ -303,7 +304,31 @@ local function readEntry(entry)
 	return entry.item, entry.value or 1
 end
 
-local function buildNewState(definition, old, uniforms)
+-- Takes items out of every package, also out of those the faction made by itself, and out of the allowed items.
+local function removeItems(state, itemIDs)
+	local isRemoved = {}
+	for _, itemID in ipairs(itemIDs or {}) do
+		isRemoved[itemID] = true
+	end
+	for index, package in ipairs(state.packages) do
+		local items, isChanged = fromJSON(package.items) or {}, false
+		for key, item in pairs(items) do
+			if isRemoved[tonumber(item[2])] then
+				items[key], isChanged = nil, true
+			end
+		end
+		if isChanged then -- a new table, because the old one is needed to see what changed
+			state.packages[index] = { id = package.id, name = package.name, skins = package.skins, locations = package.locations, items = toJSON(items) }
+		end
+	end
+	for index = #state.allowed, 1, -1 do
+		if isRemoved[state.allowed[index].itemID] then
+			table.remove(state.allowed, index)
+		end
+	end
+end
+
+local function buildNewState(definition, old, uniforms, isOnlyDuty)
 	local new = { allowed = copy(old.allowed), locations = copy(old.locations), packages = copy(old.packages), ranks = {}, members = {} }
 	local nextAllowed = newIDs("duty_allowed", "maxIndex")
 	for _, entry in ipairs(definition.allowed) do
@@ -318,6 +343,7 @@ local function buildNewState(definition, old, uniforms)
 			id = existing and existing.id or nextLocation(), name = place.name, x = place.x, y = place.y, z = place.z,
 			radius = place.radius, interior = place.interior, dimension = place.dimension,
 		}
+		row = isOnlyDuty and existing or row
 		put(new.locations, row)
 		places[tostring(row.id)] = row.name
 	end
@@ -339,8 +365,14 @@ local function buildNewState(definition, old, uniforms)
 		end
 		local existing = findByName(old.packages, package.name)
 		local id = existing and existing.id or nextPackage()
-		put(new.packages, { id = id, name = package.name, skins = toJSON(skins), locations = toJSON(places), items = toJSON(items) })
+		local where = isOnlyDuty and existing and existing.locations or toJSON(places)
+		put(new.packages, { id = id, name = package.name, skins = toJSON(skins), locations = where, items = toJSON(items) })
 		packageIDs[package.name] = id
+	end
+	removeItems(new, definition.notFromDuty)
+	if isOnlyDuty then
+		new.ranks, new.members = copy(old.ranks), copy(old.members)
+		return new
 	end
 
 	-- The list of members in F3 is sorted by the number of the rank, so the lowest rank needs the lowest number.
@@ -511,11 +543,13 @@ function FactionSetup.run(player, commandName, definition, option)
 	local backup = readBackup(definition)
 	if not problem and option == "undo" and not backup then
 		problem = "There is nothing to undo."
+	elseif not problem and option == "duty" and not backup then
+		problem = definition.name .. " isn't set up yet. Use /" .. commandName .. " first."
 	end
 	if problem then
 		return answer(player, false, problem)
-	elseif backup and option ~= "undo" and option ~= "reset" then
-		return outputChatBox(definition.name .. " was set up already. /" .. commandName .. " reset does it again, your own changes to these ranks and packages are lost then. /"
+	elseif backup and option ~= "undo" and option ~= "reset" and option ~= "duty" then
+		return outputChatBox(definition.name .. " was set up already. /" .. commandName .. " duty renews only the duty packages, /" .. commandName .. " reset also the ranks. Your own changes to these are lost then. /"
 			.. commandName .. " undo brings the old ones back.", player, 255, 194, 14)
 	end
 
@@ -540,16 +574,21 @@ function FactionSetup.run(player, commandName, definition, option)
 		return
 	end
 
-	local new = buildNewState(definition, old, getUniforms(player, factionID))
-	moveMembers(old, new)
+	local isOnlyDuty = option == "duty"
+	local new = buildNewState(definition, old, getUniforms(player, factionID), isOnlyDuty)
+	if not isOnlyDuty then
+		moveMembers(old, new)
+	end
 	backup = backup or { state = old, added = { ranks = {}, packages = {}, locations = {}, allowed = {} } }
 	rememberNewRows(backup, old, new)
 	if not writeBackup(definition, backup) then
 		return answer(player, false, "Nothing was changed, because the backup file couldn't be written.")
 	end
 	write(factionID, team, old, new)
-	if definition.onDone then
-		definition.onDone(player)
+	if isOnlyDuty then
+		answer(player, true, "The " .. #definition.packages .. " duty packages of " .. definition.name .. " are renewed. The ranks and the members stay as they were.")
+		exports.logs:dbLog(player, 4, team, "Renewed the duty packages")
+		return
 	end
 	showMembers(player, old, new)
 	answer(player, true, definition.name .. " is ready: " .. #definition.ranks .. " ranks, " .. #definition.packages .. " duty packages and "

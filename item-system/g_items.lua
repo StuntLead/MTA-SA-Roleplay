@@ -402,14 +402,14 @@ vehicleupgrades = {
 
 function getBadges( )
 	return {
-		-- [itemID] = {elementData, name, factionIDs, color, iconID} iconID 1 = ID, 2 = badge
+		-- [itemID] = {elementData, name, factionIDs, color, iconID} iconID 1 = ID, 2 = badge, tag = short name of the faction for /issuebadge
 		-- old faction badges that existed since being inscribed on stone tablets thousands of years ago
-		[156]  = { "Superior Court of San Andreas ID", 		"a Superior Court of San Andreas ID",			{[50] = true},				 	 {0, 102, 255}, 2},
-		[64]  = { "LSPD badge", 		"a LSPD badge",			{[1] = true},				 	{0,100,255, true},	2},
+		[156]  = { "Superior Court of San Andreas ID", 		"a Superior Court of San Andreas ID",			{[50] = true},				 	 {0, 102, 255}, 2, tag = "SCOSA"},
+		[64]  = { "LSPD badge", 		"a LSPD badge",			{[1] = true},				 	{0,100,255, true},	2, tag = "LSPD"},
 		--[112]  = { "SAHP badge", 		"a SAHP badge",			{[59] = true},				 	{222, 184, 135, true},	2}, -- Sheriff department
-		[65]  = { "LSFD badge", 		"a LSFD badge", {[2] = true},	    {175, 50, 50},	1},
-		[86]  = { "SAN badge",		"an SAN ID",				{[20] = true},					{150,150,255},	1},
-		[87]  = { "GOV badge",		"a Government badge",		{[3] = true},					{0, 80, 0},	1},
+		[65]  = { "LSFD badge", 		"a LSFD badge", {[2] = true},	    {175, 50, 50},	1, tag = "LSES"},
+		[86]  = { "SAN badge",		"an SAN ID",				{[20] = true},					{150,150,255},	1, tag = "SAN"},
+		[87]  = { "GOV badge",		"a Government badge",		{[3] = true},					{0, 80, 0},	1, tag = "GOV"},
 
 		-- bandanas
 		[122] = { "light blue bandana", "a light blue bandana",				{[-1] = true},					{0,185,200},	122, bandana = true},
@@ -425,7 +425,7 @@ function getBadges( )
 		[239] = { "white bandana", "a white bandana", {[-1] = true}, {100,100,100}, 217, bandana = true},
 
 		-- newer faction badges
-		[127] = { "LSIA Identification",		"a LSIA ID card",	{[47] = true},	{255,140,0},	1},
+		[127] = { "LSIA Identification",		"a LSIA ID card",	{[47] = true},	{255,140,0},	1, tag = "LSIA"},
 		[82] = { "Bureau of Traffic Services ID", "An ID from the Bureau of Traffic Services",	{[4] = true},	{255,136,0},	1}, --MAXIME | ADD TTR FACTION BAGDE ITEM | 24.1.14
 		[159] = { "Sparta Inc. ID", "An ID from Sparta Inc.", {[212] = true},  {52, 152, 219}, 1}, -- anumaz, Cargo Group ID
 		[180] = { "SAPT ID", "An ID from San Andreas Public Transport", {[64] = true},  {73, 136, 245}, 1}, -- Exciter

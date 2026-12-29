@@ -164,7 +164,9 @@ function dutyOffduty()
 		if foundPackage then
 			for itemIndexID, itemTableContent in pairs(foundPackage[5]) do
 				if itemTableContent[2] > 0 then -- its a real item
-					exports.global:takeItem(thePlayer, itemTableContent[2], itemTableContent[3])
+					if exports.global:takeItem(thePlayer, itemTableContent[2], itemTableContent[3]) then
+						exports['item-system']:doItemGiveawayChecks(thePlayer, itemTableContent[2], itemTableContent[3]) -- they may still wear it
+					end
 				end
 			end
 		end

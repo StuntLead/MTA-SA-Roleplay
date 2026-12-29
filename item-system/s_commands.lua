@@ -33,57 +33,121 @@ function breathTest(thePlayer, commandName, targetPlayer)
 end
 addCommandHandler("breathtest", breathTest, false, false)
 
--- /issueBadge Command - A command for faction leaders
-function givePlayerBadge(thePlayer, commandName, targetPlayer, ... )
-	local badgeNumber = table.concat( { ... }, " " )
-	badgeNumber = #badgeNumber > 0 and badgeNumber
-	local teamID = exports.factions:getCurrentFactionDuty(thePlayer) or -1
-	if teamID < 0 then
-		outputChatBox("You must be on faction duty to issue badges.", thePlayer, 255, 0, 0)
+--[[
+	/issuebadge [player]: gives a member the badge of the faction. The text is made here:
+	[LSPD] Chief of Police | #3274 | dev
+	Who already has a badge in their own name gets the new one instead, with the same number. That's for promotions.
+]]
+local SERIAL_TRIES = 30
+
+-- the badge item of a faction, the badge, and the short name of the faction
+local function getFactionBadge(factionID)
+	for itemID, badge in pairs(badges) do
+		if badge[3][factionID] then
+			return itemID, badge, badge.tag or exports.factions:getFactionName(factionID) or badge[1]
+		end
+	end
+	return nil
+end
+
+-- The faction somebody is on duty for. Without a duty: the one where they may give badges to this player.
+local function getIssuingFaction(player, target)
+	local factions = exports.factions
+	local onDuty = tonumber(factions:getCurrentFactionDuty(player))
+	if onDuty and onDuty > 0 and getFactionBadge(onDuty) and factions:hasMemberPermissionTo(player, onDuty, "set_member_duty") then
+		return onDuty
+	end
+	for factionID in pairs(getElementData(player, "faction") or {}) do
+		factionID = tonumber(factionID)
+		if factionID and getFactionBadge(factionID) and factions:hasMemberPermissionTo(player, factionID, "set_member_duty")
+			and factions:isPlayerInFaction(target, factionID) then
+			return factionID
+		end
+	end
+	return nil
+end
+
+local function isSerialFree(serial)
+	for _, name in ipairs({ "items", "worlditems" }) do
+		local row = exports.mysql:query_fetch_assoc("SELECT COUNT(*) AS `count` FROM `" .. name .. "` WHERE `itemValue` LIKE '%| #" .. serial .. " |%'")
+		if row and (tonumber(row.count) or 0) > 0 then
+			return false
+		end
+	end
+	return true
+end
+
+local function createSerial()
+	local serial
+	for _ = 1, SERIAL_TRIES do
+		serial = ("%04d"):format(math.random(0, 9999))
+		if isSerialFree(serial) then
+			break
+		end
+	end
+	return serial
+end
+
+-- Takes the badge of this faction that is in their own name. Returns its number.
+local function takeOwnBadge(player, itemID, tag, lastName)
+	local items, serial = getItems(player) or {}, nil
+	for slot = #items, 1, -1 do
+		local item = items[slot]
+		if tonumber(item[1]) == itemID then
+			local text = tostring(item[2])
+			local number, owner = text:match("| #(%d%d%d%d) | (.+)$")
+			if number and owner == lastName and text:sub(1, #tag + 2) == "[" .. tag .. "]" and takeItemFromSlot(player, slot) then
+				serial = number
+			end
+		end
+	end
+	return serial
+end
+
+function givePlayerBadge(player, commandName, target)
+	if getElementData(player, "loggedin") ~= 1 then
 		return
+	elseif not target then
+		return outputChatBox("SYNTAX: /" .. commandName .. " [Player Partial Nick / ID]", player, 255, 194, 14)
+	end
+	local member, name = exports.global:findPlayerByPartialNick(player, target)
+	if not member then
+		return
+	elseif getElementData(member, "loggedin") ~= 1 then
+		return outputChatBox("Player is not logged in.", player, 255, 0, 0)
 	end
 
-	local badge = nil
-	local itemID = nil
-	local prefix = ""
-	for k, v in pairs(badges) do
-		for ka, va in pairs(v[3]) do
-			if ka == teamID then
-				badge = v
-				itemID = k
-				prefix = type(va) == "string" and ( va .. " " ) or ""
-			end
-		end
+	local factionID = getIssuingFaction(player, member)
+	if not factionID then
+		return outputChatBox("You can't give this player a badge. You need a faction that has badges, and the right to manage the duty of its members.", player, 255, 0, 0)
 	end
-	if not badge then return end
-
-	local leader = exports.factions:hasMemberPermissionTo(thePlayer, teamID, "set_member_duty")
-
-	if not leader then -- If the player is not the leader
-		outputChatBox("You must be a faction leader to issue badges.", thePlayer, 255, 0, 0) -- If they aren't leader they can't give out badges.
-	else
-		if not targetPlayer or not badgeNumber then
-			outputChatBox("SYNTAX: /" .. commandName .. " [Player Partial Nick / ID] [Badge Number]", thePlayer, 255, 194, 14)
-		else
-			local targetPlayer, targetPlayerName = exports.global:findPlayerByPartialNick(thePlayer, targetPlayer)
-			if targetPlayer then -- is the player online?
-				local targetPlayerName = targetPlayerName:gsub("_", " ")
-				local logged = getElementData(targetPlayer, "loggedin")
-				if (logged==0) then -- Are they logged in?
-					outputChatBox("Player is not logged in.", thePlayer, 255, 0, 0)
-				else
-					local x, y, z = getElementPosition(thePlayer)
-					local tx, ty, tz = getElementPosition(targetPlayer)
-					if (getDistanceBetweenPoints3D(x, y, z, tx, ty, tz)>4) then -- Are they standing next to each other?
-						outputChatBox("You are too far away to issue this player a badge.", thePlayer, 255, 0, 0)
-					else
-						exports.global:sendLocalMeAction(thePlayer, "issues "..targetPlayerName.." " .. badge[2] .. ", reading " .. badgeNumber .. ".")
-						exports.global:giveItem(targetPlayer, itemID, prefix .. badgeNumber)
-					end
-				end
-			end
-		end
+	local isMember, rankID = exports.factions:isPlayerInFaction(member, factionID)
+	name = name:gsub("_", " ")
+	if not isMember then
+		return outputChatBox(name .. " isn't a member of your faction.", player, 255, 0, 0)
 	end
+	local x, y, z = getElementPosition(player)
+	if getDistanceBetweenPoints3D(x, y, z, getElementPosition(member)) > 4 or getElementDimension(player) ~= getElementDimension(member)
+		or getElementInterior(player) ~= getElementInterior(member) then
+		return outputChatBox("You are too far away to issue this player a badge.", player, 255, 0, 0)
+	end
+	local rank = exports.factions:getFactionRankData(rankID, "name")
+	if not rank then
+		return outputChatBox(name .. " has no rank in your faction.", player, 255, 0, 0)
+	end
+
+	local itemID, badge, tag = getFactionBadge(factionID)
+	local lastName = name:match("(%S+)%s*$") or name
+	local serial = takeOwnBadge(member, itemID, tag, lastName)
+	if serial and getElementData(member, badge[1]) then -- the old one was on
+		exports.anticheat:changeProtectedElementDataEx(member, badge[1], false, true)
+		exports.global:updateNametagColor(member)
+	end
+	local text = ("[%s] %s | #%s | %s"):format(tag, rank, serial or createSerial(), lastName)
+	if not exports.global:giveItem(member, itemID, text) then
+		return outputChatBox(name .. " has no space for a badge.", player, 255, 0, 0)
+	end
+	exports.global:sendLocalMeAction(player, "issues " .. name .. " " .. badge[2] .. ", reading " .. text .. ".")
 end
 addCommandHandler("issuebadge", givePlayerBadge, false, false)
 

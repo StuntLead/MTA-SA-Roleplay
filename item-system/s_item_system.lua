@@ -65,8 +65,6 @@ function removeOOC(text)
 	return tostring(text):gsub("%s*%(%(([^)]+)%)%)%s*","") -- removes the (( )) part
 end
 
-shields = { }
-
 local presents = { 1, 7, 8, 15, 11, 12, 19 }
 local glowstickColor = 1
 --
@@ -567,22 +565,6 @@ function useItem(itemSlot, additional)
 			end
 		]=]
 		elseif (itemID==76) then -- SHIELD
-			--[[
-			if (shields[source]) then -- Already using the shield
-				destroyElement(shields[source])
-				shields[source] = nil
-			else
-				local x, y, z = getElementPosition(source)
-				local rot = getPedRotation(source)
-
-				x = x + math.sin(math.rad(rot)) * 1.5
-				y = y + math.cos(math.rad(rot)) * 1.5
-
-				local object = createObject(1631, x, y, z)
-				attachElements(object, source, 0, 1, 0)
-				shields[source] = object
-			end
-			--]]
 			triggerEvent("artifacts:toggle", source, source, "shield")
 		elseif (itemID==77) then -- Card Deck
 			exports.cards:openCardDeck(source, itemValue, itemName)

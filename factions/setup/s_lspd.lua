@@ -1,5 +1,5 @@
 --[[
-	/setuplspd [reset | undo]: the ranks, duty packages and duty locations of the LSPD.
+	/setuplspd [duty | reset | undo]: the ranks, duty packages and duty locations of the LSPD.
 
 	How to read an item of a package:
 	{ item = 45 }                a normal item, `value` is 1 when it isn't there
@@ -9,7 +9,6 @@
 ]]
 
 local FACTION = 1
-local CHANNELS = { 911, 9110, 9111, 9112 } -- the first one that nobody else has
 
 local LOCATIONS = {
 	{ name = "LSPD Locker Room", x = 255.8, y = 76.8, z = 1003.64, radius = 4, interior = 6, dimension = 6 },
@@ -34,50 +33,55 @@ local function armor(value)
 	return { armor = value }
 end
 
-local function badge(title)
-	return { item = 64, value = title }
-end
+-- The eight officers: every race, a man and a woman
+local OFFICERS = {
+	"lspd_officer_white_m", "lspd_officer_f", "lspd_officer_black_m", "lspd_officer_black_f",
+	"lspd_officer_hispanic_m", "lspd_officer_hispanic_f", "lspd_officer_asian_m", "lspd_officer_asian_f",
+}
 
-local function getPackages(radio)
+-- Every member has an own radio and an own badge (/issuebadge), so they are in no package.
+local NOT_FROM_DUTY = { 6, 64 }
+
+local function getPackages()
 	return {
 		{
 			name = "Cadet",
-			items = { BELT, radio, EARPIECE, badge("LSPD Cadet"), HANDCUFFS, FLASHLIGHT, NOTEBOOK, MANUAL, NIGHTSTICK, PEPPER_SPRAY },
+			items = { BELT, EARPIECE, HANDCUFFS, FLASHLIGHT, NOTEBOOK, MANUAL, NIGHTSTICK, PEPPER_SPRAY },
 			skins = { "lspd_cadet_m", "lspd_cadet_f" },
 		},
 		{
 			name = "Patrol",
-			items = { BELT, radio, EARPIECE, badge("LSPD Officer"), HANDCUFFS, FLASHLIGHT, NOTEBOOK, BREATHALYZER, GLOVES, FIRST_AID,
-				NIGHTSTICK, PEPPER_SPRAY, TASER, PISTOL, SHOTGUN, armor(50) },
-			skins = { 280, 281, 265, 266, 267, "lspd_officer_f" },
+			items = { BELT, EARPIECE, HANDCUFFS, FLASHLIGHT, NOTEBOOK, BREATHALYZER, GLOVES, FIRST_AID,
+				NIGHTSTICK, PEPPER_SPRAY, TASER, PISTOL, MP5, SHOTGUN, armor(50) },
+			skins = OFFICERS,
 		},
 		{
 			name = "Traffic",
-			items = { BELT, radio, EARPIECE, badge("LSPD Traffic Officer"), HANDCUFFS, FLASHLIGHT, NOTEBOOK, BREATHALYZER, MEGAPHONE, GPS, FIRST_AID,
-				NIGHTSTICK, PEPPER_SPRAY, TASER, PISTOL, armor(50) },
-			skins = { 284, 280, "lspd_officer_f" },
+			items = { BELT, EARPIECE, HANDCUFFS, FLASHLIGHT, NOTEBOOK, BREATHALYZER, MEGAPHONE, GPS, FIRST_AID,
+				NIGHTSTICK, PEPPER_SPRAY, TASER, PISTOL, MP5, SHOTGUN, armor(50) },
+			skins = { 284, unpack(OFFICERS) },
 		},
 		{
 			name = "Detective",
-			items = { BELT, radio, EARPIECE, badge("LSPD Detective"), HANDCUFFS, FLASHLIGHT, NOTEBOOK, GLOVES, SIREN,
+			items = { BELT, EARPIECE, HANDCUFFS, FLASHLIGHT, NOTEBOOK, GLOVES, SIREN,
 				DRONE, CAMERA, TASER, PISTOL, SILENCED_PISTOL, armor(50) },
 			skins = { "lspd_detective_m", "lspd_detective_f", 163, 164, 165, 166, 141, 148, 150 },
 		},
 		{
 			name = "Supervisor",
-			items = { BELT, radio, EARPIECE, badge("LSPD Supervisor"), HANDCUFFS, FLASHLIGHT, NOTEBOOK, MEGAPHONE, FIRST_AID,
+			items = { BELT, EARPIECE, HANDCUFFS, FLASHLIGHT, NOTEBOOK, MEGAPHONE, FIRST_AID,
 				NIGHTSTICK, PEPPER_SPRAY, TASER, PISTOL, MP5, M4, armor(75) },
-			skins = { 280, 281, 265, 266, 267, "lspd_officer_f" },
+			skins = OFFICERS,
 		},
 		{
 			name = "S.W.A.T.",
-			items = { BELT, radio, EARPIECE, GAS_MASK, HANDCUFFS, FLASHBANG, SNAKE_CAM,
+			items = { BELT, EARPIECE, GAS_MASK, HANDCUFFS, FLASHBANG, SNAKE_CAM,
 				TEAR_GAS, TASER, MP5, M4, SHOTGUN, SNIPER, armor(100), DOOR_RAM, RIOT_SHIELD },
-			skins = { 285, "lspd_swat_f" },
+			skins = { "lspd_swat_black", "lspd_swat_green", "lspd_swat_f" },
 		},
 		{
 			name = "Command Staff",
-			items = { BELT, radio, EARPIECE, badge("LSPD Command Staff"), HANDCUFFS, FLASHLIGHT, NOTEBOOK, MEGAPHONE, DRONE, TASER, PISTOL, SHOTGUN, armor(50) },
+			items = { BELT, EARPIECE, HANDCUFFS, FLASHLIGHT, NOTEBOOK, MEGAPHONE, DRONE, TASER, PISTOL, SHOTGUN, armor(50) },
 			skins = { "lspd_command_m", "lspd_command_f", 165, 166, 141, 150 },
 		},
 	}
@@ -112,31 +116,11 @@ local RANKS = {
 	{ name = "Cadet", wage = 500, packages = { "Cadet" }, permissions = {} },
 }
 
-local function poll(sql, ...)
-	local query = dbQuery(exports.mysql:getConn("mta"), sql, ...)
-	return query and dbPoll(query, 10000) or {}
-end
-
--- The radios of the packages are tuned to a channel that only the LSPD can hear.
-local function getChannel()
-	local own = poll("SELECT `frequency` FROM `restricted_freqs` WHERE `limitedto` = ? ORDER BY `id` LIMIT 1", FACTION)
-	if own[1] and tonumber(own[1].frequency) then
-		return tonumber(own[1].frequency), true
-	end
-	for _, channel in ipairs(CHANNELS) do
-		if #poll("SELECT `id` FROM `restricted_freqs` WHERE `frequency` = ?", channel) == 0 then
-			return channel, false
-		end
-	end
-	return CHANNELS[1], true
-end
-
 addCommandHandler("setuplspd", function(player, commandName, option)
 	if getElementData(player, "loggedin") ~= 1 or not exports.integration:isPlayerScripter(player) then
 		return
 	end
-	local channel, isReserved = getChannel()
-	local packages, allowed = getPackages({ item = 6, value = channel }), {}
+	local packages, allowed = getPackages(), {}
 	for _, package in ipairs(packages) do
 		for _, entry in ipairs(package.items) do
 			table.insert(allowed, entry.armor and armor(100) or entry)
@@ -154,12 +138,6 @@ addCommandHandler("setuplspd", function(player, commandName, option)
 		packages = packages,
 		allowed = allowed,
 		locations = LOCATIONS,
-		onDone = function()
-			if not isReserved then
-				dbExec(exports.mysql:getConn("mta"), "INSERT INTO `restricted_freqs` SET `frequency` = ?, `limitedto` = ?, `addedby` = ?",
-					channel, FACTION, tonumber(getElementData(player, "account:id")) or 0)
-			end
-			outputChatBox("The radios are on channel " .. channel .. ", only the LSPD can hear it.", player, 255, 194, 14)
-		end,
+		notFromDuty = NOT_FROM_DUTY,
 	}, option and option:lower())
 end, false, false)
