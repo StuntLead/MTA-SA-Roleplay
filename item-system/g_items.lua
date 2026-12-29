@@ -113,7 +113,7 @@ g_items = {
 	[108] = { "Pancake", "Yummy, a pancake!.", 1, 2222, 0, 0, 0, 0.07, weight = 0.5 }, -- 108
 	[109] = { "Fruit", "Yummy, healthy food!.", 1, 2222, 0, 0, 0, 0.07, weight = 0.35 }, -- 109
 	[110] = { "Vegetable", "Yummy, healthy food!.", 1, 2222, 0, 0, 0, 0.07, weight = 0.35  }, -- 110
-	[111] = { "Portable GPS", "A GPS, also contains recent maps.", 6, 1210, 270, 0, 0, 0.1, weight = 0.3 }, -- 111
+	[111] = { "Portable GPS", "A GPS, also contains recent maps. Shows your location at the top left.", 6, 1210, 270, 0, 0, 0.1, weight = 0.3 }, -- 111
 	[112] = { "San Andreas Highway Patrol badge", "#v", 10, 1581, 270, 270, 0, 0, weight = 0.3 }, -- 142
 	[113] = { "Pack of Glowsticks", "Pack with #v glowsticks in it, from the brand 'Friday'.", 6, 1210, 270, 0, 0, 0.1, weight = function(v) return v * 0.2 end }, -- 113
 	[114] = { "Vehicle Upgrade", "#v", 4, 1271, 0, 0, 0, 0.285, weight = 1.5 }, -- 114
@@ -167,7 +167,7 @@ g_items = {
 	[147] = { "Wallpaper", "For retexturing your interior.", 4, 2894, 0, 0, 0, -0.01, weight = 0.01 }, --147
 	[148] = { "Open Carry Weapon License", "A firearm permit which allows a person to openly carry a firearm.", 10, 1581, 270, 270, 0, 0, weight = 0.3 },
 	[149] = { "Concealed Carry Weapon License - LSPD", "A firearm permit which allows the concealment of a firearm, issued by LSPD.", 10, 1581, 270, 270, 0, 0, weight = 0.3 },
-	[150] = { "ATM Card", "A plastic card used to make transactions with a very limited amount per day from an automatic teller machine (ATM).", 10, 1581, 270, 270, 0, 0, weight = 0.1 },
+	[150] = { "Bank Card", "A card of the Bank of Los Santos, for ATMs, fuel stations and shops.", 10, 1581, 270, 270, 0, 0, weight = 0.1 },
 	[151] = { "Lift Remote", "A remote device for a vehicle lift.", 2, 364, 0, 0, 0, 0.05, weight = 0.3 },
 	[152] = { "San Andreas Identification Card", "A sleek plastic Identification Card.", 10, 1581, 270, 270, 0, 0, weight = 0.1 },
 	[153] = { "Driver's License - Motorbike", "A Los Santos driving license.", 10, 1581, 270, 270, 0, 0, weight = 0.1 },
@@ -299,6 +299,8 @@ g_items = {
 	[278] = { "Police Drone", "A small drone with a camera and a searchlight, in its case. Battery: #v%", 7, 1210, 270, 0, 0, 0.1, weight = 1.5 },
 	[279] = { "Fun Pier Ticket", "Good for one ride: #v", 10, 1581, 270, 270, 0, 0, weight = 0.01 },
 	[280] = { "Fun Pier Day Pass", "All rides at the Santa Maria Fun Pier until #v. Issued to #w.", 10, 1581, 270, 270, 0, 0, weight = 0.01, hideItemValue = true }, -- value = until;name;until as a number
+	[281] = { "VIP Airport Card", "The golden member card of the Los Santos VIP Airport. Member: #v", 10, 1581, 270, 270, 0, 0, weight = 0.01 },
+	[282] = { "San Andreas Law Book", "All laws of San Andreas, with their articles and punishments.", 5, 2824, 0, 0, 0, -0.01, weight = 0.3 },
 	[284] = { "ANPR System", "Automatic NumberPlate Recognition.", 4, 367, 270, 270, 0, 0, weight = 0.1},
 }
 

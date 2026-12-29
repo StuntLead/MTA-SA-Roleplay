@@ -98,7 +98,7 @@ local function getID(element)
 	elseif getElementParent(getElementParent(element)) == getResourceRootElement(getResourceFromName("item-world")) then -- World Item
 		return getElementData(element, "id")
 	elseif getElementType(element) == "object" then -- Safe
-		return getElementDimension(element)
+		return getElementData(element, "safe:property") or getElementDimension(element) -- a house with real rooms has no dimension of its own
 	elseif getElementType(element) == "ped" then -- Ped
 		return getElementData(element, "dbid")
 	elseif getElementType(element) == "interior" then

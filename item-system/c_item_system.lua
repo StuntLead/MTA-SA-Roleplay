@@ -670,7 +670,7 @@ function useItem(itemSlot)
 		elseif (itemID==45) or (itemID==46) or (itemID==47) or (itemID==66) then
 			exports.hud:sendBottomNotification(source, "Item Usage", "Right click a player to use this item.")
 			return
-		elseif (itemID==50) or (itemID==51) or (itemID==52) then
+		elseif (itemID==50) or (itemID==51) or (itemID==52) or (itemID==282) then
 			triggerServerEvent("useItem", localPlayer, itemSlot, additional)
 			hideInventory()
 		elseif (itemID==53) then -- Breathalizer
@@ -688,7 +688,7 @@ function useItem(itemSlot)
 				end, 15000, 1
 			)]]
 		elseif (itemID==61) then -- Emergency Light Becon
-			exports.hud:sendBottomNotification(localPlayer, "Item Usage", "Put it in your car inventory and press 'P' to toggle it.")
+			exports.hud:sendBottomNotification(localPlayer, "Item Usage", "Put it in the inventory of your vehicle. Tap the horn for the strobe lights, press 'P' for flashing headlights.")
 			return
 		elseif (itemID==62) then
 			setTimer(
@@ -746,7 +746,7 @@ function useItem(itemSlot)
 			if info and info[1] == '46' then
 				exports.hud:sendBottomNotification(localPlayer, itemName, "Scroll to your parachute while in the air to use it.")
 			elseif info and info[1] == '2' then
-				triggerEvent("golf:start", root)
+				exports.hud:sendBottomNotification(localPlayer, itemName, "Golf is played at the Verdant Isle Golf Club. /golf shows the way.")
 			else
 				setClipboard(info[2])
 				exports.hud:sendBottomNotification(localPlayer, itemName, "Copied the weapon serial to your clipboard!")
@@ -804,9 +804,9 @@ function useItem(itemSlot)
 		elseif (itemID==150) then -- ATM card
 			local itemExploded = explode(";", itemValue )
 			if tonumber( itemExploded[2] ) > 0 then
-				exports.hud:sendBottomNotification(localPlayer, g_items[itemID][1] , "Card Number: '"..itemExploded[1].."', Owner: '"..tostring(exports.cache:getCharacterNameFromID(itemExploded[2])):gsub("_", " ").."'. Drag & Drop to a nearby ATM Machine.")
+				exports.hud:sendBottomNotification(localPlayer, g_items[itemID][1] , "Card Number: '"..itemExploded[1].."', Owner: '"..tostring(exports.cache:getCharacterNameFromID(itemExploded[2])):gsub("_", " ").."'. Right click on an ATM to use it.")
 			else
-				exports.hud:sendBottomNotification(localPlayer, g_items[itemID][1] , "Card Number: '"..itemExploded[1].."', Owner: '"..tostring(exports.cache:getBusinessNameFromID(math.abs(itemExploded[2]))).."'. Drag & Drop to a nearby ATM Machine.")
+				exports.hud:sendBottomNotification(localPlayer, g_items[itemID][1] , "Card Number: '"..itemExploded[1].."', Owner: '"..tostring(exports.cache:getBusinessNameFromID(math.abs(itemExploded[2]))).."'. Right click on an ATM to use it.")
 			end
 			return
 		elseif (itemID==152) then -- ID card

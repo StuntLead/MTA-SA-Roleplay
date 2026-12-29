@@ -174,3 +174,28 @@ function formatTime(seconds)
 	end
 	return table.concat(parts, " ")
 end
+
+-- What the law book allows for these articles, as in getLawLimits of the item-system. Or nil and the reason why it isn't possible.
+function getSentenceLimits(numbers)
+	local limits, problem = exports["item-system"]:getLawLimits("arrest", numbers)
+	if limits then
+		limits.fine = { math.min(limits.fine[1], MAX_FINE), math.min(limits.fine[2], MAX_FINE) }
+	end
+	return limits, problem
+end
+
+-- Why this punishment doesn't fit the law book, or nil. Without a fine it's a change of an old sentence: then only the longest
+-- time counts, because a part of it is served already.
+function getSentenceProblem(numbers, minutes, fine)
+	local limits, problem = getSentenceLimits(numbers)
+	if not limits then
+		return problem
+	elseif minutes > limits.jail[2] then
+		return "The longest time for these articles is " .. formatTime(limits.jail[2] * 60) .. "."
+	elseif fine and minutes < limits.jail[1] then
+		return "The shortest time for these articles is " .. formatTime(limits.jail[1] * 60) .. "."
+	elseif fine and (fine < limits.fine[1] or fine > limits.fine[2]) then
+		return ("The fine has to be from $%s to $%s for these articles."):format(
+			exports.global:formatMoney(limits.fine[1]), exports.global:formatMoney(limits.fine[2]))
+	end
+end

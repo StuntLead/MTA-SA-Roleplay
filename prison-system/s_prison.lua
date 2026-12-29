@@ -313,6 +313,11 @@ local function isValidText(officer, charges)
 	return true
 end
 
+local function isWithinLaw(officer, numbers, minutes, fine)
+	local problem = getSentenceProblem(numbers, minutes, fine)
+	return not problem or refuse(officer, problem)
+end
+
 local function takeFine(officer, player, prisoner, amount)
 	if amount <= 0 then
 		return
@@ -396,15 +401,20 @@ local function canLockUp(officer, player, area)
 	return true
 end
 
--- Puts somebody who was on the run back into a cell. The rest of their time goes on, with something on top for the escape.
-local function bringBack(officer, player, prisoner, cell, extraMinutes, charges, fine)
+-- Puts somebody who was on the run back into a cell. The rest of their time goes on, with something on top for the new articles.
+local function bringBack(officer, player, prisoner, cell, extraMinutes, numbers, note, fine)
 	prisoner.time = getTime() + prisoner.left + extraMinutes * 60
 	prisoner.left = nil
 	prisoner.cell = cell
 	prisoner.by = tostring(getElementData(officer, "account:username"))
 	prisoner.fine = prisoner.fine + fine
-	if charges ~= "" then
-		prisoner.charges = (prisoner.charges .. (prisoner.charges ~= "" and "; " or "") .. charges):sub(1, MAX_CHARGES_LENGTH)
+	if #numbers > 0 or note ~= "" then
+		local allNumbers, oldNote = exports["item-system"]:readCharges(prisoner.charges)
+		for _, number in ipairs(numbers) do
+			table.insert(allNumbers, number)
+		end
+		local allNotes = oldNote .. (oldNote ~= "" and note ~= "" and "; " or "") .. note
+		prisoner.charges = exports["item-system"]:getCharges(allNumbers, allNotes):sub(1, MAX_CHARGES_LENGTH)
 	end
 	execute("DELETE FROM prison_escapes WHERE charid = ?", prisoner.charid)
 	execute("UPDATE jailed SET jail_time = ?, updatedBy = ?, charges = ?, cell = ?, fine = ? WHERE charid = ?",
@@ -417,11 +427,15 @@ local function bringBack(officer, player, prisoner, cell, extraMinutes, charges,
 	writeLog(officer, prisoner, "Back in jail after an escape.")
 end
 
--- The target is a player, or the name of a character who is offline.
+-- The target is a player, or the name of a character who is offline. The numbers are articles of the law book.
 addEvent("prison:add", true)
-addEventHandler("prison:add", resourceRoot, function(target, cell, minutes, charges, fine)
+addEventHandler("prison:add", resourceRoot, function(target, cell, minutes, numbers, note, fine)
 	local officer, area = getOfficer(true)
-	if not officer or not isValidCell(officer, cell, area) or not isValidText(officer, charges) then
+	if not officer or type(numbers) ~= "table" or type(note) ~= "string" or not isValidCell(officer, cell, area) then
+		return
+	end
+	local charges = exports["item-system"]:getCharges(numbers, note)
+	if not isValidText(officer, charges) then
 		return
 	end
 	if type(fine) ~= "number" or fine % 1 ~= 0 or fine < 0 or fine > MAX_FINE then
@@ -435,14 +449,16 @@ addEventHandler("prison:add", resourceRoot, function(target, cell, minutes, char
 		end
 		local prisoner = prisoners[charid]
 		if prisoner and prisoner.left then
-			if minutes ~= 0 and not isValidTime(officer, minutes) then
+			-- Without new articles only the rest of the old time goes on.
+			local hasNothingNew = minutes == 0 and fine == 0 and #numbers == 0
+			if not hasNothingNew and not (isValidTime(officer, minutes) and isWithinLaw(officer, numbers, minutes, fine)) then
 				return
 			end
-			bringBack(officer, target, prisoner, cell, minutes, charges, fine)
+			bringBack(officer, target, prisoner, cell, minutes, numbers, note, fine)
 			sendList(officer)
 			return
 		end
-		if not isValidTime(officer, minutes) then
+		if not isValidTime(officer, minutes) or not isWithinLaw(officer, numbers, minutes, fine) then
 			return
 		elseif prisoner or saving[charid] then
 			return refuse(officer, "This player is already serving a sentence, use update prisoner instead.")
@@ -464,7 +480,7 @@ addEventHandler("prison:add", resourceRoot, function(target, cell, minutes, char
 	elseif type(target) == "string" then
 		if not pd_offline_jail and not exports.integration:isPlayerTrialAdmin(officer) then
 			return refuse(officer, "Only an admin can jail somebody who is offline.")
-		elseif not isValidTime(officer, minutes) then
+		elseif not isValidTime(officer, minutes) or not isWithinLaw(officer, numbers, minutes, fine) then
 			return
 		end
 		local name = target:gsub("^%s+", ""):gsub("%s+$", ""):gsub(" ", "_")
@@ -506,11 +522,16 @@ end
 
 -- Without minutes the time stays as it is.
 addEvent("prison:change", true)
-addEventHandler("prison:change", resourceRoot, function(charid, cell, minutes, charges)
+addEventHandler("prison:change", resourceRoot, function(charid, cell, minutes, numbers, note)
 	local officer, prisoner, player, area = getListed(true, charid)
-	if not officer then
+	if not officer or type(numbers) ~= "table" or type(note) ~= "string" then
 		return
-	elseif prisoner.left then
+	end
+	local charges = exports["item-system"]:getCharges(numbers, note)
+	local oldNumbers = exports["item-system"]:readCharges(prisoner.charges)
+	-- Sentences from before the law book have no articles, and nothing to compare the time with.
+	local needsLaw = (minutes or charges ~= prisoner.charges) and (#numbers > 0 or #oldNumbers > 0)
+	if prisoner.left then
 		return refuse(officer, "This prisoner is on the run. Catch them first.")
 	elseif not isCloseTo(officer, player) then
 		return refuse(officer, "You must be near this prisoner to update them.")
@@ -519,6 +540,8 @@ addEventHandler("prison:change", resourceRoot, function(charid, cell, minutes, c
 	elseif charges ~= prisoner.charges and not isValidText(officer, charges) then
 		return
 	elseif minutes and not isValidTime(officer, minutes) then
+		return
+	elseif needsLaw and not isWithinLaw(officer, numbers, minutes or math.floor(getTimeLeft(prisoner) / 60)) then
 		return
 	end
 
@@ -549,7 +572,7 @@ addEventHandler("prison:return", resourceRoot, function(charid, cell)
 	elseif not player then
 		return refuse(officer, "This prisoner isn't here.")
 	elseif isValidCell(officer, cell, area) and canLockUp(officer, player, area) then
-		bringBack(officer, player, prisoner, cell, 0, "", 0)
+		bringBack(officer, player, prisoner, cell, 0, {}, "", 0)
 		sendList(officer)
 	end
 end)

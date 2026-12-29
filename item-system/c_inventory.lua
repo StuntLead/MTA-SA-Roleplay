@@ -191,6 +191,9 @@ function getImage( itemID, itemValue )
 			else
 				return ":"..res_name.."/images/147.png"
 			end
+		elseif itemID == 150 then -- Bank card: normal, gold or black
+			local kind = tonumber(tostring(itemValue):match("^[^;]*;[^;]*;(%d)")) or 1
+			return ":"..res_name.."/images/150_" .. (kind == 2 and 2 or kind == 3 and 3 or 1) .. ".png"
 		elseif itemID == 152 or itemID == 133 or itemID == 153 or itemID == 154 or itemID == 155 then -- Cards
 			return ":"..res_name.."/images/149.png"
 		elseif itemID == 162 or itemID == 219 or itemID == 220 or itemID == 221 then
@@ -245,7 +248,7 @@ local function getOverlayText( itemID, itemValue, metadata, isGrouped )
 	elseif itemID == 134 then -- Money
 		text = "$"..exports.global:formatMoney(itemValue)
 	elseif itemID == 150 then -- ATM Card
-		text = g_items[itemID][1]
+		text = "Bank Card"
 	elseif itemID == 152 then -- ID Card
 		text = "ID Card"
 	elseif itemID == 133 then

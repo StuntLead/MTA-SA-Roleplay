@@ -318,6 +318,7 @@ g_shops = {
 			name = "Books",
 			{ name = "City Guide", description = "A small city guide booklet.", price = 15, itemID = 18 },
 			{ name = "Los Santos Highway Code", description = "A paperback book.", price = 10, itemID = 50 },
+			{ name = "San Andreas Law Book", description = "All laws of San Andreas, with their articles and punishments.", price = 25, itemID = 282 },
 			{ name = "Chemistry 101", description = "A hardback academic book.", price = 20, itemID = 51 },
 			{ name = "Blank Book", description = "A hardcover book with nothing written in it.", price = 40, itemID = 178, itemValue = "New Book"},
 		}

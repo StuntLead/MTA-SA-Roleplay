@@ -118,7 +118,7 @@ function changeLock(thePlayer)
 				outputChatBox( "This is only a temporary vehicle.", thePlayer, 255, 0, 0 )
 			end
 		else
-			local dbid, entrance, exit, interiortype = exports.interior_system:findProperty( thePlayer )
+			local dbid, entrance, exit, interiortype = exports.interior_system:findPropertyHere( thePlayer )
 			if dbid > 0 then
 				if interiortype == 2 then
 					outputChatBox( "This is a government property.", thePlayer, 255, 0, 0 )

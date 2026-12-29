@@ -428,6 +428,9 @@ function useItem(itemSlot, additional)
 			local bookName = "PDmanual"
 			triggerEvent('sendAme', source, "reads ".. bookTitle ..".")
 			triggerClientEvent( source, "showBook", source, bookName, bookTitle )
+		elseif (itemID==282) then -- law book
+			triggerEvent('sendAme', source, "reads the San Andreas Law Book.")
+			triggerClientEvent( source, "lawbook:open", resourceRoot )
 		elseif (itemID==54) then -- GHETTOBLASTER
 			triggerEvent('sendAme', source, "places a ghettoblaster on the ground.")
 			local x, y, z = unpack(additional)
@@ -755,6 +758,8 @@ function useItem(itemSlot, additional)
 			outputChatBox("Stand at the locked door of a burning building and press E to break it open.", source, 255, 194, 14)
 		elseif itemID == 279 or itemID == 280 then
 			outputChatBox("Keep it in your pocket and take a seat on a ride at the Santa Maria Fun Pier.", source, 255, 194, 14)
+		elseif itemID == 281 then
+			outputChatBox("The security of the Los Santos VIP Airport knows you. The reception there tells you how long your membership is paid.", source, 255, 194, 14)
 		elseif itemID == 278 then
 			local police = getResourceFromName("pd-system")
 			if police and getResourceState(police) == "running" then

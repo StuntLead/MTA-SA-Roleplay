@@ -15,7 +15,7 @@ function clickSafe(button, state, absX, absY, wx, wy, wz, element)
 		local x, y, z = getElementPosition(localPlayer)
 		
 		if getDistanceBetweenPoints3D(x, y, z, wx, wy, wz) <= 3 then
-			local dimension = getElementDimension(getLocalPlayer())
+			local dimension = getElementData(element, "safe:property") or getElementDimension(getLocalPlayer())
 			if ( dimension < 19000 and ( hasItem(getLocalPlayer(), 5, dimension) or hasItem(getLocalPlayer(), 4, dimension) ) ) or ( dimension >= 20000 and hasItem(getLocalPlayer(), 3, dimension-20000) ) or ((getElementData(getLocalPlayer(),"admin_level") >= 2) and (getElementData(getLocalPlayer(),"duty_admin") == 1 )) then
 				showCursor(true)
 				ax = absX
