@@ -629,4 +629,81 @@
 	<file src="airport/models/va_wall3.dff" />
 	<file src="airport/models/va_workshop.col" />
 	<file src="airport/models/va_workshop.dff" />
+
+	<!-- Los Santos Observatory on Verdant Bluffs -->
+	<script src="observatory/g_observatory.lua" type="shared" />
+	<script src="observatory/inside/g_inside.lua" type="shared" />
+	<script src="observatory/g_sky.lua" type="shared" />
+	<script src="observatory/s_observatory.lua" type="server" />
+	<script src="observatory/inside/s_inside.lua" type="server" />
+	<script src="observatory/inside/s_setup.lua" type="server" />
+	<script src="observatory/c_sky_view.lua" type="client" />
+	<script src="observatory/c_telescope.lua" type="client" />
+	<script src="observatory/c_star_book.lua" type="client" />
+	<script src="observatory/c_place.lua" type="client" />
+	<script src="observatory/inside/c_paint.lua" type="client" />
+	<script src="observatory/inside/c_inside.lua" type="client" />
+	<script src="observatory/inside/c_show.lua" type="client" />
+	<script src="observatory/inside/c_exhibits.lua" type="client" />
+	<file src="observatory/inside/rooms.json" />
+	<file src="observatory/sounds/show.wav" />
+	<file src="observatory/models/ob_ceiling.col" />
+	<file src="observatory/models/ob_ceiling.dff" />
+	<file src="observatory/models/ob_fork.col" />
+	<file src="observatory/models/ob_fork.dff" />
+	<file src="observatory/models/ob_gate.col" />
+	<file src="observatory/models/ob_pier.col" />
+	<file src="observatory/models/ob_pier.dff" />
+	<file src="observatory/models/ob_rooms.col" />
+	<file src="observatory/models/ob_tube.col" />
+	<file src="observatory/models/ob_tube.dff" />
+	<file src="observatory/models/observatory.txd" />
+	<file src="observatory/shaders/dome.fx" />
+	<file src="observatory/shaders/paint.fx" />
+	<file src="observatory/shaders/picture.fx" />
+	<file src="observatory/shaders/plate.fx" />
+	<file src="observatory/shaders/sky_dome.fx" />
+	<file src="observatory/shaders/slit.fx" />
+	<file src="observatory/pictures/rooms/board.jpg" />
+	<file src="observatory/pictures/rooms/carpet.jpg" />
+	<file src="observatory/pictures/rooms/carpetr.jpg" />
+	<file src="observatory/pictures/rooms/ceild.jpg" />
+	<file src="observatory/pictures/rooms/doors.jpg" />
+	<file src="observatory/pictures/rooms/gravity.jpg" />
+	<file src="observatory/pictures/rooms/marble.jpg" />
+	<file src="observatory/pictures/rooms/marbled.jpg" />
+	<file src="observatory/pictures/rooms/menu.jpg" />
+	<file src="observatory/pictures/rooms/oak.jpg" />
+	<file src="observatory/pictures/rooms/plain.png" />
+	<file src="observatory/pictures/rooms/slat.jpg" />
+	<file src="observatory/pictures/rooms/solar.jpg" />
+	<file src="observatory/pictures/rooms/space.jpg" />
+	<file src="observatory/pictures/rooms/studio.jpg" />
+	<file src="observatory/pictures/rooms/view_day.jpg" />
+	<file src="observatory/pictures/rooms/view_night.jpg" />
+	<file src="observatory/shaders/planet.fx" />
+	<file src="observatory/shaders/sky.fx" />
+	<file src="observatory/shaders/wall_light.fx" />
+	<file src="observatory/pictures/andromeda.png" />
+	<file src="observatory/pictures/comet.png" />
+	<file src="observatory/pictures/crab.png" />
+	<file src="observatory/pictures/earth.jpg" />
+	<file src="observatory/pictures/eyepiece.png" />
+	<file src="observatory/pictures/glow.png" />
+	<file src="observatory/pictures/jupiter.jpg" />
+	<file src="observatory/pictures/mars.jpg" />
+	<file src="observatory/pictures/mercury.jpg" />
+	<file src="observatory/pictures/moon.jpg" />
+	<file src="observatory/pictures/neptune.jpg" />
+	<file src="observatory/pictures/orion.png" />
+	<file src="observatory/pictures/pleiades.png" />
+	<file src="observatory/pictures/ring.png" />
+	<file src="observatory/pictures/saturn.jpg" />
+	<file src="observatory/pictures/sign.png" />
+	<file src="observatory/pictures/sky.jpg" />
+	<file src="observatory/pictures/station.png" />
+	<file src="observatory/pictures/sun.jpg" />
+	<file src="observatory/pictures/uranus.jpg" />
+	<file src="observatory/pictures/venus.jpg" />
+	<file src="observatory/pictures/whirlpool.png" />
 </meta>

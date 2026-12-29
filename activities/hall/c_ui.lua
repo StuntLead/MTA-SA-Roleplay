@@ -85,12 +85,12 @@ function SportUI.area(x, y, width, height, action)
 	return cursorX >= x and cursorX < x + width and cursorY >= y and cursorY < y + height
 end
 
--- style: "main", "coral" (the same for golf), "chosen" or nothing
+-- style: "main", "coral" (the same for golf), "gold" (for the observatory), "chosen" or nothing
 function SportUI.button(text, x, y, width, height, action, style, size)
 	local isHovered = SportUI.area(x, y, width, height, action)
-	local isMain = style == "main" or style == "coral"
+	local isMain = style == "main" or style == "coral" or style == "gold"
 	if isMain then
-		SportUI.box(x, y, width, height, style == "main" and SportUI.PINK or SportUI.CORAL, isHovered and 255 or 215)
+		SportUI.box(x, y, width, height, style == "main" and SportUI.PINK or style == "coral" and SportUI.CORAL or SportUI.GOLD, isHovered and 255 or 215)
 	else
 		SportUI.box(x, y, width, height, SportUI.WHITE, isHovered and 48 or 22)
 	end
