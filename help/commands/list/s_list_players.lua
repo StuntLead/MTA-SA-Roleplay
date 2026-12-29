@@ -13,7 +13,10 @@ add("factions", "Controls", { { "", "", "Opens or closes the menu of your factio
 add("modloader", "Controls", { { "", "", "Shows which vehicles are replaced by the server, to turn them off or on for yourself.", key = "F4" } })
 add("language-system", "Controls", { { "", "", "Opens your languages. You choose the language you speak there.", key = "F6" } })
 add("apps", "Controls", { { "", "", "Opens the player applications.", key = "F7", access = "trial supporter" } })
-add("account", "Controls", { { "", "", "Opens the main menu, with your settings, your characters and more.", key = "F10" } })
+add("account", "Controls", {
+	{ "", "", "Opens the main menu, with your settings, your characters and more.", key = "F10" },
+	{ "", "", "After choosing a character: starts at the chosen place. The arrow keys change the place. The last location is only there for 30 minutes after you leave.", key = "Enter" },
+})
 add("scoreboard", "Controls", {
 	{ "", "", "Shows who is online, with their ID and ping. Keep it pressed. The mouse wheel scrolls.", key = "Tab" },
 })
@@ -87,6 +90,9 @@ add("activities", "Controls", {
 	{ "", "", "On a ride of the Fun Pier: hands up while you hold it.", key = "Space" },
 	{ "", "", "On a ride of the Fun Pier: changes the view.", key = "V" },
 	{ "", "", "In a bumper car of the Fun Pier: drives it.", key = "W A S D" },
+	{ "", "", "At a pool table: opens or joins a game, or takes your shot. The keys for playing are shown on the screen.", key = "E" },
+	{ "", "", "In Strike & Cue: at the desk it opens or joins a bowling game, on your lane it takes a ball when it is your turn.", key = "E" },
+	{ "", "", "At an arcade machine in Strike & Cue: starts a game. The keys for playing are shown on the screen.", key = "E" },
 })
 add("death", "Controls", { { "", "", "Shows the names on the graves at the graveyard. Keep it pressed.", key = "Left Alt" } })
 add("roadblock-system", "Controls", {
@@ -234,8 +240,13 @@ add("npc", "Properties", {
 })
 add("job-system-trucker", "Properties", { { "ordersupplies", "[money]", "Orders supplies for the business you are in, a trucker brings them." } })
 add("texture-system", "Properties", { { "texlist", "", "Opens the textures of the property you are in, to change its walls, floors and more. You need the key. Lead Admins and scripters on duty don't." } })
-add("gate-manager", "Properties", { { "gate", "[code]", "Opens or closes the gates close to you. The code is only for gates with a password. Clicking the gate works too." } })
+add("gate-manager", "Properties", { { "gate", "[code]", "Opens or closes the gates close to you. The code is only for gates with a password. Clicking the gate works too. At the mansion above the Vinewood Sign it opens the gate and the doors, from the outside only for the owner." } })
 add("realtime-system", "Properties", { { "settime", "[day or night]", "Makes the inside of a property lighter or darker for you." } })
+add("bank", "Items", {
+	{ "", "", "On an ATM: puts in your bank card. Type your PIN to take money out, pay it in or send it.", key = "Right click" },
+	{ "", "", "At the bank in Rodeo: goes in and out, talks to the people of the bank (money, cards, loans, deposit boxes), opens doors, and opens your deposit box at the table in the vault.", key = "E" },
+	{ "", "", "At the stock exchange near Pershing Square: goes in and out, trades shares at a broker or a desk, rings the opening bell, and touches the golden bull. The phone has the app 'Stocks'.", key = "E" },
+})
 add("computers-system", "Properties", { { "ctl+alt+del", "", "Closes the window of a computer when it got stuck." } })
 add("sittablechairs", "Properties", { { "stand", "", "Stands up from your chair." } })
 add("freecam-tv", "Properties", { { "tv", "", "Watches the television broadcast, when there is one and you are in a property or have a portable TV." } })
@@ -365,8 +376,9 @@ add("event-system", "Misc", {
 	{ "passball", "", "Passes the ball in the direction you look." },
 	{ "dropball", "", "Drops the ball." },
 	{ "baskethelp", "", "Explains basketball, on the court." },
-	{ "golf", "", "Hits your golf ball. Hold a golf club and stand at the ball on the golf course." },
-	{ "resetgolf", "", "Removes your golf ball, so you can start again." },
+	{ "golf", "", "During a round of golf: shows or hides the scorecard. Otherwise: shows the way to the golf island." },
+	{ "mansion", "[open or alarm]", "For who has a key of the mansion above the Vinewood Sign: open lets guests in for a moment (only the owner), alarm turns the alarm on or off." },
+	{ "podium", "[text]", "At the microphone in the press room of the VIP airport: everybody in the building hears you." },
 })
 add("realism", "Misc", {
 	{ "setwalk setwalkingstyle", "[style ID]", "Changes how your character walks. /walklist shows the IDs." },
@@ -378,16 +390,18 @@ local EMERGENCY = "type:2 type:3 type:4"
 local ROADBLOCKS = "type:2 type:3 type:4 f:4 f:47 f:83 f:74"
 add("factions", "Factions", {
 	{ "faction", "", "Opens or closes the menu of your factions.", key = "F3", access = "faction" },
-	{ "setbudget", "[faction ID] [money]", "Pays money from the government to a faction.", access = "rank:3:15" },
-	{ "settax", "[0-30]", "Changes the tax on what people buy.", access = "rank:3:15" },
-	{ "setincometax", "[0-25]", "Changes the tax on wages.", access = "rank:3:15" },
-	{ "setwelfare", "[money]", "Changes how much people without a job get.", access = "rank:3:15" },
-	{ "govlicense", "[type] [business name]", "Makes a business license. Without anything behind it, it shows the types.", access = "rank:3:15" },
+	{ "setbudget", "[faction ID] [money]", "Pays money from the government to a faction.", access = "gov" },
+	{ "settax", "[0-30]", "Changes the tax on what people buy.", access = "gov" },
+	{ "setincometax", "[0-25]", "Changes the tax on wages.", access = "gov" },
+	{ "setwelfare", "[money]", "Changes how much people without a job get.", access = "gov" },
+	{ "govlicense", "[type] [business name]", "Makes a business license. Without anything behind it, it shows the types.", access = "gov" },
 })
 add("activities", "Misc", { { "parkmusic", "", "Turns the music of the Santa Maria Fun Pier off or on, only for you." } })
 add("activities", "Factions", {
-	{ "funpier", "[open or close]", "Shows how much the Santa Maria Fun Pier earned, and opens or closes it.", access = "rank:3:15 lead leadscripter" },
-	{ "casino", "[open or close]", "Shows how much the casino earned, and opens or closes it.", access = "rank:3:15 lead leadscripter" },
+	{ "funpier", "[open or close]", "Shows how much the Santa Maria Fun Pier earned, and opens or closes it.", access = "gov lead leadscripter" },
+	{ "vipairport", "", "Shows the members, the hangars and how much the VIP airport earned.", access = "gov lead leadscripter" },
+	{ "vipairport", "[give or remove] [player] [weeks]", "Gives or takes away the membership of the VIP airport for free.", access = "lead leadscripter" },
+	{ "casino", "[open or close]", "Shows how much the casino earned, and opens or closes it.", access = "gov lead leadscripter" },
 })
 add("duty", "Factions", { { "duty", "", "Goes on or off duty, at a duty point of your faction.", access = "faction" } })
 add("chat-system", "Factions", {
@@ -417,7 +431,7 @@ add("vehicle", "Factions", {
 	{ "fpark fvehpos", "", "Saves where a faction vehicle is parked. It comes back there.", access = "can:any:respawn_vehs" },
 })
 add("mdc", "Factions", {
-	{ "mdc", "", "Opens the police computer. Use it in a vehicle of your faction.", access = "faction" },
+	{ "mdc", "", "Opens the police computer: files with photos, 911 calls, live map and cameras. Use it in a vehicle of your faction. You need an account and must be on duty.", access = "faction" },
 	{ "apblist", "", "Shows or hides the list of wanted people and vehicles on your screen.", access = "type:2 type:3" },
 	{ "refreshpilotlicenses", "", "Loads the pilot licenses in the computer again.", access = "can:47:add_member trial scripter" },
 })
@@ -426,12 +440,13 @@ add("pd-system", "Factions", {
 	{ "checkcctv", "", "Opens the cameras of the LSPD: the CCTVs of the city and the speed cameras, drones, helicopters, body cams, the dash cams of patrol cars, and recordings. The mouse wheel zooms, the arrow keys go to the next camera. On duty only.", access = "f:1" },
 	{ "bodycam", "", "Turns your body cam on or off. Officers on duty can watch it live with /checkcctv, and save its last 3 minutes. On duty only.", access = "f:1" },
 	{ "", "", "Flies the police drone: use the item in your inventory, outside and on foot. The keys are shown on the screen, and Backspace sends it home. Officers on duty can watch it live with /checkcctv. On duty only.", key = "I", access = "f:1" },
+	{ "truck", "", "Folds the command truck of the LSPD out or in: mast, dish, steps, awning and the wider room. Stand next to it or sit in its Linerunner. On duty only, and it has to stand still. Inside, the E key opens each work place.", access = "f:1" },
 	{ "helicam", "", "Opens or closes the camera of an LSPD helicopter you sit in. It has a searchlight, reads plates and locks on a car or a person, which officers then see on their map. The keys are shown on the screen. A pilot who uses it flies with the autopilot. On duty only.", key = "H", access = "f:1" },
 	{ "", "", "Folds the riot barricade of the S.W.A.T. in or out: right-click the vehicle and choose it in the menu.", key = "M", access = "f:1" },
 	{ "", "", "Turns the microphone in front of the station on or off, while you stand behind it. Everybody on the plaza hears what you say.", key = "E", access = "f:1" },
 	{ "pdcodes", "", "Shows the radio codes of the police.", access = "f:1" },
 	{ "dispatch", "", "Opens the dispatch computer. You need a dispatch device.", access = "f:1 f:50" },
-	{ "ticket", "[vehicle ID]", "Writes a ticket for a player or a vehicle.", access = "f:1 f:2 f:50" },
+	{ "ticket", "[vehicle ID]", "Writes a ticket for a player or a vehicle. You choose the articles of the law book, which set the lowest and highest fine.", access = "f:1 f:2 f:50" },
 	{ "fingerprint", "[player]", "Takes the fingerprint of a player next to you.", access = "type:2" },
 	{ "emp", "[player]", "Stops the vehicle of a player, when it has an anti-theft system. For leaders who are on duty.", access = "type:2" },
 	{ "apb", "", "Shows who and what the police are looking for.", access = "type:2 type:3" },
