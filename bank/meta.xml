@@ -92,6 +92,7 @@
 
 	<export function="openBank" type="server" />
 	<export function="openStocks" type="client" />
+	<export function="getStockReport" type="client" />
 	<export function="playAtmInsert" type="server" />
 	<export function="getCardInfo" type="server" />
 	<export function="updateBankMoney" type="server" />

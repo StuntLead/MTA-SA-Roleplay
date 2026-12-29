@@ -295,11 +295,19 @@ end
 
 --Exported
 -- Puts a ready-made map (a file of this resource) on for everyone. A map that has this name already gets its contents.
-function placeReadyMap(player, name, path)
+-- dimension: for what is in an interior, or nothing to keep the one of the file. It is the ID of the property.
+function placeReadyMap(player, name, path, dimension)
 	local entries = readReadyMap(path)
 	if not entries then
 		answer(player, false, "The file of the map " .. name .. " couldn't be read.")
 		return false
+	end
+	if dimension then
+		for _, entry in ipairs(entries) do
+			if entry.kind == "object" and entry.interior ~= 0 then
+				entry.dimension = dimension
+			end
+		end
 	end
 
 	local function place(mapId, wasOn)

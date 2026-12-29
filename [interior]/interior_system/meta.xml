@@ -245,6 +245,8 @@
     <file src="library/pictures/172.jpg" download="false" />
     <file src="library/pictures/174.jpg" download="false" />
     <file src="library/pictures/175.jpg" download="false" />
+    <file src="library/pictures/176.jpg" download="false" />
+    <file src="library/pictures/177.jpg" download="false" />
 
     <min_mta_version server="1.3.4-0.00000"></min_mta_version>
 </meta>

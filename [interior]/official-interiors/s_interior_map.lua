@@ -184,7 +184,9 @@ interiors = {
 	[172] = { 47, 1573.4541015625, -2413.10546875, 13.60781288147, 270 , "Fitness Gym by Yest"  },
 	[173] = { 4, 1597, 1622, 13.60781288147, 10.8, "Jetbridge by Exciter"  },
 	[174] = { 4, 1345.7598, 1485.4551, 19.312, 0, "Outdoor Tent" },
-	[175] = { 3, 1481.4, -1790, 701, 270, "City Hall" } -- the rooms are models of gatekeepers-system/cityhall
+	[175] = { 3, 1481.4, -1790, 701, 270, "City Hall" }, -- the rooms are models of gatekeepers-system/cityhall
+	[176] = { 3, -2118, -1362.4, 901, 270, "San Interglobal" }, -- the rooms are made by san/building
+	[177] = { 3, -2100, -2198.5, 901, 0, "Los Santos Observatory" }, -- the rooms are made by activities/observatory/inside
 }
 
 

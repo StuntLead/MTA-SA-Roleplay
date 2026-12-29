@@ -51,7 +51,7 @@ InteriorList.GROUPS = {
 		{ 164, "Illegal casino" }, { 167, "Garden casino" },
 	} },
 	{ name = "Offices, lobbies and halls", interiors = {
-		{ 4, "Luxurious lobby", noPicture = true }, { 7, "Luxurious hallway", noPicture = true }, { 175, "City Hall, new" }, { 12, "City Hall, old" }, { 43, "Atrium" },
+		{ 4, "Luxurious lobby", noPicture = true }, { 7, "Luxurious hallway", noPicture = true }, { 175, "City Hall, new" }, { 176, "San Interglobal" }, { 177, "Observatory" }, { 12, "City Hall, old" }, { 43, "Atrium" },
 		{ 46, "Jefferson Motel" }, { 50, "Old bank, Palomino Creek" }, { 58, "Office" }, { 64, "Huge hotel" },
 		{ 65, "Driving school (DMV)" }, { 101, "Police station and bank" }, { 102, "Police station, corridors" }, { 103, "Police station, Fort Carson" },
 		{ 104, "Police station, Los Santos" }, { 120, "Library" }, { 122, "Office, two floors" }, { 138, "Police station by Alberto" },

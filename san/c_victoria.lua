@@ -10,6 +10,24 @@ setElementInterior(victoria, 3)
 setElementData( victoria, "talk", 1 )
 setElementData( victoria, "name", "Victoria Greene", false )
 
+-- Since /setupsan she works at the reception of the new tower (building/g_san.lua).
+local function moveToReception()
+	local property = SanHouse.getProperty()
+	if property then
+		local x, y, z, rotation = unpack(SanHouse.VICTORIA)
+		setElementInterior(victoria, SanHouse.INTERIOR)
+		setElementDimension(victoria, property)
+		setElementPosition(victoria, SanHouse.toWorld(1, x, y, z))
+		setPedRotation(victoria, rotation)
+	end
+end
+addEventHandler("onClientResourceStart", resourceRoot, moveToReception)
+addEventHandler("onClientElementDataChange", resourceRoot, function(key)
+	if source == resourceRoot and key == "san:property" then
+		moveToReception()
+	end
+end)
+
 local width, height = 150, 100
 local scrWidth, scrHeight = guiGetScreenSize()
 local x = scrWidth/2 - (width/2)

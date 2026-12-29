@@ -1,6 +1,55 @@
 <meta>
 	<info author="Express" type="script" description="SAN System"/>
-	
+
+	<!-- The tower, /setupsan builds it -->
+	<script src="building/g_san.lua" type="shared"/>
+	<script src="building/s_setup.lua" type="server"/>
+	<script src="building/c_models.lua" type="client"/>
+	<script src="building/c_paint.lua" type="client"/>
+	<script src="building/c_screens.lua" type="client"/>
+	<script src="building/c_land.lua" type="client"/>
+	<script src="building/c_rooms.lua" type="client"/>
+
 	<script src="c_victoria.lua" type="client"/>
 	<script src="s_victoria.lua" type="server"/>
+
+	<file src="building/rooms.json"/>
+	<file src="building/outside.json"/>
+	<file src="building/gates.json" download="false"/>
+	<file src="building/shaders/paint.fx"/>
+	<file src="building/shaders/picture.fx"/>
+	<file src="building/pictures/acou.jpg"/>
+	<file src="building/pictures/carpet.jpg"/>
+	<file src="building/pictures/carpetr.jpg"/>
+	<file src="building/pictures/ceil.jpg"/>
+	<file src="building/pictures/ceild.jpg"/>
+	<file src="building/pictures/city.jpg"/>
+	<file src="building/pictures/doors.png"/>
+	<file src="building/pictures/flags.png"/>
+	<file src="building/pictures/history.jpg"/>
+	<file src="building/pictures/logo.png"/>
+	<file src="building/pictures/marble.jpg"/>
+	<file src="building/pictures/marbled.jpg"/>
+	<file src="building/pictures/oak.jpg"/>
+	<file src="building/pictures/onair.png"/>
+	<file src="building/pictures/plain.png"/>
+	<file src="building/pictures/press.png"/>
+	<file src="building/pictures/slat.jpg"/>
+	<file src="building/pictures/studio.jpg"/>
+	<file src="building/pictures/tile.jpg"/>
+	<file src="building/pictures/wallb.jpg"/>
+	<file src="building/pictures/wallw.jpg"/>
+	<file src="building/models/san_ball.col"/>
+	<file src="building/models/san_board.col"/>
+	<file src="building/models/san_conf.col"/>
+	<file src="building/models/san_grand.col"/>
+	<file src="building/models/san_ground.col"/>
+	<file src="building/models/san_ground.dff"/>
+	<file src="building/models/san_ground.txd"/>
+	<file src="building/models/san_lobby.col"/>
+	<file src="building/models/san_news.col"/>
+	<file src="building/models/san_office.col"/>
+	<file src="building/models/san_outside.col"/>
+	<file src="building/models/san_tv.col"/>
+	<file src="building/models/san_vine.col"/>
 </meta>

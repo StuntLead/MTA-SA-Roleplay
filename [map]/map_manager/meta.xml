@@ -27,6 +27,8 @@
 	<file src="editor/maps/hospital_exterior.json" download="false" />
 	<file src="editor/maps/fire_station.json" download="false" />
 	<file src="editor/maps/sports_hall.json" download="false" />
+	<file src="editor/maps/san_exterior.json" download="false" />
+	<file src="editor/maps/san_interior.json" download="false" />
 
 	<export function="placeReadyMap" type="server" />
 	<export function="copyInteriorMap" type="server" />
