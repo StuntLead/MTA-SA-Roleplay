@@ -167,7 +167,7 @@ function importGates(prefixes, list, thePlayer)
 				id = id + 1
 			until not isTaken[id]
 			local gateID = id
-			local names, values = getGateColumns(gate)
+			local assignments, values = getGateAssignments(gate)
 			table.insert(values, creator)
 			table.insert(values, gateID)
 			dbQuery(function(added)
@@ -182,7 +182,7 @@ function importGates(prefixes, list, thePlayer)
 						.. (left > 0 and ", " .. left .. " were left out because there already is a gate" or "")
 						.. (failed > 0 and ", " .. failed .. " couldn't be saved" or "") .. ".")
 				end
-			end, connection, "INSERT INTO `gates` SET `" .. table.concat(names, "` = ?, `") .. "` = ?, `creator` = ?, `id` = ?", unpack(values))
+			end, connection, "INSERT INTO `gates` SET " .. assignments .. ", `creator` = ?, `id` = ?", unpack(values))
 		end
 	end, connection, "SELECT `id` FROM `gates`")
 	return true

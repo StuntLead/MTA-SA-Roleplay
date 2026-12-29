@@ -159,8 +159,8 @@ local function doesModelExist(model)
 	return object ~= false
 end
 
--- The columns and values of a gate, for the database.
-function getGateColumns(gate)
+-- What to save of a gate: the part of the query after SET, and its values.
+function getGateAssignments(gate)
 	local names = {
 		"objectID", "startX", "startY", "startZ", "startRX", "startRY", "startRZ", "endX", "endY", "endZ", "endRX", "endRY", "endRZ",
 		"gateType", "gateSecurityParameters", "autocloseTime", "movementTime", "objectInterior", "objectDimension",
@@ -172,12 +172,13 @@ function getGateColumns(gate)
 		gate.type, gate.code, math.floor(gate.closeAfter * 10 + 0.5), math.floor(gate.openingTime * 10 + 0.5), gate.interior, gate.dimension,
 		gate.note, gate.footRange, gate.carRange, 0,
 	}
-	-- Only gates with a sound have a value here.
-	if gate.sound ~= "none" then
-		table.insert(names, "sound")
-		table.insert(values, gate.sound)
+	local assignments = "`" .. table.concat(names, "` = ?, `") .. "` = ?"
+	-- Left out, the database would fill in a sound of its own.
+	if gate.sound == "none" then
+		return assignments .. ", `sound` = NULL", values
 	end
-	return names, values
+	table.insert(values, gate.sound)
+	return assignments .. ", `sound` = ?", values
 end
 
 local function finishSaving(thePlayer, gateID, isNew, saved)
@@ -221,8 +222,7 @@ addEventHandler("gates:save", resourceRoot, function(data)
 		return
 	end
 
-	local names, values = getGateColumns(gate)
-	local assignments = "`" .. table.concat(names, "` = ?, `") .. "` = ?" .. (gate.sound == "none" and ", `sound` = NULL" or "")
+	local assignments, values = getGateAssignments(gate)
 	local isNew = not gate.id
 	local sql
 	if isNew then

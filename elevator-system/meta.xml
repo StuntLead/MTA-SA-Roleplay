@@ -16,6 +16,8 @@
 	<export function="loadOneLift" type="server"/>
 	<script src="c_elevator_lift.lua" type="client" />
 
+	<script src="c_elevator_arrival.lua" type="client" />
+
 	<script src="s_elevator_import.lua" type="server" />
 	<export function="importLift" type="server"/>
 	<export function="importElevators" type="server"/>

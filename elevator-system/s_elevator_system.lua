@@ -286,6 +286,15 @@ end
 
 --MAXIME'S NEW  MELTHOD
 local elevatorTimer = {}
+
+-- Puts a player who just went through an elevator or a lift exactly on the floor there, see c_elevator_arrival.lua.
+function landPlayer(player, place)
+	if not isElementFrozen(player) then
+		triggerClientEvent(player, "elevator:arrive", resourceRoot, tonumber(place[INTERIOR_X]), tonumber(place[INTERIOR_Y]), tonumber(place[INTERIOR_Z]),
+			tonumber(place[INTERIOR_INT]), tonumber(place[INTERIOR_DIM]))
+	end
+end
+
 function enterElevator(goingin)
 	local pickup = source
 	local player = client
@@ -372,6 +381,7 @@ function enterElevator(goingin)
 			else
 				exports.interior_system:setPlayerInsideInterior(interiorElement, player, otherCP, movingInSameInt, pickup)
 			end
+			landPlayer(player, otherCP)
 			return true
 		else
 			outputChatBox("This elevator is locked.", player, 255, 0,0, true)

@@ -50,7 +50,7 @@ end
 
 local ELEVATORS = {
 	{ name = "The ambulance entrance", from = outside(1171.3, -1308.55, 14, 270), to = inside(1144, -1384.8, 1011, 0) },
-	{ name = "The door to the garden", from = outside(1173.2, -1361.4, 14, 270), to = inside(1121, -1373, 1011, 270) },
+	{ name = "The door to the garden", from = outside(1173.2, -1361.4, 14.24, 270), to = inside(1121, -1373, 1011, 270) },
 	{ name = "The way to the basement parking", from = outside(1141.6, -1330, 13.6, 90), to = inside(1123, -1383, 1001, 270), isForVehicles = true },
 }
 

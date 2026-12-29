@@ -2,11 +2,24 @@
 mysql = exports.mysql
 gates = { }
 
+-- Normal doors (1523 and 1569) that a setup command placed got the metal sound, although they should have none.
+local SILENT_DOORS = "UPDATE `gates` SET `sound` = NULL WHERE `sound` = 'metalgate' AND `objectID` IN (1523, 1569)"
+
 -- Gates saved before the 3D editor existed turn the opposite way of the opened rotation saved with them.
 -- They are marked in the database, so that they keep opening the way they always did.
 local migrations = {
 	"ALTER TABLE `gates` ADD `mirroredTurn` TINYINT NOT NULL DEFAULT 1;",
+	SILENT_DOORS,
 }
+
+-- The migrations run after the gates are loaded, so the first time the doors have to become silent here.
+local function silenceDoors(resourceName)
+	local connection = exports.mysql:getConn("mta")
+	local done = dbPoll(dbQuery(connection, "SELECT `migration` FROM `migrations` WHERE `resource` = ?", resourceName), -1)
+	if done and #done < #migrations then
+		dbPoll(dbQuery(connection, SILENT_DOORS), -1)
+	end
+end
 
 local function getMirroredRotation(closed, opened)
 	local turn = closed - opened
@@ -25,7 +38,9 @@ local function getMirroredRotation(closed, opened)
 end
 
 function startGateSystem(res)
-	exports.mysql:createMigrations(getResourceName(getThisResource()), migrations)
+	local resourceName = getResourceName(getThisResource())
+	silenceDoors(resourceName)
+	exports.mysql:createMigrations(resourceName, migrations)
 
 	local result = mysql:query("SELECT `id` FROM `gates` ORDER BY `id` ASC")
 	if (result) then

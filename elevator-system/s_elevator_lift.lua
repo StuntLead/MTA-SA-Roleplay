@@ -318,6 +318,7 @@ function enterLiftFloor(otherCP, movingInSameInt, pickup, floorNum)
 				end
 				exports.interior_system:setPlayerInsideInterior(interiorElement, player, otherCP, movingInSameInt, pickup)
 			end
+			landPlayer(player, otherCP)
 		end
 	end
 end
