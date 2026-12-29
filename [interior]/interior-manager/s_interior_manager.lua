@@ -232,7 +232,7 @@ function setInteriorFaction(thePlayer, cmd, ...)
 			return
 		end
 
-		local dbid, entrance, exit, interiorType, interiorElement = exports.interior_system:findProperty( thePlayer )
+		local dbid, entrance, exit, interiorType, interiorElement = exports.interior_system:findPropertyHere( thePlayer )
 		if not isElement(interiorElement) then
 			outputChatBox("No interior found here.", thePlayer, 255, 0, 0 )
 			return

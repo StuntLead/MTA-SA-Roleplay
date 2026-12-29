@@ -13,6 +13,7 @@ TYPE 0: House
 TYPE 1: Business
 TYPE 2: Government (Unbuyable)
 TYPE 3: Rentable
+TYPE 4: House (Real Rooms). You walk in through its doors. It has no other world inside, its exit is the spawn point.
 --]]
 
 local threads = { }
@@ -107,7 +108,9 @@ function loadOne( data, updatePlayers, massLoad )
 		setElementDimension( element, data.dimensionwithin )
 
 		-- set exit
-		exports.anticheat:setEld( element, "exit", { x=data.interiorx, y=data.interiory, z=data.interiorz, int=data.interior, dim=data.id, rot=data.angleexit, fee=0 }, 'all' )
+		local isRealRooms = data.type == 4
+		exports.anticheat:setEld( element, "exit", { x=data.interiorx, y=data.interiory, z=data.interiorz, int=isRealRooms and data.interiorwithin or data.interior,
+			dim=isRealRooms and data.dimensionwithin or data.id, rot=data.angleexit, fee=0 }, 'all' )
 		exports.anticheat:setEld( element, "status", { type=data.type, disabled=data.disabled == 1, locked=data.locked==1, owner=data.owner, cost=data.cost, supplies=data.supplies, faction=data.faction, furniture=data.furniture == 1, tokenUsed=data.tokenUsed == 1 }, 'all' )
 		exports.anticheat:setEld( element, "name", data.name, 'all' )
 		exports.anticheat:setEld( element, "address", data.address, 'all' ) --MS: Create and set elementData for Address from DB value

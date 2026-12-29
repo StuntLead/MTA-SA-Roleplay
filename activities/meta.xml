@@ -444,6 +444,91 @@
 	<file src="golf/models/golf_signs.dff" />
 
 	<!-- The mansion above the Vinewood Sign -->
+	<script src="mansion/g_mansion_data.lua" type="shared" />
+	<script src="mansion/g_mansion.lua" type="shared" />
+	<script src="mansion/s_mansion.lua" type="server" />
+	<script src="mansion/s_mansion_butler.lua" type="server" />
+	<script src="mansion/s_mansion_spots.lua" type="server" />
+	<script src="mansion/c_mansion.lua" type="client" />
+	<script src="mansion/c_mansion_doors.lua" type="client" />
+	<script src="mansion/c_mansion_effects.lua" type="client" />
+	<script src="mansion/c_mansion_land.lua" type="client" />
+	<script src="mansion/c_mansion_cinema.lua" type="client" />
+	<script src="mansion/c_mansion_view.lua" type="client" />
+	<script src="mansion/c_mansion_tablet.lua" type="client" />
+	<script src="mansion/c_mansion_spots.lua" type="client" />
+	<file src="mansion/shaders/fall.fx" />
+	<file src="mansion/shaders/film1.fx" />
+	<file src="mansion/shaders/film2.fx" />
+	<file src="mansion/shaders/film3.fx" />
+	<file src="mansion/shaders/led.fx" />
+	<file src="mansion/shaders/pool.fx" />
+	<file src="mansion/shaders/shade.fx" />
+	<file src="mansion/sounds/beep.wav" />
+	<file src="mansion/sounds/bell.wav" />
+	<file src="mansion/sounds/button.wav" />
+	<file src="mansion/sounds/dive.wav" />
+	<file src="mansion/sounds/door.wav" />
+	<file src="mansion/sounds/force.wav" />
+	<file src="mansion/sounds/gate.wav" />
+	<file src="mansion/sounds/lounge.wav" />
+	<file src="mansion/sounds/party.wav" />
+	<file src="mansion/sounds/shelf.wav" />
+	<file src="mansion/sounds/siren.wav" />
+	<file src="mansion/models/hollyhil04a.col" />
+	<file src="mansion/models/hollyhil04a.dff" />
+	<file src="mansion/models/hollyhil05.col" />
+	<file src="mansion/models/hollyhil05.dff" />
+	<file src="mansion/models/lod_hollyhil04a.dff" />
+	<file src="mansion/models/ma_bookcase.col" />
+	<file src="mansion/models/ma_bookcase.dff" />
+	<file src="mansion/models/ma_curtains.col" />
+	<file src="mansion/models/ma_curtains.dff" />
+	<file src="mansion/models/ma_east.col" />
+	<file src="mansion/models/ma_east.dff" />
+	<file src="mansion/models/ma_edgeglass.col" />
+	<file src="mansion/models/ma_edgeglass.dff" />
+	<file src="mansion/models/ma_fall.col" />
+	<file src="mansion/models/ma_fall.dff" />
+	<file src="mansion/models/ma_far.col" />
+	<file src="mansion/models/ma_far.dff" />
+	<file src="mansion/models/ma_garden.col" />
+	<file src="mansion/models/ma_garden.dff" />
+	<file src="mansion/models/ma_gardenglass.col" />
+	<file src="mansion/models/ma_gardenglass.dff" />
+	<file src="mansion/models/ma_gate.col" />
+	<file src="mansion/models/ma_gate.dff" />
+	<file src="mansion/models/ma_glass.col" />
+	<file src="mansion/models/ma_glass.dff" />
+	<file src="mansion/models/ma_ground.col" />
+	<file src="mansion/models/ma_ground.dff" />
+	<file src="mansion/models/ma_guest.col" />
+	<file src="mansion/models/ma_guest.dff" />
+	<file src="mansion/models/ma_hall.col" />
+	<file src="mansion/models/ma_hall.dff" />
+	<file src="mansion/models/ma_hedge.col" />
+	<file src="mansion/models/ma_hedge.dff" />
+	<file src="mansion/models/ma_leafa.col" />
+	<file src="mansion/models/ma_leafa.dff" />
+	<file src="mansion/models/ma_leafb.col" />
+	<file src="mansion/models/ma_leafb.dff" />
+	<file src="mansion/models/ma_leafc.col" />
+	<file src="mansion/models/ma_leafc.dff" />
+	<file src="mansion/models/ma_north.col" />
+	<file src="mansion/models/ma_north.dff" />
+	<file src="mansion/models/ma_pool.col" />
+	<file src="mansion/models/ma_pool.dff" />
+	<file src="mansion/models/ma_portal.col" />
+	<file src="mansion/models/ma_portal.dff" />
+	<file src="mansion/models/ma_shell.col" />
+	<file src="mansion/models/ma_shell.dff" />
+	<file src="mansion/models/ma_walls.col" />
+	<file src="mansion/models/ma_walls.dff" />
+	<file src="mansion/models/ma_west.col" />
+	<file src="mansion/models/ma_west.dff" />
+	<file src="mansion/models/ma_wing.col" />
+	<file src="mansion/models/ma_wing.dff" />
+	<file src="mansion/models/mansion.txd" />
 
 	<!-- The VIP airport north of Richman -->
 </meta>
