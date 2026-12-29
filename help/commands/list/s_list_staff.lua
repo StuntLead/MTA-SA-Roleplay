@@ -203,7 +203,7 @@ add("vehicle", "Staff: Players", { { "tempsell", "[player]", "Lets a player use 
 -------------------------------------------------------------------------------- Staff: Vehicles
 add("vehicle_manager", "Staff: Vehicles", {
 	{ "vehs vehicles", "", "Opens the vehicle manager, with every vehicle of the server.", access = "trial vct scripter" },
-	{ "vehlib vehiclelibrary", "", "Opens the vehicle library: all models with their price, name and handling. Admins can also make a vehicle there.", access = "trial supporter scripter vct" },
+	{ "vehlib vehiclelibrary", "", "Opens the vehicle library: all models with their price, name and handling. Admins can also make a vehicle there, the button Dealerships gives the vehicles to the car dealers by dragging them, and the button Plates puts number plates on a vehicle that has none.", access = "trial supporter scripter vct" },
 	{ "editveh editvehicle", "", "Changes the vehicle you are in: its name, price, handling (3D editor) and more.", access = "lead vct" },
 	{ "", "", "Changes the engine, turbo, brakes and tires of a vehicle for free: go on duty, right-click the vehicle and choose ADM: Tuning.", key = "M", access = "trial scripter" },
 	{ "checkveh checkvehicle", "[vehicle ID]", "Opens everything about a vehicle. Without an ID it is the one you are in.", access = "trial supporter vctleader" },
@@ -259,6 +259,7 @@ add("vehicle_manager", "Staff: Vehicles", {
 })
 add("vehicle", "Staff: Vehicles", {
 	{ "makeveh", "[library ID] [color] [color] [owner] [faction 0/1] [price] [tint]", "Makes a permanent vehicle for a player or a faction. The price is taken from the owner, -1 is the shop price. The button Make Vehicle in /vehlib does the same.", access = "admin leadscripter vctleader" },
+	{ "dupveh", "[vehicle ID]", "Makes a copy of a vehicle next to you, for the same owner. Everything is the same, only the number plate is new.", access = "admin leadscripter vctleader" },
 	{ "makecivveh", "[model] [color] [color] [job ID, -1 = none]", "Makes a permanent job vehicle: 1 = delivery, 2 = taxi, 3 = bus.", access = "trial" },
 	{ "apark avehpos", "[vehicle ID]", "Saves where a vehicle is parked. It comes back there.", access = "trial" },
 	{ "settrainrailed", "[vehicle ID] [0 or 1]", "Puts a train on the rails (0) or takes it off (1).", access = "trial" },
@@ -279,7 +280,10 @@ add("forums", "Staff: Players", {
 
 -------------------------------------------------------------------------------- Staff: Properties
 add("interior_system", "Staff: Properties", {
-	{ "addint addinterior addnewint", "[interior ID] [type] [price] [name]", "Makes a property where you stand. Types: 0 = house, 1 = business, 2 = government, 3 = for rent.", access = "trial mapper" },
+	{ "addint addinterior", "[interior ID] [type] [price] [name]", "Makes a property where you stand. Without the details it opens the window with the photos of all interiors. Types: 0 = house, 1 = business, 2 = government, 3 = for rent, 4 = house (real rooms), which you walk into without a marker.", access = "trial mapper" },
+	{ "intlib interiorlibrary", "[interior ID]", "Shows the photos of all interiors. Choose one, type a price and a name, and the property is made where you stand.", access = "trial mapper" },
+	{ "dupeint dupint", "[property ID]", "Makes a copy of a property where you stand. It asks for the new name.", access = "trial mapper" },
+	{ "addnewint", "", "Makes a small garage for $8,000 where you stand.", access = "trial mapper" },
 	{ "nearbyints nearbyinteriors", "", "Shows the IDs of the properties near you.", access = "trial mapper" },
 	{ "gotoint gotohouse", "[property ID] [player]", "Teleports you, or a player, to the entrance of a property.", access = "trial supporter mapper" },
 	{ "gotointi", "[property ID] [player]", "Teleports you, or a player, inside a property.", access = "trial mapper" },
@@ -287,11 +291,11 @@ add("interior_system", "Staff: Properties", {
 	{ "setintaddress setinterioraddress", "[property ID] [address or reset]", "Changes the address of a property.", access = "trial mapper" },
 	{ "setintprice setinteriorprice", "[price]", "Changes the price of the property you are in.", access = "trial mapper" },
 	{ "getintprice getinteriorprice", "", "Shows the price of the property you are in.", access = "trial mapper" },
-	{ "setinttype setinteriortype", "[0-3]", "Changes the type of the property you are in: 0 = house, 1 = business, 2 = government, 3 = for rent.", access = "trial mapper" },
+	{ "setinttype setinteriortype", "[0-4]", "Changes the type of the property you are in: 0 = house, 1 = business, 2 = government, 3 = for rent, 4 = house (real rooms).", access = "trial mapper" },
 	{ "getinttype getinteriortype", "", "Shows the type of the property you are in.", access = "trial mapper" },
 	{ "setintid setinteriorid", "[interior ID]", "Changes how the property you are in looks inside.", access = "admin mapper" },
 	{ "setintentrance setinteriorentrance", "[property ID]", "Moves the entrance of a property to where you stand.", access = "trial mapper" },
-	{ "setintexit setinteriorexit", "", "Moves the exit of the property you are in to where you stand.", access = "trial mapper" },
+	{ "setintexit setinteriorexit", "[property ID]", "Moves the exit of the property you are in to where you stand. For a house with real rooms: sets its spawn point, with the ID.", access = "trial mapper" },
 	{ "togint toggleinterior", "[property ID]", "Closes or opens a property for everyone.", access = "trial mapper" },
 	{ "reloadint reloadinterior", "[property ID]", "Loads a property again from the database.", access = "trial mapper" },
 	{ "fsell forcesell", "[property ID]", "Takes a property from its owner and puts it up for sale.", access = "trial" },
@@ -532,9 +536,9 @@ add("mods", "Staff: World", {
 })
 add("pd-system", "Scripter tools", { { "setupstation", "[reset]", "Builds the outside of the LSPD station: turns on its map, places two gates, and moves the impound with its people to the new yard. With reset it does that again, and your own changes to the map and these two gates are lost.", access = "scripter" } })
 add("mdc", "Scripter tools", {
-	{ "makemdcaccount", "[player] [faction ID] [0 = delete, 1 = normal, 2 = admin]", "Makes an account for the police computer.", access = "scripter lead" },
-	{ "convertmdcaccounts", "", "Moves the accounts of the police computer to the new system.", access = "scripter" },
-	{ "removeduplicatedaccounts", "", "Removes double accounts of the police computer.", access = "scripter" },
+	{ "makemdcaccount", "[player] [faction ID] [0 = delete, 1 = normal, 2 = admin]", "Makes an account for the police computer. Level 2 can also manage the accounts of the faction.", access = "scripter lead" },
+	{ "convertmdcaccounts", "", "Old tool, not needed any more. Changes faction names in the accounts of the police computer into faction IDs.", access = "scripter" },
+	{ "removeduplicatedaccounts", "", "Old tool, not needed any more. Careful: whoever has accounts in several factions loses all their level 1 accounts.", access = "scripter" },
 })
 add("tow-system", "Scripter tools", {
 	{ "scripterCreateLot", "[interior] [dimension] [faction ID]", "Makes a place in the impound lot where you stand.", access = "scripter" },
@@ -552,7 +556,10 @@ add("job-system-trucker", "Scripter tools", {
 })
 add("map_manager", "Scripter tools", { { "convert_all_map_files", "", "Changes old map files to the new system. On duty only.", access = "scripter" } })
 add("prison-system", "Scripter tools", { { "setupprison", "[reset]", "Builds the Federal Prison: turns on its two maps, places its gates and moves the front door. With reset it does that again, and your own changes to them are lost.", access = "scripter" } })
+add("gatekeepers-system", "Scripter tools", { { "setupcityhall", "[property ID]", "Gives City Hall its inside: makes the property at the front door. If there is one already, it tells its ID, and with that ID it gets the new inside.", access = "scripter" } })
 add("es-system", "Scripter tools", { { "setuplses", "[reset]", "Builds the All Saints Hospital and the fire station: turns on their maps, places gates, elevators and vehicles, and moves the front door. With reset it does that again, and your own changes to them are lost.", access = "scripter" } })
+add("pd-system", "Scripter tools", { { "makecommandtruck", "", "Makes the command truck of the LSPD in front of you: a Linerunner and a trailer with the camera wall. Stand outside on a flat and empty place, 25 metres long.", access = "leadscripter" } })
+add("activities", "Scripter tools", { { "setuphall", "[move or furniture]", "Builds Strike & Cue, the hall for pool and bowling, with its door where you stand. Look away from the wall. With move the door comes to you, with furniture the furniture is put back.", access = "scripter" } })
 add("map_load", "Scripter tools", { { "loadmaps", "", "Loads the maps again in your game.", access = "scripter" } })
 add("interior_load", "Scripter tools", {
 	{ "forcepickupspawn", "", "Loads the markers of properties near you.", access = "scripter" },

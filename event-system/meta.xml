@@ -24,10 +24,6 @@
 	
 	<file src="paintball/paintball.mp3" />
 
-	<!-- Golf -->
-	<script src="golf/c_golf.lua" type="client" />
-	<script src="golf/s_golf.lua" type="server" />
-
 	<!-- Ice Skating -->
 	<script src="s_iceskates.lua" type="server" />
 

@@ -125,10 +125,12 @@ end
 
 -- The room somebody is in: its id and its name. Nothing in the corridors.
 function Hospital.getRoom(element)
-	if not Hospital.isInside(element) then
-		return nil
+	if Hospital.isInside(element) then
+		return Hospital.getRoomAt(getElementPosition(element))
 	end
-	local x, y, z = getElementPosition(element)
+end
+
+function Hospital.getRoomAt(x, y, z)
 	for _, room in ipairs(Hospital.ROOMS) do
 		if x >= room[1] and x <= room[2] and y >= room[3] and y <= room[4] and z >= room[5] and z <= room[5] + 3.4 then
 			return room.id, room.name

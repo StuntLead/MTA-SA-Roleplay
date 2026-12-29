@@ -213,8 +213,7 @@ function carshop_blockEnterVehicle(thePlayer)
 			payByCash = false
 		end
 
-		local money = getElementData(thePlayer, "bankmoney") - costCar
-		if money < 0 or costCar == 0 then
+		if costCar == 0 or not exports.bank:canPayPurchase(thePlayer, "car", costCar) then
 			payByBank = false
 		end
 
@@ -272,17 +271,14 @@ function carshop_buyVehicle(paymentMethod)
 			exports.global:takeMoney(client, costCar)
 		end
 	elseif (paymentMethod == "bank") then
-		local money = getElementData(client, "bankmoney") - costCar
-		if money < 0 or costCar == 0 then
+		-- A loan pays a part of it, see bank/server/s_loans.lua.
+		if costCar == 0 or not exports.bank:payPurchase(client, "car", costCar) then
 			if isOverlayDisabled then
 				outputChatBox("You don't have enough money in your bank account for this pal..", client, 0, 255, 0)
 			else
 				exports.hud:sendBottomNotification(client, "Money is always a problem..", "You don't have enough money in your bank account for this pal..")
 			end
 			return false
-		else
-			exports.anticheat:changeProtectedElementDataEx(client, "bankmoney", money, false)
-			mysql:query_free("UPDATE characters SET bankmoney=" .. mysql:escape_string((tonumber(money) or 0)) .. " WHERE id=" .. mysql:escape_string(getElementData( client, "dbid" )))
 		end
 	elseif (paymentMethod == "token") then
 		if costCar <= 35000 then
@@ -324,7 +320,15 @@ function carshop_buyVehicle(paymentMethod)
 	local insertid = mysql:query_insert_free("INSERT INTO vehicles SET id='"..mysql:escape_string(smallestID).."', model='" .. mysql:escape_string(modelID) .. "', x='" .. mysql:escape_string(x) .. "', y='" .. mysql:escape_string(y) .. "', z='" .. mysql:escape_string(z) .. "', rotx='" .. mysql:escape_string(rx) .. "', roty='" .. mysql:escape_string(ry) .. "', rotz='" .. mysql:escape_string(rz) .. "', color1='" .. mysql:escape_string(color1) .. "', color2='" .. mysql:escape_string(color2) .. "', color3='" .. mysql:escape_string(color3) .. "', color4='" .. mysql:escape_string(color4) .. "', faction='-1', owner='" .. mysql:escape_string(dbid) .. "', plate='" .. mysql:escape_string(plate) .. "', currx='" .. mysql:escape_string(x) .. "', curry='" .. mysql:escape_string(y) .. "', currz='" .. mysql:escape_string(z) .. "', currrx='0', currry='0', currrz='" .. mysql:escape_string(rz) .. "', locked='" .. mysql:escape_string(locked) .. "',variant1="..var1..",variant2="..var2..",description1='', description2='', description3='',description4='',description5='', creationDate=NOW(), createdBy='-1', vehicle_shop_id='"..mysql:escape_string(vehShopID).."',odometer='".. mysql:escape_string(odometer).."', tokenUsed=" .. (paymentMethod == "token" and "1" or "0"))
 
 	if not insertid then
+		if paymentMethod == "bank" then
+			exports.bank:cancelPurchase(client)
+		end
 		return false
+	end
+	if paymentMethod == "bank" then
+		local name = getElementData(source, "brand") and getElementData(source, "brand") .. " " .. tostring(getElementData(source, "maximemodel") or "") or getVehicleNameFromModel(modelID)
+		exports.bank:addBankTransactionLog(dbid, 0, costCar, 2, name, "Bought in a car shop")
+		exports.bank:finishPurchase(client, insertid, name)
 	end
 
 	exports.logs:dbLog(client, 6, "ve"..tostring(insertid), "BOUGHTNEWCAR "..getVehicleNameFromModel(modelID).." (Custom Model ID #"..vehShopID..", Price: $"..exports.global:formatMoney(costCar)..")")

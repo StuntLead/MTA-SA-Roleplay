@@ -48,6 +48,7 @@ end
 
 local function closeForm()
 	if form then
+		exports["item-system"]:closeLawPicker()
 		destroyElement(form.window)
 		form = nil
 		guiSetInputEnabled(false)
@@ -237,6 +238,35 @@ local function getMinutes()
 	return days and hours and minutes and days * 1440 + hours * 60 + minutes
 end
 
+-- Shows the articles and what the law book allows for them. Time and fine that don't fit become the lowest ones.
+local function showArticles(numbers)
+	local laws = exports["item-system"]
+	local limits, problem = getSentenceLimits(numbers)
+	form.numbers = numbers
+	guiSetText(form.articles, #numbers > 0 and (laws:getCharges(numbers, ""):gsub(", ", "\n")) or "")
+	guiSetText(form.limits, limits and laws:getLawLimitsText(limits) or form.mode ~= "back" and problem or "")
+	if not limits or form.mode == "update" or form.mode == "back" then
+		return
+	end
+	local minutes, fine = getMinutes(), getWholeNumber(form.fine)
+	if not minutes or minutes < limits.jail[1] or minutes > limits.jail[2] then
+		local days, hours, rest = splitTime(limits.jail[1] * 60)
+		guiSetText(form.days, tostring(days))
+		guiSetText(form.hours, tostring(hours))
+		guiSetText(form.minutes, tostring(rest))
+	end
+	if not fine or fine < limits.fine[1] or fine > limits.fine[2] then
+		guiSetText(form.fine, tostring(limits.fine[1]))
+	end
+end
+
+addEvent("prison:articles", false)
+addEventHandler("prison:articles", resourceRoot, function(numbers)
+	if form then
+		showArticles(numbers)
+	end
+end)
+
 local function sendForm()
 	local cell = form.cells[guiComboBoxGetSelected(form.cell) + 1]
 	if not cell then
@@ -250,20 +280,32 @@ local function sendForm()
 	if not minutes then
 		return showError("The days, hours and minutes have to be whole numbers.")
 	end
-	local charges = guiGetText(form.charges):gsub("^%s+", ""):gsub("%s+$", "")
+	local note = guiGetText(form.note)
+	if note == form.shownNote then
+		note = form.oldNote -- it can have more than one line
+	else
+		note = note:gsub("^%s+", ""):gsub("%s+$", "")
+	end
+	local charges = exports["item-system"]:getCharges(form.numbers, note)
 	if #charges > MAX_CHARGES_LENGTH and not (form.prisoner and form.prisoner.charges == charges) then
-		return showError("The charges can have at most " .. MAX_CHARGES_LENGTH .. " characters.")
+		return showError("That is too much text. Choose fewer articles or write a shorter note.")
 	end
 
 	if form.mode == "update" then
 		-- The time that is left goes on running if nobody changed it here.
-		triggerServerEvent("prison:change", resourceRoot, form.prisoner.charid, cell, minutes ~= form.oldMinutes and minutes or nil, charges)
+		local newMinutes = minutes ~= form.oldMinutes and minutes or nil
+		local problem = (newMinutes or charges ~= form.prisoner.charges) and (#form.numbers > 0 or form.hadArticles)
+			and getSentenceProblem(form.numbers, minutes)
+		if problem then
+			return showError(problem)
+		end
+		triggerServerEvent("prison:change", resourceRoot, form.prisoner.charid, cell, newMinutes, form.numbers, note)
 		return closeForm()
 	end
 
 	local fine = getWholeNumber(form.fine)
-	if not fine or fine > MAX_FINE then
-		return showError("The maximum fine amount is $" .. MAX_FINE .. ".")
+	if not fine then
+		return showError("The fine has to be a whole number.")
 	end
 	local target
 	if form.mode == "add" then
@@ -281,10 +323,12 @@ local function sendForm()
 	for _, prisoner in ipairs(prisoners) do
 		isOnTheRun = isOnTheRun or isElement(target) and prisoner.isOnTheRun and prisoner.name == getPlayerName(target)
 	end
-	if minutes < 1 and not isOnTheRun then
-		return showError("Please enter a time of at least 1 minute.")
+	-- Somebody who was on the run can go back without anything new.
+	local problem = not (isOnTheRun and minutes == 0 and fine == 0 and #form.numbers == 0) and getSentenceProblem(form.numbers, minutes, fine)
+	if problem then
+		return showError(problem)
 	end
-	triggerServerEvent("prison:add", resourceRoot, target, cell, minutes, charges, fine)
+	triggerServerEvent("prison:add", resourceRoot, target, cell, minutes, form.numbers, note, fine)
 	closeForm()
 end
 
@@ -296,7 +340,7 @@ local TITLES = {
 function createForm(mode, place, prisoner)
 	closeForm()
 	guiSetInputEnabled(true)
-	form = { mode = mode, prisoner = prisoner, window = createCenteredWindow(360, 330, TITLES[mode][1]) }
+	form = { mode = mode, prisoner = prisoner, window = createCenteredWindow(360, 400, TITLES[mode][1]) }
 	local parent = form.window
 
 	createLabel(parent, 14, 30, 70, mode == "add" and "Name/ID:" or mode == "offline" and "Full name:" or "Name:")
@@ -305,7 +349,7 @@ function createForm(mode, place, prisoner)
 
 	-- The cells of this place, with how many prisoners are in each. The one of the prisoner comes first if it's somewhere else.
 	createLabel(parent, 14, 77, 70, "Cell:")
-	form.cell = guiCreateComboBox(84, 74, 130, 200, "Pick a cell", false, parent)
+	form.cell = guiCreateComboBox(84, 74, 262, 200, "Pick a cell", false, parent)
 	form.cells = getCellNames(place)
 	if prisoner and mode == "update" and not (cells[prisoner.cell] and cells[prisoner.cell].location == place) then
 		table.insert(form.cells, 1, prisoner.cell)
@@ -321,24 +365,37 @@ function createForm(mode, place, prisoner)
 		end
 	end
 
-	createLabel(parent, 226, 77, 40, "Fine:")
-	form.fine = guiCreateEdit(262, 74, 84, 22, tostring(prisoner and prisoner.fine or 0), false, parent)
-	guiEditSetMaxLength(form.fine, 6)
+	createLabel(parent, 14, 109, 120, "Articles:")
+	local choose = createButton(parent, 206, 104, 140, 26, "Choose articles", function()
+		exports["item-system"]:openLawPicker("arrest", form.numbers, "prison:articles")
+	end)
+	form.articles = guiCreateMemo(14, 136, 332, 62, "", false, parent)
+	guiMemoSetReadOnly(form.articles, true)
+	form.limits = guiCreateLabel(14, 204, 332, 48, "", false, parent)
+	guiLabelSetColor(form.limits, 255, 194, 14)
 
 	local days, hours, minutes = splitTime(prisoner and prisoner.left or 0)
 	form.oldMinutes = days * 1440 + hours * 60 + minutes
-	for index, field in ipairs({ { "days", "Days:", days }, { "hours", "Hours:", hours }, { "minutes", "Minutes:", minutes } }) do
-		local x = 14 + (index - 1) * 112
-		createLabel(parent, x, 107, 60, field[2])
-		form[field[1]] = guiCreateEdit(x, 125, 108, 26, tostring(field[3]), false, parent)
-		guiEditSetMaxLength(form[field[1]], 5)
+	for index, field in ipairs({
+		{ "days", "Days:", days }, { "hours", "Hours:", hours }, { "minutes", "Minutes:", minutes }, { "fine", "Fine:", prisoner and prisoner.fine or 0 },
+	}) do
+		local x = 14 + (index - 1) * 84
+		createLabel(parent, x, 256, 78, field[2])
+		form[field[1]] = guiCreateEdit(x, 274, 80, 24, tostring(field[3]), false, parent)
+		guiEditSetMaxLength(form[field[1]], 6)
 	end
 
-	createLabel(parent, 14, 160, 200, "Charges:")
-	form.charges = guiCreateMemo(14, 178, 332, 90, prisoner and prisoner.charges or "", false, parent)
+	local numbers
+	numbers, form.oldNote = exports["item-system"]:readCharges(prisoner and prisoner.charges or "")
+	form.hadArticles = #numbers > 0
+	createLabel(parent, 14, 304, 200, "Note (not needed):")
+	form.note = guiCreateEdit(14, 322, 332, 24, form.oldNote, false, parent)
+	form.shownNote = guiGetText(form.note)
+	guiEditSetMaxLength(form.note, MAX_CHARGES_LENGTH)
+	showArticles(numbers)
 
-	form.send = createButton(parent, 14, 282, 160, 34, TITLES[mode][2], sendForm)
-	createButton(parent, 186, 282, 160, 34, "Cancel", closeForm)
+	form.send = createButton(parent, 14, 356, 160, 32, TITLES[mode][2], sendForm)
+	createButton(parent, 186, 356, 160, 32, "Cancel", closeForm)
 
 	if mode == "add" then
 		addEventHandler("onClientGUIChanged", form.name, showTarget, false)
@@ -348,9 +405,10 @@ function createForm(mode, place, prisoner)
 		guiSetEnabled(form.fine, false)
 	end
 	if mode == "back" then
-		for _, name in ipairs({ "days", "hours", "minutes", "charges" }) do
+		for _, name in ipairs({ "days", "hours", "minutes", "note" }) do
 			guiSetEnabled(form[name], false)
 		end
+		guiSetEnabled(choose, false)
 		guiSetText(form.found, "The rest of the time goes on. For more time, use Add prisoner.")
 		guiSetFont(form.found, "default-small")
 	end

@@ -153,14 +153,17 @@ function interiorShowPickups(element)
         setElementDimension(outsidePickup, entrance.dim)
         setElementData(outsidePickup, "dim", entrance.dim, false)
 
-        local insidePickup = createPickup( exit.x, exit.y, exit.z, 3,  obj )
-        setElementParent(insidePickup, element)
-        setElementInterior(insidePickup, exit.int)
-        setElementDimension(insidePickup, exit.dim)
-        setElementData(insidePickup, "dim", exit.dim, false)
+        local insidePickup
+        if int.type ~= 4 then -- in a house with real rooms the exit is only the spawn point
+            insidePickup = createPickup( exit.x, exit.y, exit.z, 3,  obj )
+            setElementParent(insidePickup, element)
+            setElementInterior(insidePickup, exit.int)
+            setElementDimension(insidePickup, exit.dim)
+            setElementData(insidePickup, "dim", exit.dim, false)
 
-        setElementData(insidePickup, "other", outsidePickup, false)
-        setElementData(outsidePickup, "other", insidePickup, false)
+            setElementData(insidePickup, "other", outsidePickup, false)
+            setElementData(outsidePickup, "other", insidePickup, false)
+        end
 
         if getElementType(element) == "elevator" then
             elevatorsSpawned[dbid] = { outsidePickup, insidePickup }

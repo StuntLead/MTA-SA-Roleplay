@@ -265,6 +265,13 @@ function radio(source, radioID, message, cmd)
 		return
 	end
 
+	-- The command truck of the LSPD can jam radios. The speakers of buildings (-3 to -5) have cables.
+	local needsSignal = radioID ~= -3 and radioID ~= -4 and radioID ~= -5
+	if needsSignal and getElementData(source, "jammed") then
+		outputChatBox("You only hear noise on your radio.", source, 255, 0, 0)
+		return
+	end
+
 	local customSound = false
 	local affectedElements = { }
 	local found = {}
@@ -611,7 +618,7 @@ function radio(source, radioID, message, cmd)
 			end
 
 			for i = #affectedElements, 1, -1 do
-				if getElementData(affectedElements[i], "loggedin") ~= 1 then
+				if getElementData(affectedElements[i], "loggedin") ~= 1 or needsSignal and getElementData(affectedElements[i], "jammed") then
 					table.remove( affectedElements, i )
 				end
 			end
@@ -761,7 +768,7 @@ function govAnnouncement(thePlayer, commandName, ...)
 		if (faction==1 or faction==2 or faction==3 or faction==47 or faction==59) then
 			local message = table.concat({...}, " ")
 			local _, factionRank = exports.factions:isPlayerInFaction(thePlayer, faction)
-			local factionleader = exports.factions:hasMemberPermissionTo(thePlayer, faction, "add_member")
+			local factionLeader = exports.factions:hasMemberPermissionTo(thePlayer, faction, "add_member")
 
 			if #message == 0 then
 				outputChatBox("SYNTAX: /" .. commandName .. " [message]", thePlayer, 255, 194, 14)
@@ -771,14 +778,14 @@ function govAnnouncement(thePlayer, commandName, ...)
 			if factionLeader then
 				local theTeam = exports.factions:getFactionFromID(faction)
 				local ranks = getElementData(theTeam,"ranks")
-				local factionRankTitle = ranks[factionRank]
+				local factionRankTitle = ranks and ranks[factionRank] or ""
 
-				exports.logs:dbLog(source, 16, source, message)
+				exports.logs:dbLog(thePlayer, 16, thePlayer, message)
 				for key, value in ipairs(exports.pool:getPoolElementsByType("player")) do
 					local logged = getElementData(value, "loggedin")
 
 					if (logged==1) then
-						outputChatBox(">> Government Announcement from " .. factionRankTitle .. " " .. getPlayerName(thePlayer), value, 0, 183, 239)
+						outputChatBox(">> Government Announcement from " .. factionRankTitle .. " " .. getPlayerName(thePlayer):gsub("_", " "), value, 0, 183, 239)
 						outputChatBox(message, value, 0, 183, 239)
 					end
 				end
@@ -1800,7 +1807,7 @@ function sfpdHq(thePlayer, commandName, ...)
 
 		local teamPlayers = exports.factions:getPlayersInFaction(factionID)
 		local factionRanks = getElementData(theTeam, "ranks")
-		local factionRankTitle = factionRanks[factionRank]
+		local factionRankTitle = factionRanks and factionRanks[exports.factions:getPlayerFactionRank(thePlayer, factionID)]
 		local username = getPlayerName(thePlayer)
 
 		for key, value in ipairs(teamPlayers) do

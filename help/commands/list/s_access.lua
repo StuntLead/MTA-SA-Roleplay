@@ -68,6 +68,9 @@ local CHECKS = {
 		local isMember, rank = exports.factions:isPlayerInFaction(player, tonumber(id))
 		return isMember and (tonumber(rank) or 0) >= tonumber(minimum)
 	end,
+	gov = function(player)
+		return exports.factions:canManageGovernment(player)
+	end,
 	job = function(player, id)
 		return tonumber(getElementData(player, "job")) == tonumber(id)
 	end,
@@ -96,6 +99,10 @@ local LABELS = {
 	end,
 	rank = function(id)
 		local name = getFactionLabel(id)
+		return name and name .. " leaders"
+	end,
+	gov = function()
+		local name = getFactionLabel(3)
 		return name and name .. " leaders"
 	end,
 	job = function(id) return JOB_NAMES[tonumber(id)] end,

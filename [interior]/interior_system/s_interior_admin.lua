@@ -133,7 +133,7 @@ function gotoHouseInside( thePlayer, commandName, houseID, target )
 						local adminTitle = exports.global:getPlayerAdminTitle(thePlayer)
 						local adminUsername = getElementData(thePlayer, "account:username")
 
-						setPlayerInsideInterior(interiorElement, targetPlayer, exit, (getElementDimension(targetPlayer) == dbid) or false)
+						setPlayerInsideInterior(interiorElement, targetPlayer, exit, getElementDimension(targetPlayer) == exit.dim)
 						
 						outputChatBox("You sent " .. targetPlayerName .. " inside house #" .. houseID, thePlayer, 231, 217, 176)
 						outputChatBox("You were sent inside house #" .. houseID .. " by " .. adminTitle .. " " .. adminUsername ..".", targetPlayer, 231, 217, 176)
@@ -146,7 +146,7 @@ function gotoHouseInside( thePlayer, commandName, houseID, target )
 						return
 					end
 				else
-					setPlayerInsideInterior(interiorElement, thePlayer, exit, (getElementDimension(thePlayer) == dbid) or false)
+					setPlayerInsideInterior(interiorElement, thePlayer, exit, getElementDimension(thePlayer) == exit.dim)
 					
 					exports["interior-manager"]:addInteriorLogs(dbid, commandName, thePlayer)
 					exports.logs:dbLog(thePlayer, 37, { "in"..tostring(dbid) } , commandName)
@@ -181,7 +181,7 @@ function setInteriorID( thePlayer, commandName, interiorID )
 				local optAngle = interior[5]
 				local interiorw = interior[1]
 
-				local query = mysql:query_free( "UPDATE interiors SET interior_id="..interiorID..", interior=" .. interiorw .. ", interiorx=" .. ix .. ", interiory=" .. iy .. ", interiorz=" .. iz .. ", angle=" .. optAngle .. " WHERE id=" .. dbid)
+				local query = mysql:query_free( "UPDATE interiors SET interior_id="..interiorID..", interior=" .. interiorw .. ", interiorx=" .. ix .. ", interiory=" .. iy .. ", interiorz=" .. iz .. ", angleexit=" .. optAngle .. " WHERE id=" .. dbid)
 				if query then
 					exports.anticheat:setEld(intElement, 'interior_id', interiorID, 'all')
 					cleanupProperty(dbid)
@@ -230,7 +230,7 @@ function setInteriorPrice( thePlayer, commandName, cost )
 		if not cost then
 			outputChatBox( "SYNTAX: /" .. commandName .. " [price]", thePlayer, 255, 194, 14 )
 		else
-			local dbid, entrance, exit, interiorType, interiorElement = findProperty( thePlayer )
+			local dbid, entrance, exit, interiorType, interiorElement = findPropertyHere( thePlayer )
 			if exit then
 				local query = mysql:query_free("UPDATE interiors SET cost=" .. cost .. " WHERE id=" .. dbid)
 				if query then
@@ -265,7 +265,7 @@ addCommandHandler( "setintprice", setInteriorPrice )
 
 function getInteriorPrice( thePlayer )
 	if exports.integration:isPlayerTrialAdmin( thePlayer ) or exports.integration:isPlayerMappingTeamMember(thePlayer)  then
-		local dbid, entrance, exit, interiorType, interiorElement = findProperty( thePlayer )
+		local dbid, entrance, exit, interiorType, interiorElement = findPropertyHere( thePlayer )
 		if exit then
 			local interiorStatus = getElementData(interiorElement, "status")
 			outputChatBox( "This Interior costs $" .. exports.global:formatMoney(interiorStatus.cost) .. ".", thePlayer, 255, 194, 14 )
@@ -280,10 +280,11 @@ addCommandHandler( "getintprice", getInteriorPrice )
 function setInteriorType( thePlayer, commandName, type )
 	if exports.integration:isPlayerTrialAdmin( thePlayer ) or exports.integration:isPlayerMappingTeamMember(thePlayer) then
 		type = math.ceil( tonumber( type ) or -1 )
-		if not type or type < 0 or type > 3 then
-			outputChatBox( "SYNTAX: /" .. commandName .. " [type (0-3)]", thePlayer, 255, 194, 14 )
+		if not type or type < 0 or type > 4 then
+			outputChatBox( "SYNTAX: /" .. commandName .. " [type (0-4)]", thePlayer, 255, 194, 14 )
+			outputChatBox( "0 = house, 1 = business, 2 = government, 3 = rentable, 4 = house (real rooms)", thePlayer, 255, 194, 14 )
 		else
-			local dbid, entrance, exit, interiorType, interiorElement = findProperty( thePlayer )
+			local dbid, entrance, exit, interiorType, interiorElement = findPropertyHere( thePlayer )
 			if exit then
 				if type ~= interiorType then
 					local query = mysql:query_free("UPDATE interiors SET type=" .. type .. " WHERE id='" .. mysql:escape_string(dbid) .."'")
@@ -312,6 +313,16 @@ function setInteriorType( thePlayer, commandName, type )
 
 						exports["interior-manager"]:addInteriorLogs(dbid, commandName.." "..tostring(type), thePlayer)
 
+						-- the inside is somewhere else then
+						if type == REAL_ROOMS then
+							mysql:query_free("UPDATE interiors SET interiorx=x, interiory=y, interiorz=z, angleexit=angle, interior=interiorwithin WHERE id='" .. mysql:escape_string(dbid) .."'")
+							realReloadInterior(dbid)
+							outputChatBox( "The spawn point is at the entrance now. Stand where it should be and type /setintexit " .. dbid .. ".", thePlayer, 255, 194, 14 )
+						elseif interiorType == REAL_ROOMS then
+							realReloadInterior(dbid)
+							outputChatBox( "This house has no inside yet. Go in with /gotointi " .. dbid .. " and choose one with /setintid.", thePlayer, 255, 194, 14 )
+						end
+
 						return true
 					else
 						outputChatBox( "Interior Update failed.", thePlayer, 255, 0, 0 )
@@ -330,7 +341,7 @@ addCommandHandler( "setinttype", setInteriorType )
 
 function getInteriorType( thePlayer )
 	if exports.integration:isPlayerTrialAdmin( thePlayer ) or exports.integration:isPlayerMappingTeamMember(thePlayer) then
-		local dbid, entrance, exit, interiorType, interiorElement = findProperty( thePlayer )
+		local dbid, entrance, exit, interiorType, interiorElement = findPropertyHere( thePlayer )
 		if exit then
 			outputChatBox( "This Interior's type is " .. interiorType .. ".", thePlayer, 255, 194, 14 )
 		else
@@ -781,104 +792,141 @@ end
 addCommandHandler("setinteriorentrance", updateInteriorEntrance, false, false)
 addCommandHandler("setintentrance", updateInteriorEntrance, false, false)
 
-function createInterior(thePlayer, commandName, interiorId, inttype, cost, ...)
-	if exports.integration:isPlayerTrialAdmin( thePlayer ) or exports.integration:isPlayerMappingTeamMember(thePlayer) then
-		local cost = tonumber(cost)
-		if (not (interiorId) or not (inttype) or not (cost) or not (...) or ((tonumber(inttype)<0) or (tonumber(inttype)>3))) and (commandName:lower() == "addint" or commandName:lower() == "addinterior") then
-			outputChatBox("SYNTAX: /" .. commandName .. " [Interior ID] [TYPE] [Cost] [Name] [Admin Note - Optional]", thePlayer, 255, 194, 14)
-			outputChatBox("TYPE 0: House", thePlayer, 255, 194, 14)
-			outputChatBox("TYPE 1: Business", thePlayer, 255, 194, 14)
-			outputChatBox("TYPE 2: Government (Unbuyable)", thePlayer, 255, 194, 14)
-			outputChatBox("TYPE 3: Rentable", thePlayer, 255, 194, 14)
-			outputChatBox("/addnewint to create an interior quickly.", thePlayer, 255, 194, 0)
-		else
-			local owner, locked = nil, nil
-			local x, y, z = getElementPosition(thePlayer)
-			local dimension = getElementDimension(thePlayer)
-			local interiorwithin = getElementInterior(thePlayer)
+function canMakeProperties(thePlayer)
+	return exports.integration:isPlayerTrialAdmin(thePlayer) or exports.integration:isPlayerMappingTeamMember(thePlayer)
+end
 
-			if commandName:lower() == "addnewint" then
-				name = "Garage"
-				inttype = 0
-				owner = -1
-				locked = 1
-				cost = 8000
-				interiorId = 119
-			else
-				name = table.concat({...}, " ")
-
-				inttype = tonumber(inttype)
-				owner = nil
-				locked = nil
-
-				if (inttype==2) then
-					owner = 0
-					locked = 0
-				else
-					owner = -1
-					locked = 1
-				end
-
-			end
-			local interiors = exports["official-interiors"].getInteriorsList()
-			interior = interiors[tonumber(interiorId)]
-			if interior then
-				local ix = interior[2]
-				local iy = interior[3]
-				local iz = interior[4]
-				local optAngle = interior[5]
-				local interiorw = interior[1]
-				local defaultSupplies = "[ [ ] ]"
-
-				local rot = getPedRotation(thePlayer)
-				local qh = dbQuery( exports.mysql:getConn('mta'), "INSERT INTO interiors SET interior_id=?, creator=?, id=" .. exports.mysql:getSmallestID( 'interiors' ) .. ", x=?, y=?, z=?, "
-				.." type=?, owner=?, locked=?, cost=?, name=?, interior=?, interiorx=?, interiory=?, interiorz=?, dimensionwithin=?, interiorwithin=?, angle=?, angleexit=?, supplies=?, createdDate=NOW() "
-				, interiorId, getElementData( thePlayer, "account:username" ), x, y, z, inttype, owner, locked, cost, name, interiorw, ix, iy, iz, dimension, interiorwithin, optAngle, rot, defaultSupplies )
-				local res, rows, inserted_id = dbPoll( qh, 10000 )
-				if res and rows > 0 then
-					local uid = tonumber(inserted_id)
-					if(uid and uid > 20000) then
-						--All scripts handles interiors over ID 20,000 as vehicle interiors.
-						outputChatBox("Failed to create interior: Reached max limit.", thePlayer, 255, 0, 0)
-						outputChatBox("This script version supports a maximum of 20,000 interiors (current: "..tostring(uid)..").", thePlayer, 255, 0, 0)
-						dbExec( exports.mysql:getConn('mta'), "DELETE FROM `interiors` WHERE `id`=? LIMIT 1;", inserted_id )
-						dbFree( qh )
-						return false
-					end
-					if tonumber(inttype) == 1 then
-						dbExec( exports.mysql:getConn('mta'), "INSERT INTO `interior_business` SET `intID`=? ", inserted_id )
-					end
-					outputChatBox("Created Interior with ID " .. inserted_id .. ".", thePlayer, 255, 194, 14)
-					exports.logs:dbLog(thePlayer, 37, { "in"..tostring(inserted_id) } , "ADDINTERIOR T:".. inttype .." I:"..interiorId.." C:"..cost)
-					exports.interior_load:loadOne( inserted_id )
-					exports.global:sendMessageToAdmins("[INTERIOR]: "..exports.global:getPlayerFullIdentity( thePlayer ).." has created Interior #"..inserted_id.." with name '"..name.."', type "..inttype..", price: $"..cost..").")
-					exports["interior-manager"]:addInteriorLogs(inserted_id, commandName.." - id "..interiorId.." - price $"..cost.." - name "..name, thePlayer)
-					return true
-				end
-				dbFree( qh )
-			else
-				outputChatBox("Failed to create interior - There is no such interior (" .. ( interiorID or "??" ) .. ").", thePlayer, 255, 0, 0)
-			end
-		end
+--[[
+	Makes a property with its entrance where the player stands, or at data.place. Returns its ID, or nothing and what went wrong.
+	data: name, type, cost, and
+		interiorId = the number in the list of official-interiors
+		inside = { interior, x, y, z, angle } if the spawn point isn't the one of that list
+		original = the ID of the property that this is a copy of
+		place = { x =, y =, z =, rotation =, interior =, dimension = } for the entrance
+]]
+function makeProperty(thePlayer, commandName, data)
+	local x, y, z = getElementPosition(thePlayer)
+	local dimension = getElementDimension(thePlayer)
+	local interiorwithin = getElementInterior(thePlayer)
+	local rot = getPedRotation(thePlayer)
+	local place = data.place
+	if place then
+		x, y, z, rot, interiorwithin, dimension = place.x, place.y, place.z, place.rotation, place.interior, place.dimension
 	end
+
+	local interiorId, inttype, cost, name = tonumber(data.interiorId), data.type, data.cost, data.name
+	local inside = data.inside or exports["official-interiors"]:getInteriorsList()[interiorId]
+	if inttype == REAL_ROOMS then -- it is where it is. The spawn point is here too, until it's moved with /setintexit
+		inside = { interiorwithin, x, y, z, rot }
+		interiorId = nil
+	end
+	if not inside then
+		return nil, "There is no interior with the number " .. tostring(data.interiorId) .. "."
+	end
+
+	-- nobody owns a government property, and it's open
+	local owner, locked = -1, 1
+	if inttype == 2 then
+		owner, locked = 0, 0
+	end
+
+	local connection = exports.mysql:getConn('mta')
+	local qh = dbQuery( connection, "INSERT INTO interiors SET "..(interiorId and "interior_id="..interiorId..", " or "").."creator=?, id=" .. exports.mysql:getSmallestID( 'interiors' ) .. ", x=?, y=?, z=?, "
+		.." type=?, owner=?, locked=?, cost=?, name=?, interior=?, interiorx=?, interiory=?, interiorz=?, dimensionwithin=?, interiorwithin=?, angle=?, angleexit=?, supplies=?, createdDate=NOW() "
+		, getElementData( thePlayer, "account:username" ), x, y, z, inttype, owner, locked, cost, name, inside[1], inside[2], inside[3], inside[4], dimension, interiorwithin, rot, inside[5], "[ [ ] ]" )
+	local res, rows, inserted_id = dbPoll( qh, 10000 )
+	if not res or rows < 1 then
+		if res == nil then
+			dbFree( qh )
+		end
+		return nil, "The database didn't save it. Try it again."
+	end
+
+	local id = tonumber(inserted_id)
+	if id > 20000 then
+		--All scripts handles interiors over ID 20,000 as vehicle interiors.
+		dbExec( connection, "DELETE FROM `interiors` WHERE `id`=? LIMIT 1;", id )
+		return nil, "There are too many properties, the highest ID is 20,000."
+	end
+	if inttype == 1 then
+		dbExec( connection, "INSERT INTO `interior_business` SET `intID`=? ", id )
+	end
+	if data.original then
+		dbExec( connection, "UPDATE `interiors` AS made JOIN `interiors` AS original ON original.`id` = ? SET made.`furniture` = original.`furniture`, made.`settings` = original.`settings` WHERE made.`id` = ?", data.original, id )
+	end
+	exports.interior_load:loadOne( id )
+
+	local source = data.original and " as a copy of #"..data.original or ""
+	outputChatBox("Created Interior with ID " .. id .. ".", thePlayer, 255, 194, 14)
+	exports.logs:dbLog(thePlayer, 37, { "in"..id } , "ADDINTERIOR T:".. inttype .." I:"..tostring(interiorId).." C:"..cost..source)
+	exports.global:sendMessageToAdmins("[INTERIOR]: "..exports.global:getPlayerFullIdentity( thePlayer ).." has created Interior #"..id..source.." with name '"..name.."', type "..inttype..", price: $"..cost..".")
+	exports["interior-manager"]:addInteriorLogs(id, commandName..source.." - id "..tostring(interiorId).." - price $"..cost.." - name "..name, thePlayer)
+	if inttype == REAL_ROOMS then
+		outputChatBox("Its spawn point is here too. Stand where it should be and type /setintexit " .. id .. ". Give the house to a player with /sell.", thePlayer, 255, 194, 14)
+	end
+	return id
+end
+
+-- Without the details, the window with the photos opens.
+function createInterior(thePlayer, commandName, interiorId, inttype, cost, ...)
+	if not canMakeProperties(thePlayer) then
+		return
+	end
+	if commandName:lower() == "addnewint" then
+		interiorId, inttype, cost = 119, 0, 8000
+	elseif not inttype and (not interiorId or tonumber(interiorId)) then
+		return openInteriorLibrary(thePlayer, tonumber(interiorId))
+	end
+	local name = commandName:lower() == "addnewint" and "Garage" or table.concat({...}, " ")
+	inttype, cost = tonumber(inttype), tonumber(cost)
+	if not tonumber(interiorId) or not cost or name == "" or not inttype or inttype < 0 or inttype > 4 or inttype % 1 ~= 0 then
+		outputChatBox("SYNTAX: /" .. commandName .. " - opens the window with the photos of all interiors", thePlayer, 255, 194, 14)
+		outputChatBox("SYNTAX: /" .. commandName .. " [Interior ID] [TYPE] [Cost] [Name]", thePlayer, 255, 194, 14)
+		outputChatBox("TYPE 0: House", thePlayer, 255, 194, 14)
+		outputChatBox("TYPE 1: Business", thePlayer, 255, 194, 14)
+		outputChatBox("TYPE 2: Government (Unbuyable)", thePlayer, 255, 194, 14)
+		outputChatBox("TYPE 3: Rentable", thePlayer, 255, 194, 14)
+		outputChatBox("TYPE 4: House (Real Rooms), for a building that you can walk into. Its Interior ID doesn't matter, write 1.", thePlayer, 255, 194, 14)
+		outputChatBox("/addnewint to create an interior quickly.", thePlayer, 255, 194, 0)
+		return
+	end
+	local id, problem = makeProperty(thePlayer, commandName, { interiorId = interiorId, type = inttype, cost = cost, name = name })
+	if not id then
+		outputChatBox("Failed to create interior: " .. problem, thePlayer, 255, 0, 0)
+	end
+	return id and true or false
 end
 addCommandHandler("addinterior", createInterior, false, false)
 addCommandHandler("addint", createInterior, false, false)
 addCommandHandler("addnewint", createInterior, false, false)
 
-function updateInteriorExit(thePlayer, commandName)
+function updateInteriorExit(thePlayer, commandName, interiorID)
 	if exports.integration:isPlayerTrialAdmin( thePlayer ) or exports.integration:isPlayerMappingTeamMember(thePlayer) then
 		local dimension = getElementDimension(thePlayer)
+		local dbid = dimension
 
-		if (dimension==0) then
-			outputChatBox("You are not in an interior.", thePlayer, 255, 0, 0)
+		-- the spawn point of a house with real rooms
+		local house, entrance, _, interiorType = findProperty(thePlayer, tonumber(interiorID))
+		if not tonumber(interiorID) then
+			house, entrance, _, interiorType = findPropertyHere(thePlayer)
+		end
+		local isRealRooms = interiorType == REAL_ROOMS
+		if isRealRooms then
+			dbid = house
+			if entrance.dim ~= dimension or entrance.int ~= getElementInterior(thePlayer) then
+				outputChatBox("The spawn point has to be in the same world as the entrance of the house.", thePlayer, 255, 0, 0)
+				return
+			end
+		end
+
+		if (dbid==0) then
+			outputChatBox("You are not in an interior. For a house with real rooms: /" .. commandName .. " [Interior ID]", thePlayer, 255, 0, 0)
 		else
-			local dbid = getElementDimension(thePlayer)
 			local x, y, z = getElementPosition(thePlayer)
 			local interior = getElementInterior(thePlayer)
 			local _, _, rot = getElementRotation(thePlayer)
 			local query = mysql:query_free("UPDATE interiors SET interiorx='" .. x .. "', interiory='" .. y .. "', interiorz='" .. z .. "', angleexit='" .. rot .. "', `interior`='".. tostring(interior) .."' WHERE id='" .. dbid .. "'")
-			outputChatBox("Interior Exit Position Updated!", thePlayer, 0, 255, 0)
+			outputChatBox(isRealRooms and "The spawn point of house #" .. dbid .. " is here now!" or "Interior Exit Position Updated!", thePlayer, 0, 255, 0)
 			exports.logs:dbLog(thePlayer, 37, { "in"..tostring(dbid) } , "SETINTERIOREXIT "..x.."/"..y.."/"..z)
 
 			exports["interior-manager"]:addInteriorLogs(dbid, commandName, thePlayer)

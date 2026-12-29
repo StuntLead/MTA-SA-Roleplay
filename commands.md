@@ -49,6 +49,24 @@ Commands.add("gate-manager", "Staff: World", {
 
 `access` says who can use it, one of the words is enough. All words are explained at the top of `s_list.lua`. Then use `restart help`.
 
+## Where characters start
+
+After choosing a character, a window asks where to start. The whole screen shows the chosen place as it is now. There are no commands for it.
+
+| Place | Who can choose it |
+|---|---|
+| Last location | Everybody who left the game or changed the character less than 30 minutes ago |
+| Unity Station | Everybody |
+| Los Santos Airport | Everybody |
+| Houses and apartments | The owner. Houses with real rooms: also everybody with a key |
+
+- The arrow keys or a click choose a place. `Enter`, a double click or "Start here" starts there. "Other character" or `Backspace` goes back.
+- In a house, the character starts inside at its door. `/setintexit [ID]` moves this point. The start is written into the log of the property as "Started inside".
+- Some characters get no choice and stay where they were: in jail or prison, in handcuffs, blindfolded, dead, or not healthy yet in a patient room of the hospital. New characters start where they were made.
+- `/loginto` doesn't ask either. Staff starts where the character was saved.
+
+The 30 minutes, the default places and their coordinates are at the top of `account/start/s_start_places.lua`.
+
 ## Replaced vehicles
 
 The modloader replaces vehicles of the game with other models. Press **F4** (or type `/vehmods` or `/vmods`) to see which ones.
@@ -73,6 +91,82 @@ The modloader replaces vehicles of the game with other models. Press **F4** (or 
 Put the `.dff` and `.txd` in `modloader/vehicles`, both with the original file name of the game in lowercase, such as `infernus.dff` and `infernus.txd`. Then type `restart modloader` in the server console. The modloader notices the new files and restarts once more by itself. You never have to change its `meta.xml`.
 
 Renaming or deleting files works the same way. If a file has a name that the game doesn't know, the server console says so.
+
+## San Andreas Law Book
+
+A book with 105 laws in 10 chapters: rights, crimes against people, property and money, public order, police and prison, Government, weapons, drugs, traffic, air and water. Each law has an article number, a description, and the lowest and highest punishment.
+
+- **Buy it:** $25 in the Book Store. Staff: `/giveitem [player] 282 1`.
+- **Read it:** click on it in the inventory. Click on an article in the list, search a word or a number, or choose a chapter.
+
+| Kind | Punishment | Command for officers |
+|---|---|---|
+| Rule | None, it explains a right or a duty | |
+| Infraction | Fine | `/ticket` |
+| Misdemeanor | Fine, or a fine and up to 1 hour in jail. The officer decides | `/ticket` or `/arrest` |
+| Felony | Fine up to $100,000 and more than 1 hour in jail | `/arrest` |
+
+### Choosing articles in `/ticket` and `/arrest`
+
+1. Click on **Choose articles**. Search a word or a number, and add each article with a double-click. Add it twice if they did it twice. At most 10.
+2. The window shows the lowest and highest punishment of all articles together. A fine or time that doesn't fit becomes the lowest one.
+3. Change the fine and the time as you like, but only within these limits. The server checks them too.
+4. A note of your own is possible, for example what the car looked like.
+
+- `/ticket` doesn't show felonies. `/arrest` needs at least one article with jail time.
+- **Article 110 (Attempt)** together with a crime: the lowest punishment doesn't count. **Article 111 (Helping)** only adds its name.
+- A fine in `/arrest` is never higher than $100,000.
+- The articles, the note and the punishment go into the police computer.
+- **Update prisoner:** only the longest time counts, because a part of it is served already. Prisoners from before the law book have no articles, and keep their old text without limits.
+
+The laws are in `item-system/lawbook/g_laws.lua`. How to change or add one is explained at the top of the file. Then use `restart item-system`.
+
+## Police computer (MDC)
+
+A laptop with the files of people, vehicles and properties, 911 calls, a live map and the cameras of the city.
+
+### Who can use what
+
+| What | Who |
+|---|---|
+| `/mdc` | Members on duty with an account, in a vehicle of their faction or one with a Mobile Data Terminal (item 143) |
+| mdc.gov on a computer at a desk | The same members, without a vehicle |
+| `/makemdcaccount [player] [faction ID] [level]` | Scripters, Lead Admins and above. Level 1 = officer, 2 = administrator of the faction, 0 = delete the account |
+| `/apblist` | Everybody in the front of a police car. It shows or hides the list of APBs on the screen |
+| `/refreshpilotlicenses` | FAA leaders, Trial Admins and above, scripters. It loads the pilot licenses again |
+| `/convertmdcaccounts`, `/removeduplicatedaccounts` | Scripters. Old tools for the database, don't use them any more. The second one deletes accounts |
+
+What a faction sees and can change depends on its rights in the database table `mdc_groups`. The cameras are only for LSPD members on duty.
+
+### The pages
+
+| Page | What it does |
+|---|---|
+| Overview | Open calls, wanted people, APBs, units on duty |
+| 911 calls | **Take** sets your GPS to the caller and shows the others that you go. **Close** when it's done. A call closes by itself after 3 hours |
+| Map | Units, calls, cameras and toll gates. Wheel: zoom. Drag: move. A click on something shows more |
+| Cameras | Live picture of every CCTV, body cam, dash cam, police helicopter and drone. Drag: turn a CCTV. Wheel: zoom. Left / Right arrow: other camera |
+| Wanted | Warrants with pictures, APBs, and the plates that the ANPR looks for |
+| Impound | The vehicles of your impound. **Release** gives one back |
+| Accounts | Only for level 2: who can use the computer |
+
+The search at the top works on every page. Type a part of a name, a plate, a VIN, a phone number or the ZIP code of a property.
+
+### The file of a person
+
+- **Take photo:** the person must stand within 12 metres. Left / Right arrow turns the camera, Enter takes the photo, Backspace cancels. Without a photo you see the picture of their skin.
+- **Issue a warrant:** the person is wanted. Everybody with an account sees it in the search and in the file, and officers who can see warrants also on the page Wanted.
+- **Crimes:** officers can delete their own entries. Level 2 can delete all.
+
+### The file of a vehicle
+
+**Report as stolen** also tells the ANPR of the police cars. The plate must be visible.
+
+### Good to know
+
+- In a car, the driver must stop first to watch a camera, and the car can't move while watching. Cameras inside buildings only work at a desk.
+- On the map, a unit that needs backup (`/backup`) blinks red.
+- **Lock gates** closes the toll gates of all bridges and tunnels.
 
 ## LSPD CCTV
 
@@ -391,6 +485,56 @@ The autopilot climbs over buildings in the way. It is slower than a real pilot, 
 
 In `/checkcctv`, tab **Drones & cams**, the helicopter is in the list. **Watch live** shows what the person at the camera sees. When nobody uses the camera, it looks straight ahead.
 
+## Command truck
+
+A dark S.W.A.T. trailer of the LSPD with a room inside: a wall of live cameras, a map table, a 911 desk, a red phone and an interview room.
+
+### `/makecommandtruck`
+
+**Access:** Scripter (not Trial Scripter)
+
+Makes a Linerunner and its trailer in front of you. Stand outside on a flat and empty place, about 25 metres long. Both belong to the LSPD. Hook the trailer on, drive it to its place and use `/park` in both vehicles.
+
+### `/truck`
+
+**Access:** LSPD on duty
+
+Folds the truck out or in, which takes 12 seconds. Stand next to it or sit in the Linerunner. The truck has to stand still, with 3 metres of space on its left and 4 metres on its right. Folded out, it can't drive.
+
+### Keys outside
+
+| Where | Key | What happens |
+|---|---|---|
+| Door on the right side | `E` | Officers on duty go in, also with a handcuffed person next to them. Everyone else knocks |
+| Behind the trailer | `E` | Takes cones, barriers and police tape out of the drawer (up to 40). `1` `2` `3` choose, the wheel turns, `E` puts it down |
+| At a barrier | `E` | Takes it back |
+| Behind the trailer, when something is broken | `E` | Repairs the dish and the mast in 10 seconds |
+
+### Keys inside
+
+| Place | Key | What happens |
+|---|---|---|
+| Everywhere | `H` | Lets in who knocked in the last 20 seconds |
+| Left chair at the wall | `E` | The camera wall: CCTVs, body cams, dash cams, drones, the helicopter, the mast and the interview room |
+| Right chair at the wall | `E` | Flies the drone from the roof. It charges when it lands |
+| Map table | `E` | All units. Left click puts a mark that all officers see, right click takes it away |
+| 911 desk | `E` | Open calls. Send a unit, and the place is on its GPS |
+| Red phone | `E` | Calls any number, then talk with `/p`. Everybody in the truck hears both sides |
+| Equipment | `E` | Fold out, blue lights, floodlights, phone tracker and jammer |
+| Interview room | `E` | Opens the door. At the table: starts and stops the recorder, which writes everything on a note |
+
+At the camera wall: click a small screen or press `1` to `8`, drag turns the camera, the wheel zooms, the arrows switch, `Space` makes the picture bigger, `Backspace` stops. With the mast camera, right click on a person or car follows it.
+
+### Good to know
+
+- **While driving:** the cameras work, but the mast, the tracker, the jammer, the floodlights and the barriers only work when the truck is folded out.
+- **Phone tracker:** first a circle of 450 metres, after one minute one of 60 metres. It stops when the phone is turned off. The last searches are on the screen with the name of the officer.
+- **Jammer:** phones and radios within 150 metres are dead for 10 minutes, then it cools down for 10 minutes. Police, medics, firefighters and the red phone still work.
+- **Attack:** shots break the dish (cameras and tracker) or the mast (mast camera and jammer). The trailer can't be destroyed.
+- **Others in the truck** and at the screen under the awning see the big picture about once per second.
+
+The settings are in `pd-system/truck/g_truck.lua`.
+
 ## Riot barricade
 
 The S.W.A.T. (vehicle 601) can fold out a wall of 8 metres wide and 4.5 metres high in front of it, to hold back a crowd.
@@ -564,7 +708,7 @@ The interior of the game that is used here loses its old things in every dimensi
 
 1. Bring the player to the **intake** of the prison (gate on the west side, then through the door), or to the cells of the LSPD. You have to be on duty.
 2. Type `/arrest`, or talk to John G. Fox in the intake. Then press **Add prisoner**.
-3. Type the name or ID, choose a cell, the days, hours and minutes, the charges and a fine.
+3. Type the name or ID, choose a cell and the articles of the law book. Then change the days, hours, minutes and the fine within the limits that are shown.
 
 - Short sentences can stay in the LSPD: cells PD1 and PD2. The prison has 24 cells (1A to 12A, 1B to 12B) and 3 for solitary (1S to 3S). The list shows how many are inside each cell.
 - The player gets the orange clothes of the prison and is put in the cell. Handcuffs are taken off and go back to you.
@@ -742,6 +886,39 @@ Look at a wall and type it, outside or inside of a property. The fire starts sma
 - Flames and smoke hurt everyone without gear, and can kill. Staff on admin duty aren't hurt.
 - The walls stay black for ten minutes.
 
+## City Hall
+
+The inside of City Hall, behind a normal interior entrance. Two floors:
+
+- **Ground floor:** the entrance hall with the big stairs, the counters, a waiting area, the courtroom and the press room.
+- **Upstairs:** the council chamber, the offices with a meeting room, the secretary and the office of the mayor.
+
+### Building it: `/setupcityhall`
+
+| Command | What it does | Who |
+|---|---|---|
+| `/setupcityhall` | Makes the government property "City Hall" at the front door | Scripters |
+| `/setupcityhall [property ID]` | Gives a government property that is there already the new inside | Scripters |
+
+If there is a property at the front door already, the first command changes nothing. It tells you its ID, so you can use the second one. Where the entrance is can be changed with `/setintentrance`, like for any property.
+
+The inside is number 175 in `/addint` and `/intlib`, so other properties can have it too. They get the rooms, but no doors, no people at the counters and no gavel. Those are only in the City Hall itself.
+
+### What works in it
+
+Stand near it and press **E**.
+
+| Place | What it does | Who |
+|---|---|---|
+| Counter "Jobs", Jessie Smith | Opens the list of jobs | Everyone |
+| Counter "ID cards", Ida Carder | Makes a new ID card for $5 | Everyone |
+| Counter "City services" | For people of the Government, no NPC | Government |
+| Doors of the courtroom, the press room and the secretary | Open for 6 seconds | Everyone |
+| Doors of the council chamber, the offices and the mayor | Open for 6 seconds. From the inside everyone can open them | Government, staff on duty |
+| Bench of the judge | A knock with the gavel that the whole building hears | Government, faction 50 (the court), staff on duty |
+
+The big screen in the council chamber shows the money of the Government, the tax on goods, the tax on wages and the welfare, live. The same picture is in the meeting room and at the counter for city services.
+
 ## Verona Mall
 
 The 14 rooms of the Verona Mall are real stores now: a faction runs the mall, players buy stores, and the signs, the map and the screens change with it.
@@ -903,7 +1080,7 @@ Opens an editor for the lights of the vehicle you are driving. The vehicle is he
 | With Emergency Light Strobes | The Emergency Light Strobes item is inside the vehicle |
 | With Orange Light Strobes | The Orange Light Strobes item is inside the vehicle |
 
-A normal car, such as a Sultan, only blinks with one of the two items inside. After you put an item in or take it out, the driver has to get in again before the lights change.
+A normal car, such as a Sultan or a Huntley, only blinks with one of the two items inside. The lights change as soon as you put an item in or take it out. With both items inside, a normal car uses the Emergency set.
 
 ## Gates
 
@@ -1082,6 +1259,7 @@ Maps that come with the server are at the top of the list, with the status "Read
 | All Saints Hospital interior | In the hospital: interior 3, dimension 19 | 148 objects. Use `/setuplses` instead, it also places the gates and elevators. See [Hospital and fire station](#hospital-and-fire-station). |
 | All Saints Hospital exterior | At the hospital: interior 0, dimension 0 | 36 objects. The same. |
 | LSFD Fire Station | At the station: interior 0, dimension 0 | 143 objects. The same. |
+| Strike & Cue | In the hall: interior 3, dimension 19100 | 56 objects. Use `/setuphall` instead, it also places the door. See [Strike & Cue](#strike--cue-pool-bowling-and-arcade). |
 
 About the LSPD map:
 
@@ -1092,7 +1270,7 @@ About the LSPD map:
 About the City Hall map:
 
 - **The shops behind City Hall disappear.** If there are interiors with an entrance in those shops, move them first with `/setintentrance`. If not, their markers stand in the parking lot.
-- **Helipad:** the door on the roof is only for looks, so make an elevator. Outside, type `/setxyz 1436.6 -1790.2 33.4`, then `/adde`. Type `/setxyz 1481.5 -1764 18.8` to get down to the front door, go inside, stand where the elevator should be, and type `/adde` again.
+- **Helipad:** the door on the roof is only for looks, so make an elevator. Outside, type `/setxyz 1436.6 -1790.2 33.4`, then `/adde`. Type `/setxyz 1481.5 -1764 18.8` to get down to the front door, go inside, stand where the elevator should be (at the end of a gallery upstairs is a good place), and type `/adde` again.
 - **Roof terrace:** the same, with `/setxyz 1527.1 -1790.2 33.4` for the first point.
 - **Barrier of the staff parking:** the two orange posts are in the map, the arm is not, so that it can open. Make it with `/newgate`: model 968, closed position X 1558.604, Y -1845.05, Z 13.28 and turn 0, 270, 90. For the open position, turn 0, 0, 90. For "Opens for", choose Faction and type 3, the Government.
 - The public part has a way in on the west side and a way out to the south road. A fence keeps the staff part apart.
@@ -1129,7 +1307,7 @@ The text next to the box tells you about the ID:
 |---|---|---|
 | 1 | Los Santos Police Department | All police systems |
 | 2 | Los Santos Emergency Services | Medics, firefighters and the hospital |
-| 3 | Government of Los Santos | Taxes, the casino and the Fun Pier |
+| 3 | Government of Los Santos | Taxes, the casino, the Fun Pier, Strike & Cue and the golf club |
 | 4 | Bureau of Traffic Services | Towing, the impound and repairs |
 | 5 | An old faction without a name | Pay 'n' Spray bills go to the faction |
 | 15 | The Sheriff's Department | The look of its cars |
@@ -1168,6 +1346,37 @@ The text next to the box tells you about the ID:
 
 The list is in `factions/g_faction_ids.lua`. Add a line there when a script gets a new fixed ID.
 
+## Making properties
+
+### `/addint` or `/intlib [interior ID]`
+
+Opens the interior library: the photos of all interiors. Stand where the entrance should be, choose a photo, the type, a price and a name, and click **Make the property here**.
+
+**Access:** Trial Admin and higher, Mapping Team. The same for the other commands here.
+
+| What | How |
+|---|---|
+| Find an interior | Type a word (house, casino, 24/7) or its number, or choose a group on the left |
+| Next interior | Arrow keys |
+| Open it with one interior already chosen | `/addint 80` or `/intlib 80` |
+| A building that you can walk into, like the mansion | **House with real rooms** on the left |
+| Close | Esc |
+
+- The old way still works: `/addint [interior ID] [type] [price] [name]`. Types: 0 = house, 1 = business, 2 = government, 3 = for rent, 4 = house (real rooms).
+- `/addnewint` makes a small garage for $8,000 at once.
+- 9 interiors have no photo: 4, 7, 16, 34, 47, 145, 170, 171 and 173. How to add your own photo is in `[interior]/interior_system/library/pictures/README.txt`.
+- The photos are from the [Interior Library](https://ultimate-roleplay.fandom.com/wiki/Interior_Library) of the Ultimate Roleplay Wiki (CC BY-SA). The "for sale" sign at a property shows them too.
+
+### `/dupeint [property ID]`
+
+Makes a copy of a property where you stand, for example for many equal flats in one building. A window asks for the name of the new one. Enter makes the copy, Esc closes the window. `/nearbyints` shows the IDs of the properties near you.
+
+| Copied | Not copied |
+|---|---|
+| Type, price, interior and spawn point | Owner and keys, the new one is for sale |
+| Own objects and textures inside, also from the map editor | Items, safe, keypad lock, address |
+| Settings (`/intsettings`) and whether the furniture is on | Elevators, gates, NPCs and shops |
+
 ## Vehicle library
 
 `/vehlib` shows all vehicles of the server: the list on the left, the chosen one in 3D on the right.
@@ -1182,10 +1391,47 @@ The list is in `factions/g_faction_ids.lua`. Add a line there when a script gets
 | Next or previous vehicle | Arrow keys up and down |
 | Turn and zoom | Drag with the mouse, mouse wheel |
 | Add, change or copy a vehicle | **+ New vehicle**, **Edit**, **Copy** (Vehicle Consultant, Lead Admin and higher) |
+| Choose what the car dealers sell | **Dealerships** (Vehicle Consultant, Lead Admin and higher) |
+| Put number plates on a vehicle that has none | **Plates** (Vehicle Consultant, Lead Admin and higher) |
 | Put the cars of the dealers there again | **Restart shops** |
 | Close | Esc |
 
 The customers of the other car dealers see the same window, but only with what is in stock there.
+
+### Number plates
+
+Some Modloader vehicles have no number plate. Choose the vehicle in `/vehlib` and click **Plates**, put the plate where it belongs and save. From then on every vehicle of this model has it, and it shows the real number of each vehicle, for all players. A plate that was taken off (`/togplate`) isn't shown.
+
+| What | How |
+|---|---|
+| Rear or front | The two buttons at the top. **There is a plate here** turns this side on or off |
+| Move it | Pull the plate with the mouse, or use the arrow keys. Page Up and Page Down move it out and in. Shift is faster, Ctrl is slower |
+| Move it in or out with the mouse | **From the side**, then pull the plate |
+| Fine steps | **-** and **+**, hold them to go on. Or pull on the number between them |
+| Slanted boot or bumper | **Lean back** and **Turn** |
+| Long European plate | **Shape**: **Long and flat** |
+| It opens with the boot, or falls off with the bumper | **Moves with**: **Boot lid** or **Bumper** |
+| Remove it again | Turn off **There is a plate here** for both sides and save |
+
+A player who has turned off the mod in the F4 window sees the normal vehicle with its own plate.
+
+### Dealerships
+
+**Dealerships** in `/vehlib` opens a window with all car dealers next to each other. On the left are the vehicles that nobody sells. The vehicle that you hold or point at turns in 3D.
+
+| What | How |
+|---|---|
+| Sell a vehicle at a dealer | Drag it from the left to the dealer, type the price, Enter |
+| Move it to another dealer | Drag it from one dealer to the other |
+| Change the price, the stock or the chance | Click on the vehicle at the dealer. **-10%** to **+10%** change the price |
+| Take it out of the shop | Drag it to the left, or click on it and choose **Take it out** |
+| Go back one step | **Undo** |
+| Find a vehicle | Search, **Not for sale** or **All**, and the kind: cars, motorcycles, boats and so on |
+
+- Every change is saved right away. The vehicles that stand at the dealers change when the shops restart: with **Restart shops** (Lead Admin and higher), or by itself every 10 minutes. Premium Cars in the mall changes at once.
+- The boat shop sells only boats, and nobody else sells them. Premium Cars sells only cars and motorcycles. This is `types` in `carshop-system/g_shops.lua`.
+- The higher the **chance**, the more often a vehicle stands at the dealer. With 0 it never does.
+- A vehicle that was off is turned on when you give it to a dealer.
 
 ## Making vehicles
 
@@ -1213,6 +1459,24 @@ Makes a vehicle that stays on the server, for a player or for a faction.
 - If the owner doesn't have enough money or has too many vehicles, nothing is made. The reason is in the chat.
 - A vehicle that isn't enabled in the library gets the name and the handling of the normal game. The window warns you.
 - In `/makeveh`, the price -1 is the shop price.
+
+### `/dupveh [vehicle ID]`
+
+**Access:** the same as `/makeveh`
+
+Makes a copy of a vehicle that is already on the server. The copy appears next to you, locked and with the engine off. It costs nothing.
+
+| What | In the copy |
+|---|---|
+| Owner or faction, colors, paintjob, parts, tint, tuning, own handling and name, descriptions, fuel, damage, distance | The same |
+| Sirens, strobe lights, dash cam, ANPR, tracker, alarm, radar detector, toll pass | Copied too |
+| Number plate | New and random |
+| Weapons, money and all other items inside | Not copied |
+
+- The owner gets a key. If they are not in the game, the key is there at their next login.
+- An impounded or stolen vehicle can be copied. The copy is not impounded or stolen.
+- If the owner is in the game and has too many vehicles, no copy is made.
+- Temporary vehicles (with a minus in the ID) can't be copied.
 
 ## Handling
 
@@ -1422,6 +1686,13 @@ Go off staff duty to try it on yourself: staff on duty don't notice hunger and t
 
 The portions are at the top of `item-system/s_item_system.lua`, and the speeds in `realism/needs/g_needs.lua`.
 
+## Portable GPS
+
+Whoever carries a **Portable GPS** ($200 in the Electronics Store) sees where they are at the top left, between Thirst and the weight: **Location: Idlewood**. It needs no command.
+
+- Inside a property or a vehicle it shows the area outside.
+- **No signal** means that the place has no entrance in the city, for example a separate world for events.
+
 ## Tesla taxi
 
 A self-driving taxi that players order with the Tesla app ("T") on their phone. There is no command for it. It is the vehicle with ID 61.
@@ -1542,6 +1813,379 @@ Shows the sold tickets, the income, the rides and the wages since the last resta
 
 The prices, wages and waiting times of the rides are in `activities/park/g_rides.lua`, the price of the day pass is in `activities/park/g_park.lua`. The signs in the park show the prices too, so tell the developer when you change them.
 
+## Strike & Cue (pool, bowling and arcade)
+
+A neon hall in Los Santos with six pool tables, eight bowling lanes, a bar and arcade machines. All of it can be played, alone or with others.
+
+### Who can use what
+
+| What | What it does | Who |
+|---|---|---|
+| `E` at a pool table | Opens a game, joins one, or takes your shot | Everyone |
+| `E` at the desk | Opens a bowling game or joins one, shows which pool tables are free, turns the music off or on for you | Everyone |
+| `E` on your bowling lane | Takes a ball when it is your turn | Everyone in the game |
+| `E` at an arcade machine | Starts a game | Everyone |
+| `E` at the bar | Sells drinks and food for cash. Alcohol from 21 | Everyone |
+| `/setuphall` | Builds the hall, once | Scripters |
+
+### Building it: `/setuphall`
+
+**Access:** Scripter (not Trial Scripter)
+
+1. Go on foot to the building in Los Santos that gets the hall. Stand where the door should be, with your back to the wall.
+2. Type `/setuphall`. A door appears there, and a neon sign on the wall above it.
+3. Go in.
+
+- `/setuphall move` puts the door and the sign where you stand now.
+- `/setuphall furniture` puts all furniture back. **Your own changes to the map are lost then.**
+
+The furniture and the pool tables are the map "Strike & Cue", so you can change them with `/mapeditor` inside the hall (interior 3, dimension 19100). The walls, lanes, lamps, desk and bar are one model and can't be moved.
+
+A pool table (object 2964 or 3094) can be played everywhere, also when you place it somewhere else with the map editor. It must stand level. Outside of the hall a game costs nothing.
+
+### Playing pool
+
+| Game | How to win |
+|---|---|
+| 8 ball | One team plays the solids, the other the stripes. Pot all of yours, then the black 8 |
+| 9 ball | Always hit the lowest ball first. Whoever pots the 9 wins |
+| Practice | Alone, without rules |
+
+- One against one, or two against two. The table costs $20 for each game in the hall, paid by the player who opens it. The money goes to the Government.
+- A bet is optional, up to $50,000 for each player. The server keeps the bets, and the winners share them. **Whoever leaves, disconnects, dies or walks away for too long loses the bet.**
+- After a foul the other team may put the cue ball where it wants.
+- You have 60 seconds for a shot. After three missed turns you are out.
+
+| Key | What it does |
+|---|---|
+| Mouse | Aims |
+| Hold left click and pull the mouse back, then let go | Shoots. The further back, the harder |
+| Right click | Stops the shot, or moves the cue ball again after a foul |
+| `Shift` | Aims exactly |
+| Arrow keys | Where the cue hits the ball: up rolls on, down comes back, left and right for spin |
+| Mouse wheel | Zoom |
+| `Space` | View from above |
+| `C` and `R` | Practice only: move the cue ball, all balls again |
+| `Backspace` | Stands up. Your turn goes on |
+
+The prices, the menu of the bar and the people are in `activities/hall/g_hall.lua`, the bets and times of pool in `activities/pool/g_pool.lua`. The board behind the bar shows the prices too, so tell the developer when you change them.
+
+### Playing bowling
+
+1. Go to Rosie at the desk, take a free lane and choose a bet if you want one. Others can join at the desk, up to 6 players.
+2. The player who opened the lane presses **Start** at the desk. You can also start alone.
+3. When it is your turn, go to your lane and press `E`.
+
+| Key | What it does |
+|---|---|
+| Mouse | Aims |
+| `A` `D` | One step to the side |
+| Mouse wheel | Gives the ball a curve |
+| Left click | Three clicks: start the bar, choose the power, then click on the line. Too early goes to the right, too late to the left |
+| Right click | Looks at the pins |
+| `Shift` | Aims and steps slower |
+| `Backspace` | Steps back from the lane |
+
+- A game costs $25 for each player, paid at the desk. The money goes to the Government. You get it back when you leave before the start.
+- Ten rounds with the real scoring: a strike counts the next two throws again, a spare the next one.
+- A bet is optional, up to $5,000 for each player. The best score wins all bets. **Whoever leaves, disconnects or is out of the hall for more than 90 seconds loses the bet.**
+- With two or more players you have 60 seconds for a throw. A missed throw counts no pins. After three missed throws in a row you are out.
+- The screens above the lanes show the scores to everyone in the hall. Free lanes show the five best scores.
+
+### Playing the arcade machines
+
+| Machine | Game | Keys |
+|---|---|---|
+| Go Go Space Monkey | Shoot saucers and rocks, collect bananas for better guns. A boss comes after every third level | Arrows or `W` `A` `S` `D`, hold `Space` to shoot |
+| Bee Bee Gone! | Lead your bees to the flowers. Every flower adds a bee. Don't hit the hedges, your own bees or a wasp, then fly to the hive | Arrows or `W` `A` `S` `D` |
+| Duality | A race against the clock. Smash cars that have your colour, avoid the others and the trucks. Gates give more time | Left and right, down to brake, `Space` changes your colour |
+
+- A game costs $2 in the hall. The money goes to the Government. There is nothing to win but a place in the list of the five best scores.
+- `E` plays again, `Backspace` leaves. Your points count then too. The game pauses while you type in the chat.
+- Others see your name and your score on the machine.
+- The machines are the objects 2681, 2778, 2779 and 2872. They also work when you place them somewhere else with `/mapeditor`, and cost nothing there.
+
+The price is in `activities/arcade/g_arcade.lua`. The scores are in `activities/arcade/records.json`; delete the file while the resource is stopped to start a new list.
+
+## Verdant Isle Golf Club
+
+A golf course with nine holes and a driving range on its own island in the sea of Los Santos, beside Verdant Bluffs. It appears by itself, there is nothing to set up. A bridge leads from the coast road to the island: look for the turquoise sign "Verdant Isle".
+
+### Who can use what
+
+| What | What it does | Who |
+|---|---|---|
+| `/golf` | Marks the bridge to the island on your map. During a round: shows or hides the scorecard | Everyone |
+| `E` at Marisol Vega in the club house | Starts or joins a round, rents a golf cart, shows the best rounds | Everyone |
+| `E` at the tee or at your ball | Puts the ball on the tee, or hits it | Players of a round |
+| `E` at the machine beside the parking lot | Sells 20 balls for the driving range | Everyone |
+| `E` at a mat of the driving range | Hits one of these balls | Everyone with balls |
+| `E` on the green beside the club house | Practice putting, for free | Everyone |
+
+### Prices
+
+| What | Price |
+|---|---|
+| A round of nine holes, clubs and balls included | $150 for each player |
+| Golf cart for 30 minutes | $40 |
+| 20 balls for the driving range | $15 |
+
+Everything is paid in cash, and the money goes to the Government. The prices are at the top of `activities/golf/g_golf.lua`.
+
+### Playing a round
+
+1. One player makes a round at the desk and may choose a bet, up to $5,000 for each player. Up to three others join it there. Then the first player presses **Start**.
+2. A mark on the screen shows the tee. Press `E` there, then `E` again at the ball.
+3. Hit the ball until it is in the hole, then go to the next tee.
+
+Everybody plays the own ball and doesn't have to wait for the others. The fewest strokes win, and the best player gets all bets. If two are the best, they share them.
+
+| Key | What it does |
+|---|---|
+| Mouse, or `A` and `D` | Aims. Hold `Shift` to turn slowly |
+| Mouse wheel | Another club. The right one for the distance is already chosen |
+| Hold right click | Looks at the place where the ball should land |
+| Left click, three times | Starts the swing, sets the power, hits the ball |
+| `Backspace` | Steps back from the ball |
+
+- **The swing:** the first click starts the bar. The second click sets the power; the small flag on the bar shows how much you need. The third click should be on the white line. Too early sends the ball to the right, too late to the left.
+- **Wind** moves the ball while it flies. The arrow shows where it blows. Every hole has its own wind.
+- **Rough, tall grass, sand and bunkers** take away power.
+- **Putting:** the points on the green run downhill.
+- **Water:** one stroke more, and the ball lies where it left the land. **Out of bounds,** on the roads and parking lots: one stroke more, and you play from the same place again.
+- Five strokes over par, and you pick up the ball and go to the next hole.
+- **Whoever leaves the round, disconnects or is away from the island for more than three minutes loses the bet.** Before the start you get your money back.
+- The golf carts stay on the island. If you drive one away, the club takes it back.
+
+The five best rounds are saved in `activities/golf/records.json`. Delete this file while the resource is stopped to start again.
+
+This golf course replaces the old golf script in Las Venturas and its command `/resetgolf`.
+
+## Mansion above the Vinewood Sign
+
+A big modern house on the hill above the Vinewood Sign. You walk in through its doors, there is no loading screen. It has a hall, living room, kitchen, dining room, bar, cinema, gym, spa, office with a hidden panic room, six bedrooms and a game room. Outside: an Olympic pool, a terrace over the city, a pool bar, tennis, a guest house, three helipads and a ramp to the garage under the house.
+
+### Setting it up
+
+**Access:** Trial Admin or Mapper for the property, Trial Supporter or Scripter for the garage
+
+1. Stand outside at the gate and type `/addint 1 4 [price] [name]`. Type 4 is "House (Real Rooms)". The number 1 doesn't matter here. The server shows the ID of the property.
+2. Go into the house, stand where the owner should start, and type `/setintexit [ID]`.
+3. Stand near the house with the player who gets it and type `/sell [player]`. They get the key.
+4. **Garage:** make the garage interior as its own property. Stand at the garage door at the end of the ramp and type `/addev`, then go to the place inside the garage and type `/addev` again.
+
+The property with the ID 20 is the mansion, if it stands on the plot. Without it, the mansion belongs to the type 4 property on the plot. The ID is `HOUSE_ID` in `activities/mansion/g_mansion.lua`.
+
+Without an owner, nobody can open the gate and the doors from the outside. Admins on duty can still use `/mansion open`.
+
+### Who can do what
+
+| What | What it does | Who |
+|---|---|---|
+| `/gate` at the gate or at a door | Opens it, and `/gate` again closes it. The gate works from the car too. They close by themselves after the last one has gone through | From the outside only the owner. From the inside everyone |
+| `E` at a tablet on the wall | Opens the Smart Home | Owner, key holders |
+| `E` at the bell | Rings. The people in the house see who it is and press `H` to open or `K` to look at the camera | Everyone |
+| `E` at Winston, the butler | Who is here, party, close the house for the night, good morning. For guests: tells the owner that they are here | Everyone |
+| `E` at the bookshelf in the office | Opens the panic room. In the panic room: cameras and a button that calls the LSPD | Owner, key holders. From the inside everyone |
+| `E` at beds, seats, hot tubs, sun beds, sauna, gym | Lie down, sit, train. `E` again to stand up | Everyone |
+| `E` in the walk-in closet | Shows your clothes, click to change | Everyone |
+| `E` at a bar | Takes a drink, against thirst | Everyone |
+| Right click on the safe in the office | Opens the safe | Key holders |
+| `E` at a locked glass door | Forces the door. It takes 20 seconds and sets off the alarm, if it is on | Everyone without a key |
+| `/mansion` | Shows the name of the house and the commands | Owner, key holders |
+| `/mansion open` | Opens the gate and the front door for 20 seconds, from anywhere | Owner |
+| `/mansion alarm` | Turns the alarm on or off, or stops the siren | Owner, key holders |
+
+Admins on duty can use everything too, except `/gate` from the outside.
+
+### The Smart Home
+
+- **Lights and music:** all lamps on or off, the color of the light strips, calm music, party mode.
+- **Gate and doors:** keep the gate open, keep the doors downstairs open for a party, let somebody in.
+- **Alarm and cameras:** the alarm, if it calls the LSPD after 15 seconds, and 11 cameras. Arrow keys change the camera, the mouse wheel zooms, `Backspace` goes back.
+- **Garden and windows:** curtains, fountain and waterfall, color of the pool.
+- **Cinema:** three films, or a link to a page or a video. MTA asks each player once if the page may open.
+
+### Houses with real rooms (type 4)
+
+This type is for every building that you can walk into, not only for the mansion.
+
+- `/setintexit [ID]` sets the spawn point. `/gotointi [ID]` goes there too.
+- The owner and everybody with a key can start at the spawn point, see [Where characters start](#where-characters-start).
+- `/sell`, `/sellproperty`, `/setintprice`, `/setinttype`, `/setintfaction` and `/changelock` work near the house.
+
+The places, cameras and colors are in `activities/mansion/g_mansion.lua`. The settings of the Smart Home are saved in `activities/mansion/state.json`.
+
+## VIP Airport
+
+The Los Santos VIP Airport is north of Richman, above the highway, which goes through a tunnel under the runway. The road to it starts at the highway, below the sign. It appears by itself after a restart of `activities`, no setup is needed.
+
+| Command or key | What it does | Who can use it |
+|---|---|---|
+| `E` at Olivia in the reception | Membership ($50,000 a week), hangars ($75,000 a week, one for each member), cash or bank | Everyone, hangars only members |
+| `E` at Grace in the showroom | Shows 8 aircraft in 3D with colors and sells them, members pay 5% less | Everyone |
+| `E` at Danny, the valet | Parks the car that stands in front of the entrance, or brings it back. $100 for guests | Everyone |
+| `E` at the bar, a bar stool or the buffet | Drinks and food, free for members and $25 for guests | Everyone |
+| `E` at the lift of the tower | Up to the tower or down again | Everyone |
+| `E` at a radar in the tower | Shows all aircraft with a pilot. Clear them to land or take off, close the runway | Looking: everyone. Talking: airport faction (47), pilots with a license |
+| `E` at the door of a hangar | Opens or closes it. It opens by itself for the aircraft of the renter | The renter. From the inside everyone |
+| `E` in an aircraft on the FUEL stand | Fills the tank, $3 for a litre. The engine must be off | Pilots |
+| `E` in an aircraft at AIRCRAFT SERVICE | Repairs it, from $500. The engine must be off | Pilots |
+| `E` at the piano | Plays it, everybody in the lounge hears it | Everyone |
+| `/podium [text]` | Speaks into the microphone of the press room, the whole building hears it | Who stands at the podium |
+| `/vipairport` | Shows the members, the hangars and the money since the last restart | Government of Los Santos from rank 15, Lead Admins and Lead Scripters |
+| `/vipairport give [player] [weeks]` | Gives a free membership | Lead Admins and Lead Scripters |
+| `/vipairport remove [player]` | Takes the membership away | Lead Admins and Lead Scripters |
+
+### Who gets in
+
+- The reception, the press room, the meeting room and the showroom are open for everybody.
+- The security door and the gate for cars open for members, for police, Government and medics on duty, and for admins on duty.
+- A guest gets in while a member is within 10 metres. Members may carry weapons, their guests can't.
+- Who buys an aircraft gets in for one hour without a membership.
+- Everybody can leave through the exit door next to the security.
+
+### Flying
+
+- The tower tells pilots the wind and which runway is free when they come closer than one kilometre.
+- Two white and two red lamps next to the runway mean that the height is right. More red is too low, more white is too high.
+- Who takes off without a pilot license from the police computer is reported to the LSPD. Police, Government and medics on duty are not.
+- When a member parks on one of the two VIP stands behind the terminal after landing, the stairs, the red carpet and the lights come. The stairs only come to the Shamal.
+- The flight board uses the callsign from `/setcallsign`, or else the plate.
+- When the rent of a hangar ends, the door still opens for the last renter until the hangar is empty.
+
+All money goes to the Government. Places, prices and aircraft are in `activities/airport/g_airport.lua`. Members and hangars are saved in `activities/airport/state.json`.
+
+## Bank
+
+The Bank of Los Santos: a building in Rodeo, ATMs and online banking with the phone, all with the same window. The bank is faction 17 and gets what the cards cost, the rent of the deposit boxes and the interest of the loans.
+
+### Where you use it
+
+| Place | How | What you can do |
+|---|---|---|
+| The bank in Rodeo | **E** at the person you need, see below | Everything |
+| ATM | Right click it, choose your card, type the PIN | Take out, send, history, change the PIN. Some ATMs also take money |
+| Phone and computer | App "Banking", or the website `bankofsa.sa` | Everything but cash, new cards, the PIN, new loans and the deposit box |
+
+Whoever may manage the finances of a faction also chooses its account on the left. Leaders give this permission in F3.
+
+### The window
+
+| Page | What it does |
+|---|---|
+| Overview | Card, money, a chart of the last 4 weeks, and what the money went to or came from. Point at a bar to see the day |
+| Cash | Takes money out and pays it in. `5k` and `1.5m` also work as an amount |
+| Send money | Sends to a person or a faction, also when they are offline. The star keeps somebody in your contacts |
+| Standing orders | The bank pays by itself: every day, week, 2 weeks or 4 weeks. Without enough money it tries again on the next days, and stops after 3 times |
+| Requests | Asks somebody for money. They get a message and choose **Pay** or **No** within 7 days |
+| History | Every booking of the last 28 days, with a search |
+| Card | A new card, locking it, and the PIN |
+| Savings | Up to 4 goals with a name and an amount. 0.5% interest every real day, 0.75% with a black card, for up to $250,000 in each goal. Only money that stays the whole day earns interest |
+| Loans | Your credit score, a new loan, and paying one back |
+| Deposit box | Your own box in the vault |
+| Customers | Only for the bank faction: all loans, and giving a customer one week more |
+
+Sending and asking for money needs 12 hours of playing. Money between two characters of the same player is refused, and the staff gets a message.
+
+### The cards
+
+| Card | Limit at ATMs in 5 hours | Price |
+|---|---|---|
+| Normal | $10,000 | $50 |
+| Gold | $50,000 | $5,000 once |
+| Black | None | Free with $5,000,000 on the account and in the savings together. With less money it becomes a gold card. It opens the private lounge |
+
+- Everyone has one card. A new one of the same kind costs $50, and the old one stops working.
+- Three wrong PINs lock the card, and the ATM keeps it.
+- Taking money out of an ATM costs $2. At the counter it is free.
+
+### The building in Rodeo
+
+The bronze door on the street is marked with a $ on the map. **E** does everything inside.
+
+| Room | What is there |
+|---|---|
+| Hall | Jonathan Smith (account), Maxime Du Trieux (cards) and 3 ATMs without a limit |
+| Loans | Evelyn Hart signs loans |
+| Vault | Walter Briggs rents out deposit boxes. The table behind the round door opens your box |
+| Private lounge | Opens with a black card, for the bank faction and for admins on duty. Guests can walk in with you. Victoria Sterling does private banking, Oscar Lane pours free drinks (one every 5 minutes) |
+| Security room | For the bank faction, the LSPD and admins on duty. The desk shows 9 live cameras: arrow keys change the camera, the wheel zooms, Backspace ends it |
+
+The bank faction and admins on duty can also open the bars before the gold and close the round vault door.
+
+### Deposit boxes
+
+| Box | Holds | Price for a week |
+|---|---|---|
+| Small | 10 kg | $750 |
+| Medium | 25 kg | $2,000 |
+| Large | 60 kg | $5,000 |
+
+Drag things from your bag to the box and back, or click them. Money and bank cards can't go in. The rent comes from your account each week. When it isn't paid, the box stays closed, but nothing inside is ever lost.
+
+### Loans
+
+| Loan | Score you need | Up to | The bank pays | Weeks |
+|---|---|---|---|---|
+| Car | 480 | $1,500,000 | 80% of the price | 4, 8, 12 |
+| House | 520 | $5,000,000 | 85% of the price | 8, 16, 24 |
+| Business | 520 | $3,000,000 | 75% of the price | 8, 12, 16 |
+| Cash | 560 | $150,000 | Everything, on your account | 2, 4, 8 |
+
+1. Sign the loan at Evelyn's desk. For a car, a house or a business the bank promises you the money for 7 days.
+2. Buy the thing and choose to pay **by bank**. You pay your part, the bank pays the rest. It works in all car shops, at Premium Cars, and for houses and businesses.
+3. The bank takes one payment from your account every week. You can also pay earlier, that saves interest.
+
+- The credit score goes from 300 to 850. Time in the city, money in the bank and payments on time make it better. Late payments, things that were taken back and open loans make it worse. Bad things are forgotten after 60 days.
+- A better score means a higher limit and less interest.
+- Everyone can have 3 loans, but only one of each kind. It needs 12 hours of playing.
+- Not paying: a warning by SMS, 3 days later the last warning, and 3 days later the bank takes the car or the house back. What is left over after the debt goes to your account. For a cash loan the bank takes a payment from your account each day.
+- A car or a house with an open loan can't be sold.
+
+### Commands
+
+| Command | Access | What it does |
+|---|---|---|
+| `/atmfast` | Trial Admin and higher | Makes a normal ATM where you stand |
+| `/addatm [limit, 0 = none] [deposit: 0 or 1]` | Trial Admin and higher | Makes an ATM with your own settings |
+| `/nearbyatms` | Trial Admin and higher | Shows the IDs of the ATMs near you |
+| `/delatm [ID]` | Admin and higher | Deletes an ATM |
+
+Prices, limits, interest and the people of the bank are in `bank/g_bank.lua`.
+
+## Stock exchange
+
+The Los Santos Stock Exchange (LSX) is the big building with the columns and the golden bull on the west side of Pershing Square. Players buy shares of 20 famous companies like Sprunk, Grotti or Ammu-Nation. It is always open, there are no commands.
+
+| What you do | How | Who |
+|---|---|---|
+| Go in and out | **E** at the door | Everyone |
+| Trade | **E** at Penny, Gordon or a trading desk, or the app "Stocks" on the phone | Everyone |
+| Ring the opening bell | **E** on the balcony. Everybody inside hears it, and the name is on the news screen. Once in 90 seconds | Everyone |
+| Go to the VIP trader floor | **E** at the glass door on the balcony | Who has $500,000 in shares and bets, admins on duty. Guests can walk in with you |
+| Order a drink | **E** at the bar of the VIP floor, for free, one every 5 minutes | Who is there |
+| Touch the golden bull | **E** at the bull, just for luck | Everyone |
+
+### The window
+
+| Page | What it does |
+|---|---|
+| Market | All companies with a chart of the last hour, day or week. Type how many shares, or use **1/4**, **1/2** and **Max** |
+| My shares | What you have, what it is worth, and your profit |
+| News | The last 40 headlines. A click shows the company |
+
+### How it works
+
+- The prices move every 15 seconds by luck. Every 8 to 20 minutes there is a headline that moves one company, or a whole group of them, at once. On a normal day a price moves by about 14%, on a wild day by 30% and more. Trades of players don't move it.
+- The money comes from your bank account and goes back there. Each trade costs 1%, for the Government.
+- You can put at most $100,000 into one company.
+- **Weekly payout:** each share that you keep for a whole week pays you 0.9% to 2.2% of its price.
+- **Bet on falling:** you win what the price loses, and lose what it gains. When the price has doubled, the money is gone and the bet ends. Bets have no weekly payout.
+- While the server is off, the prices stand still. "Today" means the last 24 hours in which the server was running.
+
+The companies, the limit, the fee and the people are in `bank/exchange/g_exchange.lua`, the headlines in `bank/exchange/s_news.lua`, and how wild the prices are in `bank/exchange/s_market.lua`.
+
 ## Casino
 
 Slot machines, blackjack, roulette and wheels of fortune in the casino interior (interior 10, dimension 8). They use the tables and machines that already stand there. Everything is played with in-game cash.
@@ -1551,7 +2195,7 @@ Slot machines, blackjack, roulette and wheels of fortune in the casino interior 
 | What | Who |
 |---|---|
 | Play the games | Everyone |
-| `/casino` | Government of Los Santos from rank 15, Lead Admins and higher, Scripters |
+| `/casino` | Government of Los Santos (leaders, and ranks with "Manage Faction Finances"), Lead Admins and higher, Scripters |
 
 ### How to play
 

@@ -421,7 +421,7 @@ function newCharacter_response(statusID, statusSubID)
 		end
 	elseif (statusID == 3) then
 		newCharacter_cancel(true)
-		triggerServerEvent("accounts:characters:spawn", getLocalPlayer(), statusSubID, nil, nil, nil, nil, true)
+		triggerServerEvent("accounts:characters:spawn", getLocalPlayer(), statusSubID, nil, true)
 		triggerServerEvent("updateCharacters", getLocalPlayer())
 		--selectStartPointGUI(statusSubID) --Turned out this not where we should have started LOL /Max
 		return

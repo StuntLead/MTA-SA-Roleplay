@@ -11,9 +11,11 @@ local BASE_MODEL = 3458 -- an object that doesn't move or break
 local FOV = 45
 local SPIN = 10 -- degrees per second, until somebody turns it
 local START_TURN = 215
+local EXAMPLE_PLATE = "NH9 1234"
+local LOOK_SPEED = 7 -- how fast the camera goes to what it should show
 local LIGHT = { AmbientColor = { 92, 94, 100 }, AmbientObjColor = { 92, 94, 100 }, DirectionalColor = { 190, 190, 195 } }
 
-local studio -- while it is open: { x, y, z, room, vehicle, model, colors, turn, height, zoom, distance, ... }
+local studio -- while it is open: { x, y, z, room, vehicle, model, colors, turn, height, zoom, distance, point, closeness, ... }
 local model -- the model of the room
 local shader
 
@@ -60,6 +62,9 @@ function LibraryStudio.show(vehicleModel)
 	setElementCollisionsEnabled(vehicle, false)
 	setVehicleDamageProof(vehicle, true)
 	setVehicleOverrideLights(vehicle, 1)
+	if setVehiclePlateText then
+		setVehiclePlateText(vehicle, EXAMPLE_PLATE)
+	end
 	if getVehicleType(vehicle) == "Train" then
 		setTrainDerailed(vehicle, true)
 	end
@@ -90,6 +95,26 @@ local function measure()
 	studio.distance = math.max(4.6, math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) * 1.12 + 1.2)
 end
 
+-- Moves the camera towards what LibraryStudio.look wants. point is what it looks at, in the space of the vehicle, and
+-- closeness goes from 0 for the whole vehicle to 1 for this point.
+local function moveCamera(elapsed)
+	local part = 1 - math.exp(-LOOK_SPEED * elapsed / 1000)
+	if studio.wantedTurn then
+		local missing = (studio.wantedTurn - studio.turn + 180) % 360 - 180
+		studio.turn = studio.turn + missing * part
+		studio.height = studio.height + (studio.wantedHeight - studio.height) * part
+	end
+	local wanted, point = studio.wantedPoint, studio.point
+	if wanted and studio.closeness < 0.01 then
+		studio.point = { unpack(wanted) }
+	elseif wanted then
+		for index, value in ipairs(wanted) do
+			point[index] = point[index] + (value - point[index]) * part
+		end
+	end
+	studio.closeness = studio.closeness + ((wanted and 1 or 0) - studio.closeness) * part
+end
+
 -- left, bottom: how much of the screen is covered there by the window, from 0 to 1
 function LibraryStudio.update(left, bottom)
 	if not studio then
@@ -99,6 +124,7 @@ function LibraryStudio.update(left, bottom)
 	if not studio.isTurned then
 		studio.turn = studio.turn + SPIN * math.min(100, now - studio.tick) / 1000
 	end
+	moveCamera(math.min(100, now - studio.tick))
 	studio.tick = now
 	measure()
 	if studio.isPlaced then
@@ -106,17 +132,55 @@ function LibraryStudio.update(left, bottom)
 		setElementRotation(studio.vehicle, 0, 0, studio.turn)
 	end
 
-	local distance = (studio.distance or 6) * studio.zoom
+	local distance = studio.distance or 6
+	local x, y, z = studio.x, studio.y, studio.z + (studio.size or 1.5) * 0.45
+	if studio.point then
+		local part, point, turn = studio.closeness, studio.point, math.rad(studio.turn)
+		x = x + (point[1] * math.cos(turn) - point[2] * math.sin(turn)) * part
+		y = y + (point[1] * math.sin(turn) + point[2] * math.cos(turn)) * part
+		z = z + (studio.z + LibraryStudio.getBottom() + point[3] - z) * part
+		distance = distance + (point[4] - distance) * part
+	end
+	distance = distance * studio.zoom
 	local width, height = guiGetScreenSize()
 	local half = distance * math.tan(math.rad(FOV / 2)) -- of what can be seen at the vehicle, in metres
 	local side, down = half * left, half * height / width * bottom
-	local z = studio.z + (studio.size or 1.5) * 0.45 - down
+	z = z - down
 	local flat, up = distance * math.cos(studio.height), distance * math.sin(studio.height)
-	setCameraMatrix(studio.x - side, studio.y - flat, z + up, studio.x - side, studio.y, z, 0, FOV)
+	setCameraMatrix(x - side, y - flat, z + up, x - side, y, z, 0, FOV)
+end
+
+-- Turns the vehicle, 0 is from behind, and goes near a point of it: { x, y, z } in its space. Without a point it shows the
+-- whole vehicle, and without anything it turns by itself again.
+function LibraryStudio.look(turn, height, point, distance)
+	if not studio then
+		return
+	end
+	studio.isTurned, studio.zoom = turn ~= nil, 1
+	studio.wantedTurn, studio.wantedHeight = turn, height
+	studio.wantedPoint = point and { point[1], point[2], point[3], distance }
+end
+
+function LibraryStudio.isOpen()
+	return studio ~= nil
+end
+
+-- Whether the vehicle is loaded and stands in its place
+function LibraryStudio.isReady()
+	return studio ~= nil and studio.vehicle ~= nil and studio.isPlaced == true
+end
+
+function LibraryStudio.getVehicle()
+	return studio and studio.vehicle
+end
+
+-- How far the ground is below the middle of the vehicle
+function LibraryStudio.getBottom()
+	return studio and studio.bottom or 0
 end
 
 function LibraryStudio.turn(x, y)
-	studio.isTurned = true
+	studio.isTurned, studio.wantedTurn = true, nil
 	studio.turn = studio.turn + x * 0.4
 	studio.height = math.max(0.02, math.min(1.2, studio.height + y * 0.004))
 end
@@ -131,7 +195,7 @@ function LibraryStudio.open()
 	end
 	local x, y, z = getElementPosition(localPlayer)
 	studio = {
-		x = x, y = y, z = math.max(0, z) + HEIGHT, turn = START_TURN, height = 0.16, zoom = 1, tick = getTickCount(),
+		x = x, y = y, z = math.max(0, z) + HEIGHT, turn = START_TURN, height = 0.16, zoom = 1, closeness = 0, tick = getTickCount(),
 		wasChatVisible = isChatVisible(), hadClouds = getCloudsEnabled(), target = getCameraTarget(),
 	}
 	studio.room = createObject(loadRoom(), studio.x, studio.y, studio.z)

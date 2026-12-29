@@ -226,9 +226,12 @@ function hasVehicleANPR(theVehicle)
 		local anpr = exports.mdc:getANPRTable()
         local plate = getElementData(theVehicle, "plate")
 		local disabledPlate = getElementData(theVehicle, "show_plate")
-		if ( #anpr > 0 and disabledPlate == 1) then
+		if disabledPlate == 1 then
+			if exports.mdc:isReportedStolen(getElementData(theVehicle, "dbid")) then
+				return true
+			end
 			for i = 1, #anpr, 1 do
-				if (anpr[i][1] == plate or getElementData(theVehicle, "stolen") == 1) then
+				if anpr[i][1] == plate then
 					return true 
 				end
 			end

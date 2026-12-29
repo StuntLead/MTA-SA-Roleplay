@@ -167,6 +167,7 @@ shops =
 	[6] = { -- BoatShop
 		name = "BoatShop",
 		nicename = "Santa Maria Boat Shop",
+		types = { Boat = true }, -- the only ones it sells. The others sell everything but boats.
 		blippoint = { 163.35195922852, -1926.0406494141, 4.2781248092651, 0,0 },
 		spawnpoints = 
 		{	-- x, y, z, rx, ry, rz, int, dim
@@ -191,6 +192,7 @@ shops =
 	[7] = { -- Premium Cars in the Verona Mall. Its cars stand in the store, which the resource "mods" takes care of.
 		name = "PremiumCars",
 		nicename = "Premium Cars",
+		types = { Automobile = true, Bike = true, Quad = true, ["Monster Truck"] = true },
 		blippoint = { 1169, -1440, 15, 0, 0 },
 		spawnpoints = {},
 	}
@@ -198,6 +200,15 @@ shops =
 
 function getCarShops()
 	return shops
+end
+
+-- True if a dealer has room for this kind of vehicle
+function canShopSell(shopID, model)
+	local shop, kind = shops[tonumber(shopID)], getVehicleType(tonumber(model) or 0)
+	if not shop or not kind or kind == "" then
+		return false
+	end
+	return shop.types and shop.types[kind] == true or not shop.types and kind ~= "Boat"
 end
 
 function getCarShopNicename(shopID)

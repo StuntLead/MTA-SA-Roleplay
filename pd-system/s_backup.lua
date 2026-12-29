@@ -89,6 +89,17 @@ function startBackup(thePlayer)
 end
 addCommandHandler("backup", startBackup)
 
+-- For the map of the police computer: { [player] = true } for those whose beacon is on
+function getBackupUnits()
+	local units = {}
+	for _, color in ipairs(backupColours) do
+		if color[5] then
+			units[color[5]] = true
+		end
+	end
+	return units
+end
+
 function destroyBlips(thePlayer)
 	local availableColourIndex = false
 	local factionShortName = ""

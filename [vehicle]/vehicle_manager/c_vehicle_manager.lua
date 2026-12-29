@@ -403,6 +403,8 @@ function intTypeName(intType)
         intTypeName = "Government"
     elseif intType == "3" then
         intTypeName = "Rentable"
+    elseif intType == "4" then
+        intTypeName = "House (Real Rooms)"
     end
     return intTypeName
 end

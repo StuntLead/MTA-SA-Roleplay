@@ -17,6 +17,9 @@ function sendPlayersOutside( int )
 	end
 	local entrance = getElementData( int, 'entrance' )
 	local exit = getElementData( int, 'exit' )
+	if exit.dim ~= dbid then -- a house with real rooms: everybody else outside is in the same world
+		return
+	end
 
 	-- ok.
 	if int and isElement( int ) and getElementType( int ) == 'interior' then

@@ -360,7 +360,7 @@ function lvesHeal(thePlayer, commandName, targetPartialNick, price)
 									local tax = exports.global:getTaxAmount()
 									
 									exports.global:giveMoney( exports.factions:getFactionFromID(2), math.ceil((1-tax)*price) )
-									exports.global:giveMoney( getTeamFromName("Government of Los Santos"), math.ceil(tax*price) )
+									exports.global:giveMoney( exports.factions:getFactionFromID(3), math.ceil(tax*price) )
 									
 									if hasSeriousWound(targetPlayer) then -- bullets and broken bones need the hospital
 										stabilizePatient(targetPlayer)

@@ -56,7 +56,7 @@ addEventHandler("showPayGUI", getRootElement(), function(tickets)
 					if getElementData(localPlayer, "bankmoney") >= tonumber(tickets[row][3]:sub(2, string.find(tickets[row][3], " "))) then
 						guiSetProperty(GUIEditor.button[5], "Disabled", "False")
 					else
-						guiSetProperty(GUIEditor.button[4], "Disabled", "True")
+						guiSetProperty(GUIEditor.button[5], "Disabled", "True")
 					end
 				else
 					guiSetProperty(GUIEditor.button[4], "Disabled", "True")
@@ -80,7 +80,7 @@ addEventHandler("showPayGUI", getRootElement(), function(tickets)
 							outputChatBox("You do not have enough money to pay by bank.", 255, 0, 0)
 							return false
 						end
-						triggerServerEvent("chargePlayer", localPlayer, toPay, 2, tickets[row][1])
+						triggerServerEvent("chargePlayer", localPlayer, toPay, 2, tickets[row][1], getShortTime(tickets[row][4]))
 						triggerServerEvent("sendAmeClient", localPlayer, "takes their ATM card from their pocket and slips it into the machine.")
 					end
 					guiGridListRemoveRow(GUIEditor.gridlist[1], row-1)
@@ -91,92 +91,140 @@ addEventHandler("showPayGUI", getRootElement(), function(tickets)
 	end
 end)
 
-addEvent("showTicketGUI", true)
-addEventHandler("showTicketGUI", getRootElement(), function(vehicle)
-	if GUIEditor.window[1] and isElement(GUIEditor.window[1]) then
-		destroyElement(GUIEditor.window[1])
+-- WRITING A TICKET
+
+local MAX_NOTE = 100 -- the same as on the server
+local form -- { window, vehicle and person (the radio buttons), nameLabel, name, articles, limitsText, fine, note, numbers, limits }
+
+local function closeTicket()
+	if form then
+		exports["item-system"]:closeLawPicker()
+		destroyElement(form.window)
+		form = nil
 		showCursor(false)
 		guiSetInputEnabled(false)
-	else
-		showCursor(true)
-		guiSetInputEnabled(true)
+	end
+end
 
-		GUIEditor.window[1] = guiCreateWindow(1075, 186, 377, 332, "Ticket Book", false)
-		exports.global:centerWindow( GUIEditor.window[1] )
-		guiWindowSetSizable(GUIEditor.window[1], false)
+local function showArticles(numbers)
+	local laws = exports["item-system"]
+	local limits, problem = laws:getLawLimits("ticket", numbers)
+	form.numbers, form.limits = numbers, limits
+	guiSetText(form.articles, #numbers > 0 and (laws:getCharges(numbers, ""):gsub(", ", "\n")) or "")
+	guiSetText(form.limitsText, limits and laws:getLawLimitsText(limits) or problem)
+	local fine = tonumber(guiGetText(form.fine))
+	if limits and not (fine and fine >= limits.fine[1] and fine <= limits.fine[2]) then
+		guiSetText(form.fine, tostring(limits.fine[1]))
+	end
+end
 
-		GUIEditor.label[5] = guiCreateLabel(38, 30, 104, 15, "Ticket issued to:", false, GUIEditor.window[1])
-        GUIEditor.radiobutton[1] = guiCreateRadioButton(233, 30, 83, 15, "Person", false, GUIEditor.window[1])
-        --[[ 1st ]] GUIEditor.edit[1] = guiCreateEdit(10, 79, 172, 24, "", false, GUIEditor.window[1])
-        GUIEditor.label[1] = guiCreateLabel(15, 61, 143, 18, "Plate:", false, GUIEditor.window[1])
-        GUIEditor.radiobutton[2] = guiCreateRadioButton(152, 30, 71, 15, "Vehicle", false, GUIEditor.window[1])
-        GUIEditor.label[2] = guiCreateLabel(200, 61, 143, 18, "Fine Amount:", false, GUIEditor.window[1])
-        --[[ fine ]] GUIEditor.edit[2] = guiCreateEdit(195, 79, 172, 24, "", false, GUIEditor.window[1])
-		GUIEditor.label[4] = guiCreateLabel(15, 113, 143, 18, "Date & Time:", false, GUIEditor.window[1])
-        --[[ date ]] GUIEditor.edit[3] = guiCreateEdit(10, 131, 172, 24, getShortTime(getRealTime().timestamp), false, GUIEditor.window[1])
-		guiSetProperty(GUIEditor.edit[3], "Disabled", "True")
-        GUIEditor.label[4] = guiCreateLabel(15, 165, 143, 18, "Offences:", false, GUIEditor.window[1])
-        GUIEditor.memo[1] = guiCreateMemo(10, 183, 357, 86, "", false, GUIEditor.window[1])
-        GUIEditor.button[1] = guiCreateButton(10, 288, 141, 31, "Cancel", false, GUIEditor.window[1])
-        GUIEditor.button[2] = guiCreateButton(227, 288, 140, 31, "Issue", false, GUIEditor.window[1])
-		guiRadioButtonSetSelected(GUIEditor.radiobutton[2], true)
+addEvent("ticket:articles", false)
+addEventHandler("ticket:articles", resourceRoot, function(numbers)
+	if form then
+		showArticles(numbers)
+	end
+end)
 
-		if vehicle then
-			guiSetText(GUIEditor.edit[1], getElementData(vehicle, "plate"))
+local function findPlayer(name)
+	for _, player in ipairs(getElementsByType("player")) do
+		if getPlayerName(player):gsub("_", " ") == name:gsub("_", " ") then
+			return player
 		end
+	end
+end
 
-		addEventHandler("onClientGUIClick", GUIEditor.window[1], function()
-			if source == GUIEditor.radiobutton[1] then
-				guiSetText(GUIEditor.label[1], "Name:")
-			elseif source == GUIEditor.radiobutton[2] then
-				guiSetText(GUIEditor.label[1], "Plate:")
-			elseif source == GUIEditor.button[1] then
-				destroyElement(GUIEditor.window[1])
-				showCursor(false)
-				guiSetInputEnabled(false)
-			elseif source == GUIEditor.button[2] then
-				if not tonumber(guiGetText(GUIEditor.edit[2])) then
-					outputChatBox("You have not entered a fine amount.", 255, 0, 0)
-				elseif tonumber(guiGetText(GUIEditor.edit[2])) < 50 or tonumber(guiGetText(GUIEditor.edit[2])) > 10000 then
-					outputChatBox("You can only fine somebody for between $50 and $10,000.", 255, 0, 0)
-				elseif string.len(guiGetText(GUIEditor.memo[1])) > 100 then
-					outputChatBox("You have exceeded the limit of 100 characters for the offences memo.", 255, 0, 0)
-				else
-					local found = false
-					if guiRadioButtonGetSelected(GUIEditor.radiobutton[1]) then
-						for i, v in ipairs(getElementsByType("player")) do
-							if getPlayerName(v) == guiGetText(GUIEditor.edit[1]) or getPlayerName(v):gsub("_", " ") == guiGetText(GUIEditor.edit[1]) then
-								found = v
-								break
-							end
-						end
-						if not found then
-							outputChatBox("Could not find player with name " .. guiGetText(GUIEditor.edit[1]) .. ".", 255, 0, 0)
-							return false
-						end
-						triggerServerEvent("givePlayerTicket", localPlayer, found, tonumber(guiGetText(GUIEditor.edit[2])), guiGetText(GUIEditor.memo[1]), getShortTime(getRealTime().timestamp))
-					else
-						for i, v in ipairs(getElementsByType("vehicle")) do
-							if getElementData(v, "plate") and string.upper(getElementData(v, "plate")) == string.upper(guiGetText(GUIEditor.edit[1])) then
-								found = v
-								break
-							end
-						end
-						if not found then
-							outputChatBox("Could not find vehicle with plate " .. guiGetText(GUIEditor.edit[1]) .. ".", 255, 0, 0)
-							return false
-						end
-						if getElementData(found, "faction") > 0 or getElementData(found, "job") > 0 then
-							outputChatBox("You cannot ticket a faction or civilian job vehicle.", 255, 0, 0)
-							return false
-						end
-						triggerServerEvent("giveVehicleTicket", localPlayer, found, string.upper(guiGetText(GUIEditor.edit[1])), guiGetText(GUIEditor.edit[2]), guiGetText(GUIEditor.memo[1]), getShortTime(getRealTime().timestamp))
-					end
-					destroyElement(GUIEditor.window[1])
-					showCursor(false)
-					guiSetInputEnabled(false)
-				end
-			end
-		end)
+local function findVehicle(plate)
+	for _, vehicle in ipairs(getElementsByType("vehicle")) do
+		local other = getElementData(vehicle, "plate")
+		if other and tostring(other):upper() == plate:upper() then
+			return vehicle
+		end
+	end
+end
+
+local function sendTicket()
+	local function refuse(message)
+		outputChatBox(message, 255, 0, 0)
+	end
+	local name, note = guiGetText(form.name), guiGetText(form.note):gsub("^%s+", ""):gsub("%s+$", "")
+	local fine = tonumber(guiGetText(form.fine))
+	if not form.limits then
+		return refuse("Choose the articles of the law book first.")
+	elseif not fine or fine % 1 ~= 0 or fine < form.limits.fine[1] or fine > form.limits.fine[2] then
+		return refuse(("The fine has to be from $%s to $%s for these articles."):format(
+			exports.global:formatMoney(form.limits.fine[1]), exports.global:formatMoney(form.limits.fine[2])))
+	end
+
+	local isPerson = guiRadioButtonGetSelected(form.person)
+	local target
+	if isPerson then
+		target = findPlayer(name)
+		if not target then
+			return refuse("Could not find player with name " .. name .. ".")
+		end
+	else
+		target = findVehicle(name)
+		if not target then
+			return refuse("Could not find vehicle with plate " .. name .. ".")
+		elseif (getElementData(target, "faction") or 0) > 0 or (getElementData(target, "job") or 0) > 0 then
+			return refuse("You cannot ticket a faction or civilian job vehicle.")
+		end
+	end
+	triggerServerEvent(isPerson and "givePlayerTicket" or "giveVehicleTicket", localPlayer, target, fine, form.numbers, note,
+		getShortTime(getRealTime().timestamp))
+	closeTicket()
+end
+
+local function openTicket(vehicle)
+	showCursor(true)
+	guiSetInputEnabled(true)
+	local window = guiCreateWindow(0, 0, 400, 408, "Ticket Book", false)
+	exports.global:centerWindow(window)
+	guiWindowSetSizable(window, false)
+	form = { window = window, numbers = {} }
+
+	guiCreateLabel(14, 30, 104, 16, "Ticket issued to:", false, window)
+	form.vehicle = guiCreateRadioButton(130, 30, 80, 16, "Vehicle", false, window)
+	form.person = guiCreateRadioButton(220, 30, 80, 16, "Person", false, window)
+	guiRadioButtonSetSelected(form.vehicle, true)
+	form.nameLabel = guiCreateLabel(14, 58, 180, 16, "Plate:", false, window)
+	form.name = guiCreateEdit(14, 76, 180, 24, vehicle and tostring(getElementData(vehicle, "plate") or "") or "", false, window)
+	guiCreateLabel(206, 58, 180, 16, "Date & Time:", false, window)
+	guiSetEnabled(guiCreateEdit(206, 76, 180, 24, getShortTime(getRealTime().timestamp), false, window), false)
+
+	guiCreateLabel(14, 116, 180, 16, "Offences:", false, window)
+	local choose = guiCreateButton(246, 110, 140, 26, "Choose articles", false, window)
+	form.articles = guiCreateMemo(14, 142, 372, 84, "", false, window)
+	guiMemoSetReadOnly(form.articles, true)
+	form.limitsText = guiCreateLabel(14, 232, 372, 34, "", false, window)
+	guiLabelSetColor(form.limitsText, 255, 194, 14)
+
+	guiCreateLabel(14, 272, 100, 16, "Fine:", false, window)
+	form.fine = guiCreateEdit(14, 290, 100, 24, "", false, window)
+	guiEditSetMaxLength(form.fine, 7)
+	guiCreateLabel(126, 272, 260, 16, "Note (not needed):", false, window)
+	form.note = guiCreateEdit(126, 290, 260, 24, "", false, window)
+	guiEditSetMaxLength(form.note, MAX_NOTE)
+
+	local cancel = guiCreateButton(14, 360, 180, 32, "Cancel", false, window)
+	local issue = guiCreateButton(206, 360, 180, 32, "Issue", false, window)
+	guiCreateLabel(14, 328, 372, 16, "This ticket goes into the police computer.", false, window)
+
+	addEventHandler("onClientGUIClick", form.vehicle, function() guiSetText(form.nameLabel, "Plate:") end, false)
+	addEventHandler("onClientGUIClick", form.person, function() guiSetText(form.nameLabel, "Name:") end, false)
+	addEventHandler("onClientGUIClick", choose, function()
+		exports["item-system"]:openLawPicker("ticket", form.numbers, "ticket:articles")
+	end, false)
+	addEventHandler("onClientGUIClick", cancel, closeTicket, false)
+	addEventHandler("onClientGUIClick", issue, sendTicket, false)
+	showArticles({})
+end
+
+addEvent("showTicketGUI", true)
+addEventHandler("showTicketGUI", root, function(vehicle)
+	if form then
+		closeTicket()
+	else
+		openTicket(vehicle)
 	end
 end)

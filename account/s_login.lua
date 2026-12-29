@@ -58,7 +58,7 @@ addEventHandler("accounts:login:request", getRootElement(),
 		if seamless == true then
 
 			-- outputChatBox("-- Migrated your session after a system restart", client, 0, 200, 0)
-			setElementData(client, "account:seamless:validated", false, false, true)
+			setElementDataEx(client, "account:seamless:validated", false, false, true)
 			triggerClientEvent(client, "accounts:options", client)
 			triggerClientEvent(client, "item:updateclient", client)
 			return

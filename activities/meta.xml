@@ -1,5 +1,6 @@
 <meta>
 	<info author="OwlGaming MTA Scripting Team" name="Activitites" description="Activities such as surfing, skateboarding, ice skating, ++" version="1.0" type="script"/>
+	<min_mta_version server="1.6.0-9.21765" />
 
 	<!-- Surfboard
 	<script src="surfboard/c_surf.lua" type="client" />
@@ -188,4 +189,444 @@
 	<file src="park/models/ride_wheel_rim.dff" />
 	<file src="park/models/ride_wheel_rim_far.col" />
 	<file src="park/models/ride_wheel_rim_far.dff" />
+
+	<!-- Strike and Cue: the hall for pool and bowling -->
+	<script src="hall/g_hall.lua" type="shared" />
+	<script src="pool/g_pool.lua" type="shared" />
+	<script src="pool/g_pool_physics.lua" type="shared" />
+	<script src="pool/g_pool_rules.lua" type="shared" />
+	<script src="bowling/g_bowling.lua" type="shared" />
+	<script src="bowling/g_bowling_physics.lua" type="shared" />
+	<script src="bowling/g_bowling_rules.lua" type="shared" />
+	<script src="bowling/g_bowling_poses.lua" type="client" />
+	<script src="hall/s_hall.lua" type="server" />
+	<script src="pool/s_pool.lua" type="server" />
+	<script src="bowling/s_bowling.lua" type="server" />
+	<script src="hall/c_ui.lua" type="client" />
+	<script src="c_far_models.lua" type="client" />
+	<script src="hall/c_hall.lua" type="client" />
+	<script src="pool/c_pool_view.lua" type="client" />
+	<script src="pool/c_pool_play.lua" type="client" />
+	<script src="pool/c_pool_window.lua" type="client" />
+	<script src="bowling/c_bowling_view.lua" type="client" />
+	<script src="bowling/c_bowling_play.lua" type="client" />
+	<script src="bowling/c_bowling_screen.lua" type="client" />
+	<script src="bowling/c_bowling_desk.lua" type="client" />
+	<script src="hall/c_hall_windows.lua" type="client" />
+	<script src="arcade/g_arcade.lua" type="shared" />
+	<script src="arcade/s_arcade.lua" type="server" />
+	<script src="arcade/c_arcade_pixels.lua" type="client" />
+	<script src="arcade/c_arcade_sprites.lua" type="client" />
+	<script src="arcade/c_game_monkey.lua" type="client" />
+	<script src="arcade/c_game_bees.lua" type="client" />
+	<script src="arcade/c_game_duality.lua" type="client" />
+	<script src="arcade/c_arcade.lua" type="client" />
+	<file src="arcade/arcade.ifp" />
+	<file src="arcade/crt.fx" />
+	<file src="arcade/letters.png" />
+	<file src="arcade/sprites.png" />
+	<file src="arcade/sounds/alarm.wav" />
+	<file src="arcade/sounds/blast.wav" />
+	<file src="arcade/sounds/bullet.wav" />
+	<file src="arcade/sounds/coin.wav" />
+	<file src="arcade/sounds/crash.wav" />
+	<file src="arcade/sounds/engine.wav" />
+	<file src="arcade/sounds/hit.wav" />
+	<file src="arcade/sounds/level.wav" />
+	<file src="arcade/sounds/life.wav" />
+	<file src="arcade/sounds/music_bees.wav" />
+	<file src="arcade/sounds/music_duality.wav" />
+	<file src="arcade/sounds/music_monkey.wav" />
+	<file src="arcade/sounds/over.wav" />
+	<file src="arcade/sounds/pick.wav" />
+	<file src="arcade/sounds/ready.wav" />
+	<file src="arcade/sounds/shot.wav" />
+	<file src="arcade/sounds/smash.wav" />
+	<file src="arcade/sounds/switch.wav" />
+	<file src="arcade/sounds/win.wav" />
+	<file src="bowling/bowling.ifp" />
+	<file src="bowling/sounds/crash.wav" />
+	<file src="bowling/sounds/drop.wav" />
+	<file src="bowling/sounds/gutter.wav" />
+	<file src="bowling/sounds/machine.wav" />
+	<file src="bowling/sounds/pin1.wav" />
+	<file src="bowling/sounds/pin2.wav" />
+	<file src="bowling/sounds/pin3.wav" />
+	<file src="bowling/sounds/pit.wav" />
+	<file src="bowling/sounds/roll.wav" />
+	<file src="bowling/models/bowl_ball_1.col" />
+	<file src="bowling/models/bowl_ball_1.dff" />
+	<file src="bowling/models/bowl_ball_2.col" />
+	<file src="bowling/models/bowl_ball_2.dff" />
+	<file src="bowling/models/bowl_ball_3.col" />
+	<file src="bowling/models/bowl_ball_3.dff" />
+	<file src="bowling/models/bowl_ball_4.col" />
+	<file src="bowling/models/bowl_ball_4.dff" />
+	<file src="bowling/models/bowl_ball_5.col" />
+	<file src="bowling/models/bowl_ball_5.dff" />
+	<file src="bowling/models/bowl_ball_6.col" />
+	<file src="bowling/models/bowl_ball_6.dff" />
+	<file src="bowling/models/bowl_sweep.col" />
+	<file src="bowling/models/bowl_sweep.dff" />
+	<file src="bowling/models/bowling.txd" />
+	<file src="pool/sounds/ball.wav" />
+	<file src="pool/sounds/cue.wav" />
+	<file src="pool/sounds/cushion.wav" />
+	<file src="pool/sounds/pocket.wav" />
+	<file src="hall/sounds/music.wav" />
+	<file src="hall/models/hall.txd" />
+	<file src="hall/models/hall_glow.col" />
+	<file src="hall/models/hall_glow.dff" />
+	<file src="hall/models/hall_pin.col" />
+	<file src="hall/models/hall_pin.dff" />
+	<file src="hall/models/hall_room.col" />
+	<file src="hall/models/hall_room.dff" />
+	<file src="hall/models/hall_sign.col" />
+	<file src="hall/models/hall_sign.dff" />
+	<file src="hall/models/hall_things.col" />
+	<file src="hall/models/hall_things.dff" />
+
+	<!-- Verdant Isle Golf Club: the golf island beside Verdant Bluffs -->
+	<script src="golf/g_golf_data.lua" type="shared" />
+	<script src="golf/g_golf.lua" type="shared" />
+	<script src="golf/g_golf_poses.lua" type="client" />
+	<script src="golf/g_golf_ground.lua" type="shared" />
+	<script src="golf/g_golf_physics.lua" type="shared" />
+	<script src="golf/s_golf.lua" type="server" />
+	<script src="golf/s_golf_club.lua" type="server" />
+	<script src="golf/c_golf_land.lua" type="client" />
+	<script src="golf/c_golf_view.lua" type="client" />
+	<script src="golf/c_golf_play.lua" type="client" />
+	<script src="golf/c_golf_hud.lua" type="client" />
+	<script src="golf/c_golf_window.lua" type="client" />
+	<file src="golf/course.bin" />
+	<file src="golf/golf.ifp" />
+	<file src="golf/map.png" />
+	<file src="golf/arrow.png" />
+	<file src="golf/sounds/cup.wav" />
+	<file src="golf/sounds/flag.wav" />
+	<file src="golf/sounds/hit.wav" />
+	<file src="golf/sounds/iron.wav" />
+	<file src="golf/sounds/land.wav" />
+	<file src="golf/sounds/putt.wav" />
+	<file src="golf/sounds/tree.wav" />
+	<file src="golf/sounds/water.wav" />
+	<file src="golf/models/golf.txd" />
+	<file src="golf/models/golf_bays.col" />
+	<file src="golf/models/golf_bays.dff" />
+	<file src="golf/models/golf_bridge.col" />
+	<file src="golf/models/golf_bridge.dff" />
+	<file src="golf/models/golf_club.col" />
+	<file src="golf/models/golf_club.dff" />
+	<file src="golf/models/golf_cup.col" />
+	<file src="golf/models/golf_cup.dff" />
+	<file src="golf/models/golf_far_00.col" />
+	<file src="golf/models/golf_far_00.dff" />
+	<file src="golf/models/golf_far_01.col" />
+	<file src="golf/models/golf_far_01.dff" />
+	<file src="golf/models/golf_far_02.col" />
+	<file src="golf/models/golf_far_02.dff" />
+	<file src="golf/models/golf_far_03.col" />
+	<file src="golf/models/golf_far_03.dff" />
+	<file src="golf/models/golf_far_04.col" />
+	<file src="golf/models/golf_far_04.dff" />
+	<file src="golf/models/golf_far_10.col" />
+	<file src="golf/models/golf_far_10.dff" />
+	<file src="golf/models/golf_far_11.col" />
+	<file src="golf/models/golf_far_11.dff" />
+	<file src="golf/models/golf_far_12.col" />
+	<file src="golf/models/golf_far_12.dff" />
+	<file src="golf/models/golf_far_13.col" />
+	<file src="golf/models/golf_far_13.dff" />
+	<file src="golf/models/golf_far_14.col" />
+	<file src="golf/models/golf_far_14.dff" />
+	<file src="golf/models/golf_far_20.col" />
+	<file src="golf/models/golf_far_20.dff" />
+	<file src="golf/models/golf_far_21.col" />
+	<file src="golf/models/golf_far_21.dff" />
+	<file src="golf/models/golf_far_22.col" />
+	<file src="golf/models/golf_far_22.dff" />
+	<file src="golf/models/golf_far_23.col" />
+	<file src="golf/models/golf_far_23.dff" />
+	<file src="golf/models/golf_far_24.col" />
+	<file src="golf/models/golf_far_24.dff" />
+	<file src="golf/models/golf_far_30.col" />
+	<file src="golf/models/golf_far_30.dff" />
+	<file src="golf/models/golf_far_31.col" />
+	<file src="golf/models/golf_far_31.dff" />
+	<file src="golf/models/golf_far_32.col" />
+	<file src="golf/models/golf_far_32.dff" />
+	<file src="golf/models/golf_far_33.col" />
+	<file src="golf/models/golf_far_33.dff" />
+	<file src="golf/models/golf_far_34.col" />
+	<file src="golf/models/golf_far_34.dff" />
+	<file src="golf/models/golf_far_40.col" />
+	<file src="golf/models/golf_far_40.dff" />
+	<file src="golf/models/golf_far_41.col" />
+	<file src="golf/models/golf_far_41.dff" />
+	<file src="golf/models/golf_far_42.col" />
+	<file src="golf/models/golf_far_42.dff" />
+	<file src="golf/models/golf_far_43.col" />
+	<file src="golf/models/golf_far_43.dff" />
+	<file src="golf/models/golf_far_44.col" />
+	<file src="golf/models/golf_far_44.dff" />
+	<file src="golf/models/golf_far_50.col" />
+	<file src="golf/models/golf_far_50.dff" />
+	<file src="golf/models/golf_far_51.col" />
+	<file src="golf/models/golf_far_51.dff" />
+	<file src="golf/models/golf_far_52.col" />
+	<file src="golf/models/golf_far_52.dff" />
+	<file src="golf/models/golf_far_53.col" />
+	<file src="golf/models/golf_far_53.dff" />
+	<file src="golf/models/golf_far_54.col" />
+	<file src="golf/models/golf_far_54.dff" />
+	<file src="golf/models/golf_land_00.col" />
+	<file src="golf/models/golf_land_00.dff" />
+	<file src="golf/models/golf_land_01.col" />
+	<file src="golf/models/golf_land_01.dff" />
+	<file src="golf/models/golf_land_02.col" />
+	<file src="golf/models/golf_land_02.dff" />
+	<file src="golf/models/golf_land_03.col" />
+	<file src="golf/models/golf_land_03.dff" />
+	<file src="golf/models/golf_land_04.col" />
+	<file src="golf/models/golf_land_04.dff" />
+	<file src="golf/models/golf_land_10.col" />
+	<file src="golf/models/golf_land_10.dff" />
+	<file src="golf/models/golf_land_11.col" />
+	<file src="golf/models/golf_land_11.dff" />
+	<file src="golf/models/golf_land_12.col" />
+	<file src="golf/models/golf_land_12.dff" />
+	<file src="golf/models/golf_land_13.col" />
+	<file src="golf/models/golf_land_13.dff" />
+	<file src="golf/models/golf_land_14.col" />
+	<file src="golf/models/golf_land_14.dff" />
+	<file src="golf/models/golf_land_20.col" />
+	<file src="golf/models/golf_land_20.dff" />
+	<file src="golf/models/golf_land_21.col" />
+	<file src="golf/models/golf_land_21.dff" />
+	<file src="golf/models/golf_land_22.col" />
+	<file src="golf/models/golf_land_22.dff" />
+	<file src="golf/models/golf_land_23.col" />
+	<file src="golf/models/golf_land_23.dff" />
+	<file src="golf/models/golf_land_24.col" />
+	<file src="golf/models/golf_land_24.dff" />
+	<file src="golf/models/golf_land_30.col" />
+	<file src="golf/models/golf_land_30.dff" />
+	<file src="golf/models/golf_land_31.col" />
+	<file src="golf/models/golf_land_31.dff" />
+	<file src="golf/models/golf_land_32.col" />
+	<file src="golf/models/golf_land_32.dff" />
+	<file src="golf/models/golf_land_33.col" />
+	<file src="golf/models/golf_land_33.dff" />
+	<file src="golf/models/golf_land_34.col" />
+	<file src="golf/models/golf_land_34.dff" />
+	<file src="golf/models/golf_land_40.col" />
+	<file src="golf/models/golf_land_40.dff" />
+	<file src="golf/models/golf_land_41.col" />
+	<file src="golf/models/golf_land_41.dff" />
+	<file src="golf/models/golf_land_42.col" />
+	<file src="golf/models/golf_land_42.dff" />
+	<file src="golf/models/golf_land_43.col" />
+	<file src="golf/models/golf_land_43.dff" />
+	<file src="golf/models/golf_land_44.col" />
+	<file src="golf/models/golf_land_44.dff" />
+	<file src="golf/models/golf_land_50.col" />
+	<file src="golf/models/golf_land_50.dff" />
+	<file src="golf/models/golf_land_51.col" />
+	<file src="golf/models/golf_land_51.dff" />
+	<file src="golf/models/golf_land_52.col" />
+	<file src="golf/models/golf_land_52.dff" />
+	<file src="golf/models/golf_land_53.col" />
+	<file src="golf/models/golf_land_53.dff" />
+	<file src="golf/models/golf_land_54.col" />
+	<file src="golf/models/golf_land_54.dff" />
+	<file src="golf/models/golf_signs.col" />
+	<file src="golf/models/golf_signs.dff" />
+
+	<!-- The mansion above the Vinewood Sign -->
+	<script src="mansion/g_mansion_data.lua" type="shared" />
+	<script src="mansion/g_mansion.lua" type="shared" />
+	<script src="mansion/s_mansion.lua" type="server" />
+	<script src="mansion/s_mansion_butler.lua" type="server" />
+	<script src="mansion/s_mansion_spots.lua" type="server" />
+	<script src="mansion/c_mansion.lua" type="client" />
+	<script src="mansion/c_mansion_doors.lua" type="client" />
+	<script src="mansion/c_mansion_effects.lua" type="client" />
+	<script src="mansion/c_mansion_land.lua" type="client" />
+	<script src="mansion/c_mansion_cinema.lua" type="client" />
+	<script src="mansion/c_mansion_view.lua" type="client" />
+	<script src="mansion/c_mansion_tablet.lua" type="client" />
+	<script src="mansion/c_mansion_spots.lua" type="client" />
+	<file src="mansion/shaders/fall.fx" />
+	<file src="mansion/shaders/film1.fx" />
+	<file src="mansion/shaders/film2.fx" />
+	<file src="mansion/shaders/film3.fx" />
+	<file src="mansion/shaders/led.fx" />
+	<file src="mansion/shaders/pool.fx" />
+	<file src="mansion/shaders/shade.fx" />
+	<file src="mansion/sounds/beep.wav" />
+	<file src="mansion/sounds/bell.wav" />
+	<file src="mansion/sounds/button.wav" />
+	<file src="mansion/sounds/dive.wav" />
+	<file src="mansion/sounds/door.wav" />
+	<file src="mansion/sounds/force.wav" />
+	<file src="mansion/sounds/gate.wav" />
+	<file src="mansion/sounds/lounge.wav" />
+	<file src="mansion/sounds/party.wav" />
+	<file src="mansion/sounds/shelf.wav" />
+	<file src="mansion/sounds/siren.wav" />
+	<file src="mansion/models/hollyhil04a.col" />
+	<file src="mansion/models/hollyhil04a.dff" />
+	<file src="mansion/models/hollyhil05.col" />
+	<file src="mansion/models/hollyhil05.dff" />
+	<file src="mansion/models/lod_hollyhil04a.dff" />
+	<file src="mansion/models/ma_bookcase.col" />
+	<file src="mansion/models/ma_bookcase.dff" />
+	<file src="mansion/models/ma_curtains.col" />
+	<file src="mansion/models/ma_curtains.dff" />
+	<file src="mansion/models/ma_east.col" />
+	<file src="mansion/models/ma_east.dff" />
+	<file src="mansion/models/ma_edgeglass.col" />
+	<file src="mansion/models/ma_edgeglass.dff" />
+	<file src="mansion/models/ma_fall.col" />
+	<file src="mansion/models/ma_fall.dff" />
+	<file src="mansion/models/ma_far.col" />
+	<file src="mansion/models/ma_far.dff" />
+	<file src="mansion/models/ma_garden.col" />
+	<file src="mansion/models/ma_garden.dff" />
+	<file src="mansion/models/ma_gardenglass.col" />
+	<file src="mansion/models/ma_gardenglass.dff" />
+	<file src="mansion/models/ma_gate.col" />
+	<file src="mansion/models/ma_gate.dff" />
+	<file src="mansion/models/ma_glass.col" />
+	<file src="mansion/models/ma_glass.dff" />
+	<file src="mansion/models/ma_ground.col" />
+	<file src="mansion/models/ma_ground.dff" />
+	<file src="mansion/models/ma_guest.col" />
+	<file src="mansion/models/ma_guest.dff" />
+	<file src="mansion/models/ma_hall.col" />
+	<file src="mansion/models/ma_hall.dff" />
+	<file src="mansion/models/ma_hedge.col" />
+	<file src="mansion/models/ma_hedge.dff" />
+	<file src="mansion/models/ma_leafa.col" />
+	<file src="mansion/models/ma_leafa.dff" />
+	<file src="mansion/models/ma_leafb.col" />
+	<file src="mansion/models/ma_leafb.dff" />
+	<file src="mansion/models/ma_leafc.col" />
+	<file src="mansion/models/ma_leafc.dff" />
+	<file src="mansion/models/ma_north.col" />
+	<file src="mansion/models/ma_north.dff" />
+	<file src="mansion/models/ma_pool.col" />
+	<file src="mansion/models/ma_pool.dff" />
+	<file src="mansion/models/ma_portal.col" />
+	<file src="mansion/models/ma_portal.dff" />
+	<file src="mansion/models/ma_shell.col" />
+	<file src="mansion/models/ma_shell.dff" />
+	<file src="mansion/models/ma_walls.col" />
+	<file src="mansion/models/ma_walls.dff" />
+	<file src="mansion/models/ma_west.col" />
+	<file src="mansion/models/ma_west.dff" />
+	<file src="mansion/models/ma_wing.col" />
+	<file src="mansion/models/ma_wing.dff" />
+	<file src="mansion/models/mansion.txd" />
+
+	<!-- The VIP airport north of Richman -->
+	<script src="airport/g_airport_data.lua" type="shared" />
+	<script src="airport/g_airport.lua" type="shared" />
+	<script src="airport/s_airport.lua" type="server" />
+	<script src="airport/s_airport_spots.lua" type="server" />
+	<script src="airport/s_airport_shop.lua" type="server" />
+	<script src="airport/s_airport_flights.lua" type="server" />
+	<script src="airport/s_airport_valet.lua" type="server" />
+	<script src="airport/c_airport.lua" type="client" />
+	<script src="airport/c_airport_doors.lua" type="client" />
+	<script src="airport/c_airport_lights.lua" type="client" />
+	<script src="airport/c_airport_board.lua" type="client" />
+	<script src="airport/c_airport_arrival.lua" type="client" />
+	<script src="airport/c_airport_land.lua" type="client" />
+	<script src="airport/c_airport_showroom.lua" type="client" />
+	<script src="airport/c_airport_windows.lua" type="client" />
+	<script src="airport/c_airport_spots.lua" type="client" />
+	<file src="airport/shaders/picture.fx" />
+	<file src="airport/sounds/piano.wav" />
+	<file src="airport/pictures/glow.png" />
+	<file src="airport/pictures/radar.png" />
+	<file src="airport/models/airport.txd" />
+	<file src="airport/models/cehllyhil02a.col" />
+	<file src="airport/models/cehllyhil02a.dff" />
+	<file src="airport/models/cehllyhil02aa.dff" />
+	<file src="airport/models/cehllyhil03a.col" />
+	<file src="airport/models/cehllyhil03a.dff" />
+	<file src="airport/models/cehllyhil03aa.dff" />
+	<file src="airport/models/cehollyhil17.col" />
+	<file src="airport/models/cehollyhil17.dff" />
+	<file src="airport/models/cehollyhil17a.dff" />
+	<file src="airport/models/cunteground11.col" />
+	<file src="airport/models/cunteground11.dff" />
+	<file src="airport/models/lodcehllyhil02.dff" />
+	<file src="airport/models/lodcehllyhil03a.dff" />
+	<file src="airport/models/lodcehollyhil17.dff" />
+	<file src="airport/models/lodcunteground11a.dff" />
+	<file src="airport/models/va_carpet.col" />
+	<file src="airport/models/va_carpet.dff" />
+	<file src="airport/models/va_far1.col" />
+	<file src="airport/models/va_far1.dff" />
+	<file src="airport/models/va_far2.col" />
+	<file src="airport/models/va_far2.dff" />
+	<file src="airport/models/va_far3.col" />
+	<file src="airport/models/va_far3.dff" />
+	<file src="airport/models/va_fence1.col" />
+	<file src="airport/models/va_fence1.dff" />
+	<file src="airport/models/va_fence2.col" />
+	<file src="airport/models/va_fence2.dff" />
+	<file src="airport/models/va_fence3.col" />
+	<file src="airport/models/va_fence3.dff" />
+	<file src="airport/models/va_field1.col" />
+	<file src="airport/models/va_field1.dff" />
+	<file src="airport/models/va_field2.col" />
+	<file src="airport/models/va_field2.dff" />
+	<file src="airport/models/va_field3.col" />
+	<file src="airport/models/va_field3.dff" />
+	<file src="airport/models/va_front.col" />
+	<file src="airport/models/va_front.dff" />
+	<file src="airport/models/va_gate.col" />
+	<file src="airport/models/va_gate.dff" />
+	<file src="airport/models/va_hangars.col" />
+	<file src="airport/models/va_hangars.dff" />
+	<file src="airport/models/va_hdoor.col" />
+	<file src="airport/models/va_hdoor.dff" />
+	<file src="airport/models/va_leaf.col" />
+	<file src="airport/models/va_leaf.dff" />
+	<file src="airport/models/va_leafglass.col" />
+	<file src="airport/models/va_leafglass.dff" />
+	<file src="airport/models/va_lounge.col" />
+	<file src="airport/models/va_lounge.dff" />
+	<file src="airport/models/va_roll.col" />
+	<file src="airport/models/va_roll.dff" />
+	<file src="airport/models/va_rooms.col" />
+	<file src="airport/models/va_rooms.dff" />
+	<file src="airport/models/va_show.col" />
+	<file src="airport/models/va_show.dff" />
+	<file src="airport/models/va_sock.col" />
+	<file src="airport/models/va_sock.dff" />
+	<file src="airport/models/va_stairs.col" />
+	<file src="airport/models/va_stairs.dff" />
+	<file src="airport/models/va_term.col" />
+	<file src="airport/models/va_term.dff" />
+	<file src="airport/models/va_termglass.col" />
+	<file src="airport/models/va_termglass.dff" />
+	<file src="airport/models/va_tower.col" />
+	<file src="airport/models/va_tower.dff" />
+	<file src="airport/models/va_towerglass.col" />
+	<file src="airport/models/va_towerglass.dff" />
+	<file src="airport/models/va_tunnel.col" />
+	<file src="airport/models/va_tunnel.dff" />
+	<file src="airport/models/va_wall1.col" />
+	<file src="airport/models/va_wall1.dff" />
+	<file src="airport/models/va_wall2.col" />
+	<file src="airport/models/va_wall2.dff" />
+	<file src="airport/models/va_wall3.col" />
+	<file src="airport/models/va_wall3.dff" />
+	<file src="airport/models/va_workshop.col" />
+	<file src="airport/models/va_workshop.dff" />
 </meta>

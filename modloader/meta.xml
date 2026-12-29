@@ -8,6 +8,7 @@
     <script src="replacer_c.lua" type="client" />
     <script src="gui_c.lua" type="client"></script>
     <export function="getModdedVehicles" type="server" />
+    <export function="isVehicleModelReplaced" type="client" />
     <file src="**/*.txd" />
     <file src="**/*.dff" />
 </meta>

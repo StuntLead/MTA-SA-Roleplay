@@ -89,6 +89,17 @@ function createFastATM(thePlayer, commandName)
 end
 addCommandHandler("atmfast", createFastATM, false, false)
 
+function createATMObject(id, x, y, z, rotation, interior, dimension, deposit, limit)
+	local object = createObject(2942, x, y, z, 0, 0, rotation - 180)
+	exports.pool:allocateElement(object)
+	setElementDimension(object, dimension)
+	setElementInterior(object, interior)
+	setElementDataEx(object, "depositable", deposit, false)
+	setElementDataEx(object, "limit", limit, false)
+	setElementDataEx(object, "dbid", id, true)
+	return object
+end
+
 function loadAllATMs()
 	local result = mysql:query("SELECT id, x, y, z, rotation, dimension, interior, deposit, `limit` FROM atms")
 	local counter = 0
@@ -110,18 +121,7 @@ function loadAllATMs()
 			local deposit = tonumber(row["deposit"])
 			local limit = tonumber(row["limit"])
 			
-			local object = createObject(2942, x, y, z, 0, 0, rotation-180)
-			exports.pool:allocateElement(object)
-			setElementDimension(object, dimension)
-			setElementInterior(object, interior)
-			setElementDataEx(object, "depositable", deposit, false)
-			setElementDataEx(object, "limit", limit, false)
-			
-			local px = x + math.sin(math.rad(-rotation)) * 0.8
-			local py = y + math.cos(math.rad(-rotation)) * 0.8
-			local pz = z
-			
-			setElementDataEx(object, "dbid", id, true)
+			createATMObject(id, x, y, z, rotation, interior, dimension, deposit, limit)
 			
 			counter = counter + 1
 		end

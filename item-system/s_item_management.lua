@@ -49,31 +49,37 @@ local function sendItems( element, to, noload )
 	triggerClientEvent( to, "recieveItems", element, itemconv( saveditems[ element ] ) )
 end
 
--- pd-system keeps a list of the vehicles with a dash cam, so it hears when one is put in or taken out
-local DASH_CAM = 276
-local dashCams = {}
+-- pd-system hears when one of these is put in a vehicle or taken out. The event gets true or false, and the item.
+local VEHICLE_ITEMS = {
+	[276] = "dashcam:installed", -- Dash Cam
+	[61] = "strobelights:installed", -- Emergency Light Strobes
+	[140] = "strobelights:installed", -- Orange Light Strobes
+}
+local installedItems = {} -- [vehicle][itemID] = true
 addEvent( "dashcam:installed", false )
+addEvent( "strobelights:installed", false )
 
-local function checkDashCam( element )
+local function checkVehicleItems( element )
 	if not isElement( element ) or getElementType( element ) ~= "vehicle" or not saveditems[ element ] then
 		return
 	end
-	local isInstalled = nil
+	local before, now = installedItems[ element ] or {}, {}
 	for _, item in ipairs( saveditems[ element ] ) do
-		if item[1] == DASH_CAM then
-			isInstalled = true
-			break
+		if VEHICLE_ITEMS[ item[1] ] then
+			now[ item[1] ] = true
 		end
 	end
-	if dashCams[ element ] ~= isInstalled then
-		dashCams[ element ] = isInstalled
-		triggerEvent( "dashcam:installed", element, isInstalled == true )
+	installedItems[ element ] = next( now ) and now or nil
+	for itemID, event in pairs( VEHICLE_ITEMS ) do
+		if before[ itemID ] ~= now[ itemID ] then
+			triggerEvent( event, element, now[ itemID ] == true, itemID )
+		end
 	end
 end
 
 -- notify all subscribers on inventory change
 local function notify( element, noload )
-	checkDashCam( element )
+	checkVehicleItems( element )
 	if subscribers[ element ] then
 		for subscriber in pairs( subscribers[ element ] ) do
 			sendItems( element, subscriber, noload )
@@ -94,7 +100,7 @@ end
 -- Free Items Table as necessary
 local function destroyInventory( element )
 	saveditems[element] = nil
-	dashCams[element] = nil
+	installedItems[element] = nil
 	notify( element )
 
 
@@ -153,11 +159,13 @@ local function getID(element)
 	elseif getElementParent(getElementParent(element)) == getResourceRootElement(getResourceFromName("item-world")) then -- World Item
 		return getElementData(element, "id")
 	elseif getElementType(element) == "object" then -- Safe
-		return getElementDimension(element)
+		return getElementData(element, "safe:property") or getElementDimension(element) -- a house with real rooms has no dimension of its own
 	elseif getElementType(element) == "ped" then -- Ped
 		return getElementData(element, "dbid")
 	elseif getElementType(element) == "interior" then
 		return getElementData(element, "dbid") -- Interior
+	elseif getElementType(element) == "bank-box" then -- a deposit box, see bank/server/s_boxes.lua
+		return getElementData(element, "dbid")
 	else
 		return 0
 	end
@@ -181,6 +189,8 @@ local function getType(element)
 		return 5
 	elseif getElementType(element) == "interior" then -- Interior
 		return 6
+	elseif getElementType(element) == "bank-box" then
+		return 7
 	else
 		return 255
 	end
@@ -715,6 +725,8 @@ function getMaxWeight(element)
 		return getElementModel(element) == 2147 and 50 or getElementModel(element) == 3761 and 100 or getElementData(element, "itemID") == 223 and tonumber(split(getElementData(element, "itemValue"), ":")[3]) or 10
 	elseif getElementType( element ) == "interior" then
 		return 500
+	elseif getElementType( element ) == "bank-box" then
+		return getElementData(element, "weight") or 10
 	else
 		return 20
 	end

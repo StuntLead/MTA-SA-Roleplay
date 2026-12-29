@@ -32,7 +32,7 @@ local fields = {} -- by ID: { edit, isSeen }
 local lists = {} -- by ID: { first, last, x, y, width, height, isSeen }
 local popup -- the open dropdown: { id, x, y, width, items, action }
 local focused -- the edit box that is typed into
-local drag -- what follows the cursor until the button is released
+local drag, drop -- what follows the cursor until the button is released, and what happens then
 local fonts, guiFonts, shapes, shortened = {}, {}, {}, {}
 
 local function px(value)
@@ -68,6 +68,14 @@ function UI.box(x, y, width, height, color, alpha, radius)
 	else
 		dxDrawRectangle(px(x), px(y), w, h, getColor(color, alpha))
 	end
+end
+
+-- The middle of a picture, as much as fits into this shape
+function UI.picture(material, x, y, width, height, alpha)
+	local fullWidth, fullHeight = dxGetMaterialSize(material)
+	local part = math.min(fullWidth / width, fullHeight / height)
+	local w, h = width * part, height * part
+	dxDrawImageSection(px(x), px(y), px(width), px(height), (fullWidth - w) / 2, (fullHeight - h) / 2, w, h, material, 0, 0, 0, tocolor(255, 255, 255, alpha or 255))
 end
 
 local function shorten(text, width, size)
@@ -125,9 +133,9 @@ function UI.area(x, y, width, height, action)
 	return not drag and isInside(area, UI.getCursor())
 end
 
--- While the button is held, action(x, y) gets the cursor in every frame.
-function UI.drag(action)
-	drag = action
+-- While the button is held, action(x, y) gets the cursor in every frame. onDrop(x, y) is called when it's released.
+function UI.drag(action, onDrop)
+	drag, drop = action, onDrop
 end
 
 -- A dialog is drawn on top of everything before it, and only the dialog can be used.
@@ -359,7 +367,11 @@ local function click(button, state)
 	if button ~= "left" then
 		return
 	elseif state == "up" then
-		drag = nil
+		local onDrop = drop
+		drag, drop = nil, nil
+		if onDrop then
+			onDrop(UI.getCursor())
+		end
 		return
 	end
 	local x, y = UI.getCursor()
@@ -436,7 +448,7 @@ function UI.close()
 	if not window then
 		return
 	end
-	window, popup, drag = nil, nil, nil
+	window, popup, drag, drop = nil, nil, nil, nil
 	removeEventHandler("onClientRender", root, render)
 	removeEventHandler("onClientClick", root, click)
 	removeEventHandler("onClientKey", root, pressKey)

@@ -93,11 +93,8 @@ setTimer(Bank.flush, FLUSH_INTERVAL, 0)
 
 ---- /casino, for the leaders of the Government and higher staff
 
-local LEADER_RANK = 15 -- the same as for /settax and /setbudget
-
 local function canManage(player)
-	local isMember, rank = exports.factions:isPlayerInFaction(player, Casino.BANK_FACTION)
-	return isMember and (tonumber(rank) or 0) >= LEADER_RANK
+	return exports.factions:canManageGovernment(player) -- the same as for /settax and /setbudget
 		or exports.integration:isPlayerLeadAdmin(player) or exports.integration:isPlayerLeadScripter(player)
 end
 

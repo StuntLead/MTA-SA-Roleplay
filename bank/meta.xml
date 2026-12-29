@@ -1,47 +1,111 @@
 <meta>
-    <info author="OWL MTA Scripting Team" type="script" description="Bank System" />
-    
-    <script src="s_bank_system.lua" type="server" />
-    <script src="c_bank_system.lua" type="client" />
-    <script src="c_bank_ped.lua" type="client" />
-    <script src="s_atm_management.lua" type="server" />
-    
-    <script src="s_atm_system.lua" type="server" />
-    <script src="c_atm_system.lua" type="client" />
-    
-    <script src="g_atm_functions.lua" type="shared" />
-    
-    <script src="soundFX/s_soundFX.lua" type="server" />
-    <script src="soundFX/c_soundFX.lua" type="client" />
+	<info author="OWL MTA Scripting Team" type="script" description="Bank System" />
 
-    <file src="soundFX/atm_insert.mp3" />
-    <file src="soundFX/atm_error.mp3" />
-    
-    <export function="playAtmInsert" type="server" />
-    <export function="getCardInfo" type="server" />
-    <export function="updateBankMoney" type="server" />
-    <export function="addBankTransactionLog" type="server" />
-    <!-- Maxime's note
-    addBankTransactionLog(fromAccount, toAccount, amount, type, reason, details, fromCard, toCard)
-    Transaction Types:
-    0: Withdraw Personal
-    1: Deposit Personal
-    2: Transfer from Personal to Personal/Business
-    3: Transfer from Business to Personal/Business
-    4: Withdraw Business
-    5: Deposit Business
-    6: Wage/State Benefits
-    7: everything in payday except Wage/State Benefits
-    8: faction budget
-    9: fuel
-    10: repair
+	<script src="g_bank.lua" type="shared" />
 
-    *amount is always a positive number.
-    *fromAccount and toAccount is negative if it's a faction id, and positive for character id.
-    -->
-    <export function="hasBankMoney" type="shared" />
-    <export function="takeBankMoney" type="server" />
-    <export function="giveBankMoney" type="server" />
-    <export function="setBankMoney" type="server" />
-    <min_mta_version client="1.3.0-9.03783"></min_mta_version>
+	<script src="server/s_migrations.lua" type="server" />
+	<script src="server/s_money.lua" type="server" />
+	<script src="server/s_desk.lua" type="server" />
+	<script src="server/s_payments.lua" type="server" />
+	<script src="server/s_orders.lua" type="server" />
+	<script src="server/s_cards.lua" type="server" />
+	<script src="server/s_savings.lua" type="server" />
+	<script src="server/s_boxes.lua" type="server" />
+	<script src="server/s_loans.lua" type="server" />
+	<script src="server/s_place.lua" type="server" />
+	<script src="s_atm_management.lua" type="server" />
+
+	<!-- The stock exchange -->
+	<script src="exchange/g_exchange.lua" type="shared" />
+	<script src="exchange/s_news.lua" type="server" />
+	<script src="exchange/s_market.lua" type="server" />
+	<script src="exchange/s_trades.lua" type="server" />
+	<script src="exchange/s_exchange_place.lua" type="server" />
+
+	<!-- The menu has the same order as these pages. -->
+	<script src="client/c_ui.lua" type="client" />
+	<script src="client/c_bank.lua" type="client" />
+	<script src="client/c_page_home.lua" type="client" />
+	<script src="client/c_page_cash.lua" type="client" />
+	<script src="client/c_page_send.lua" type="client" />
+	<script src="client/c_page_lists.lua" type="client" />
+	<script src="client/c_page_cards.lua" type="client" />
+	<script src="client/c_page_savings.lua" type="client" />
+	<script src="client/c_page_loans.lua" type="client" />
+	<script src="client/c_page_vault.lua" type="client" />
+	<script src="client/c_page_staff.lua" type="client" />
+	<script src="client/c_atm.lua" type="client" />
+
+	<!-- The building in Rodeo -->
+	<script src="client/c_place.lua" type="client" />
+	<script src="client/c_cameras.lua" type="client" />
+	<script src="client/c_bar.lua" type="client" />
+	<script src="client/c_prompt.lua" type="client" />
+
+	<script src="exchange/c_market.lua" type="client" />
+	<script src="exchange/c_exchange.lua" type="client" />
+	<script src="exchange/c_screens.lua" type="client" />
+	<script src="exchange/c_exchange_place.lua" type="client" />
+
+	<script src="soundFX/s_soundFX.lua" type="server" />
+	<script src="soundFX/c_soundFX.lua" type="client" />
+
+	<file src="images/card_1.png" />
+	<file src="images/card_2.png" />
+	<file src="images/card_3.png" />
+	<file src="models/bank.txd" />
+	<file src="models/bk_front.dff" />
+	<file src="models/bk_front.col" />
+	<file src="models/bk_hall.dff" />
+	<file src="models/bk_hall.col" />
+	<file src="models/bk_back.dff" />
+	<file src="models/bk_back.col" />
+	<file src="models/bk_panes.dff" />
+	<file src="models/bk_panes.col" />
+	<file src="models/bk_vdoor.dff" />
+	<file src="models/bk_vdoor.col" />
+	<file src="models/bk_leaf.dff" />
+	<file src="models/bk_leaf.col" />
+	<file src="models/bk_grille.dff" />
+	<file src="models/bk_grille.col" />
+	<file src="exchange/models/exchange.txd" />
+	<file src="exchange/models/sx_front.dff" />
+	<file src="exchange/models/sx_front.col" />
+	<file src="exchange/models/sx_plaza.dff" />
+	<file src="exchange/models/sx_plaza.col" />
+	<file src="exchange/models/sx_hall.dff" />
+	<file src="exchange/models/sx_hall.col" />
+	<file src="exchange/models/sx_side.dff" />
+	<file src="exchange/models/sx_side.col" />
+	<file src="exchange/models/sx_panes.dff" />
+	<file src="exchange/models/sx_panes.col" />
+	<file src="exchange/models/sx_leaf.dff" />
+	<file src="exchange/models/sx_leaf.col" />
+	<file src="exchange/models/sx_bell.dff" />
+	<file src="exchange/models/sx_bell.col" />
+	<file src="exchange/shaders/screen.fx" />
+	<file src="exchange/shaders/ticker.fx" />
+	<file src="exchange/sounds/bell.wav" />
+	<file src="exchange/sounds/news.wav" />
+	<file src="soundFX/atm_insert.mp3" />
+	<file src="soundFX/atm_error.mp3" />
+
+	<export function="openBank" type="server" />
+	<export function="openStocks" type="client" />
+	<export function="playAtmInsert" type="server" />
+	<export function="getCardInfo" type="server" />
+	<export function="updateBankMoney" type="server" />
+	<!-- (fromAccount, toAccount, amount, type, reason, details, fromCard, toCard), see server/s_money.lua. The types are in g_bank.lua. -->
+	<export function="addBankTransactionLog" type="server" />
+	<export function="hasBankMoney" type="shared" />
+	<export function="takeBankMoney" type="server" />
+	<export function="giveBankMoney" type="server" />
+	<export function="setBankMoney" type="server" />
+	<!-- Buying a car, a house or a business, so that a loan pays its part. See server/s_loans.lua -->
+	<export function="canPayPurchase" type="server" />
+	<export function="payPurchase" type="server" />
+	<export function="finishPurchase" type="server" />
+	<export function="cancelPurchase" type="server" />
+	<export function="hasLoan" type="server" />
+	<min_mta_version server="1.6.0-9.21765" client="1.3.0-9.03783"></min_mta_version>
 </meta>

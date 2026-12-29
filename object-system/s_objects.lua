@@ -80,6 +80,33 @@ function removeInteriorObjects(dimension)
 end
 
 --[[
+-- Gives a property the same custom objects as another one.
+-- Used by the interior system when a property is duplicated.
+--]]
+function copyInteriorObjects(from, to)
+	local connection = exports.mysql:getConn('mta')
+	dbQuery(function (handle)
+		local rows = dbPoll(handle, 0)
+		if not rows or not rows[1] then
+			return
+		end
+
+		local columns = {}
+		for column in pairs(rows[1]) do
+			if column:lower() ~= "id" and column:lower() ~= "dimension" then
+				table.insert(columns, "`" .. column .. "`")
+			end
+		end
+		columns = table.concat(columns, ", ")
+
+		dbQuery(function (insertHandle)
+			dbPoll(insertHandle, 0)
+			loadDimension(to)
+		end, connection, "INSERT INTO `objects` (`dimension`, " .. columns .. ") SELECT ?, " .. columns .. " FROM `objects` WHERE `dimension` = ?", to, from)
+	end, connection, "SELECT * FROM `objects` WHERE `dimension` = ? LIMIT 1", from)
+end
+
+--[[
 -- Transfers all of the cached objects from the server
 -- to the player's client who requested so they can be
 -- created as actual objects.

@@ -49,7 +49,7 @@ function www_bankofsa_sa()
 	guiSetFont(text,"default-small")
 	
 	addEventHandler("onClientGUIClick",text,function()
-		triggerServerEvent("bank:requestATMInterfacePIN", getLocalPlayer())
+		triggerServerEvent("computers:onlineBanking", localPlayer)
 	end,false)
 ----------------------------------------------------------------------
 	if(page_length>=397)then

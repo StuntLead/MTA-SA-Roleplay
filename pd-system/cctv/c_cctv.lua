@@ -223,6 +223,12 @@ local function updateCamera()
 	setCameraMatrix(view.x, view.y, view.z, lookX, lookY, lookZ, 0, view.fov)
 end
 
+-- Turns the camera by this many degrees
+local function look(turn, pitch)
+	view.turn = math.max(-MAX_TURN, math.min(MAX_TURN, view.turn + turn))
+	view.pitch = math.max(Cctv.MIN_PITCH, math.min(Cctv.MAX_PITCH, view.pitch + pitch))
+end
+
 local function onMouseMove(_, _, x, y)
 	-- Skip a few frames after a cursor was shown, or the view jumps.
 	if isCursorShowing() or isMTAWindowActive() then
@@ -234,10 +240,7 @@ local function onMouseMove(_, _, x, y)
 	end
 
 	local sensitivity = MOUSE_SENSITIVITY * view.fov / FIELD_OF_VIEW
-	local turn = view.turn - (x - screenWidth / 2) * sensitivity
-	local pitch = view.pitch - (y - screenHeight / 2) * sensitivity
-	view.turn = math.max(-MAX_TURN, math.min(MAX_TURN, turn))
-	view.pitch = math.max(Cctv.MIN_PITCH, math.min(Cctv.MAX_PITCH, pitch))
+	look(-(x - screenWidth / 2) * sensitivity, -(y - screenHeight / 2) * sensitivity)
 end
 
 local function drawText(text, y, scale, alignX)
@@ -246,19 +249,36 @@ local function drawText(text, y, scale, alignX)
 	dxDrawText(text, left, y, right, y, tocolor(255, 255, 255, 230), scale, "default-bold", alignX)
 end
 
+function Cctv.getZoom()
+	return math.tan(math.rad(FIELD_OF_VIEW / 2)) / math.tan(math.rad(view.fov / 2))
+end
+
 local function drawOverlay()
 	local time = getRealTime()
 	local clock = ("%02d/%02d/%04d %02d:%02d:%02d"):format(time.monthday, time.month + 1, time.year + 1900, time.hour, time.minute, time.second)
 
 	drawText("LSPD CCTV #" .. view.id .. "  " .. getCameraName(view), screenHeight * 0.72, 1.5, "left")
 	drawText(view.area .. "  " .. clock, screenHeight * 0.72 + 28, 1.2, "left")
-	drawText(("Zoom %.1fx"):format(math.tan(math.rad(FIELD_OF_VIEW / 2)) / math.tan(math.rad(view.fov / 2))), screenHeight * 0.72 + 52, 1.2, "left")
+	drawText(("Zoom %.1fx"):format(Cctv.getZoom()), screenHeight * 0.72 + 52, 1.2, "left")
 	drawText("Mouse: look around  |  Wheel: zoom  |  Left / Right arrow: switch CCTV  |  Backspace: exit", screenHeight - 50, 1.2, "center")
 end
 
 local function zoom(key)
 	local factor = key == "mouse_wheel_up" and ZOOM_STEP or 1 / ZOOM_STEP
 	view.fov = math.max(MIN_FIELD_OF_VIEW, math.min(FIELD_OF_VIEW, view.fov * factor))
+end
+
+-- For the police computer: the cursor turns the camera, seen from the width of its picture
+function Cctv.turn(x, y)
+	look(x * view.fov, y * view.fov)
+end
+
+function Cctv.zoom(direction)
+	zoom(direction > 0 and "mouse_wheel_up" or "mouse_wheel_down")
+end
+
+function Cctv.isOnScreen()
+	return view ~= nil and view.isScreen == true
 end
 
 local function switchCamera(key)
@@ -296,6 +316,12 @@ local function stopView()
 		return
 	end
 	removeEventHandler("onClientPreRender", root, updateCamera)
+	if view.isScreen then
+		view = nil
+		setCameraTarget(localPlayer)
+		Screen.tell(false)
+		return
+	end
 	removeEventHandler("onClientRender", root, drawOverlay)
 	removeEventHandler("onClientCursorMove", root, onMouseMove)
 	for key in pairs(KEYS) do
@@ -319,6 +345,14 @@ addEventHandler("lspdcctv:startView", resourceRoot, function(camera)
 	view.turn = 0
 	view.fov = FIELD_OF_VIEW
 	view.skipFrames = 5
+
+	if view.isScreen then
+		if not previous then
+			addEventHandler("onClientPreRender", root, updateCamera)
+		end
+		Screen.tell({ title = "CCTV #" .. view.id, name = getCameraName(view), area = view.area, id = view.id, canTurn = true })
+		return
+	end
 
 	-- Switching from another camera: the keys and controls are already set up.
 	if previous then

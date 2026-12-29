@@ -19,6 +19,7 @@
 --   type:2                            member of a faction of this type (2 = police, see TYPE_NAMES in s_access.lua)
 --   can:47:add_member                 has this permission in faction 47, "can:any:..." is in any of their factions
 --   rank:3:15                         has at least rank 15 in faction 3
+--   gov                               decides about the money of the Government (leaders and "Manage Faction Finances")
 --   job:3                             has this job
 --   perk:10                           bought this donator perk
 --   dog, dog:attack                   can use a police dog (/dogs), can let it attack

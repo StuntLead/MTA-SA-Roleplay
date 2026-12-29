@@ -317,9 +317,14 @@ function getTax(thePlayer)
 end
 addCommandHandler("gettax", getTax, false, false)
 
+--Exported
+-- Who decides about the money of the city: the leaders of the Government, and ranks that may manage its finances
+function canManageGovernment(player)
+	return isPlayerFactionLeader(player, 3) or isPlayerInFaction(player, 3) and hasMemberPermissionTo(player, 3, "manage_finance") or false
+end
+
 function setFactionBudget(thePlayer, commandName, factionID, amount)
-	local isInFaction, rank = isPlayerInFaction(thePlayer, 3)
-	if isInFaction and rank >= 15 then
+	if canManageGovernment(thePlayer) then
 		local amount = tonumber( amount )
 		if not factionID or not amount or amount < 0 then
 			outputChatBox("SYNTAX: /" .. commandName .. " [Faction ID] [Money]", thePlayer, 255, 194, 14)
@@ -331,7 +336,7 @@ function setFactionBudget(thePlayer, commandName, factionID, amount)
 
 				if (theTeam) then
 					if getElementData(theTeam, "type") >= 2 and getElementData(theTeam, "type") <= 6 then
-						if exports.global:takeMoney(getFactionFromName("Government of Los Santos"), amount) then
+						if exports.global:takeMoney(getFactionFromID(3), amount) then
 							exports.global:giveMoney(theTeam, amount)
 							outputChatBox("You added $" .. exports.global:formatMoney(amount) .. " to the budget of '" .. getTeamName(theTeam) .. "' (Total: " .. exports.global:getMoney(theTeam) .. ").", thePlayer, 255, 194, 14)
 							mysql:query_free( "INSERT INTO wiretransfers (`from`, `to`, `amount`, `reason`, `type`) VALUES (" .. -3 .. ", " .. -getElementData(theTeam, "id") .. ", " .. amount .. ", '', 8)" )
@@ -353,8 +358,7 @@ end
 addCommandHandler("setbudget", setFactionBudget, false, false)
 
 function setTax(thePlayer, commandName, amount)
-	local isInFaction, rank = isPlayerInFaction(thePlayer, 3)
-	if isInFaction and rank >= 15 then
+	if canManageGovernment(thePlayer) then
 		local amount = tonumber( amount )
 		if not amount or amount < 0 or amount > 30 then
 			outputChatBox("SYNTAX: /" .. commandName .. " [0-30%]", thePlayer, 255, 194, 14)
@@ -367,8 +371,7 @@ end
 addCommandHandler("settax", setTax, false, false)
 
 function setIncomeTax(thePlayer, commandName, amount)
-	local isInFaction, rank = isPlayerInFaction(thePlayer, 3)
-	if isInFaction and rank >= 15 then
+	if canManageGovernment(thePlayer) then
 		local amount = tonumber( amount )
 		if not amount or amount < 0 or amount > 25 then
 			outputChatBox("SYNTAX: /" .. commandName .. " [0-25%]", thePlayer, 255, 194, 14)
@@ -381,13 +384,12 @@ end
 addCommandHandler("setincometax", setIncomeTax, false, false)
 
 function setWelfare(thePlayer, commandName, amount)
-	local isInFaction, rank = isPlayerInFaction(thePlayer, 3)
-	if isInFaction and rank >= 15 then
+	if canManageGovernment(thePlayer) then
 		local amount = tonumber( amount )
 		if not amount or amount <= 0 then
 			outputChatBox("SYNTAX: /" .. commandName .. " [Money]", thePlayer, 255, 194, 14)
-		elseif mysql:query_free( "UPDATE settings SET value = " .. unemployedPay .. " WHERE name = 'welfare'" ) then
-			unemployedPay = amount
+		elseif mysql:query_free( "UPDATE settings SET value = " .. math.floor(amount) .. " WHERE name = 'welfare'" ) then
+			unemployedPay = math.floor(amount)
 			outputChatBox("New Welfare is $" .. exports.global:formatMoney(unemployedPay) .. "/payday", thePlayer, 0, 255, 0)
 		else
 			outputChatBox("Error 129314 - Report on Mantis.", thePlayer, 255, 0, 0)
@@ -398,8 +400,7 @@ addCommandHandler("setwelfare", setWelfare, false, false)
 
 function issueGovLicense(thePlayer, commandName, type, ...)
 	local licenseTypes = {"Business License - Regular", "Business License - Premium", "Adult Entertainment License", "Gambling License", "Liquor License"}
-	local isInFaction, rank = isPlayerInFaction(thePlayer, 3)
-	if isInFaction and rank >= 3 then
+	if canManageGovernment(thePlayer) then
 		local type = tonumber(type)
 		if not type or not licenseTypes[type] or not ... then
 			outputChatBox("SYNTAX: /" .. commandName .. " [type] [biz name]", thePlayer, 255, 194, 14)

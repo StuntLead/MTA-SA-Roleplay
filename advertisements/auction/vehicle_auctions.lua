@@ -171,6 +171,13 @@ addEventHandler("vehicle-auction:submit", resourceRoot, function (data)
         return
     end
 
+    if exports.bank:hasLoan("car", vehicle:getData("dbid")) then
+        outputChatBox("The bank still gets money for this vehicle. Pay your loan back first.", client, 255, 100, 100)
+        client:fadeCamera(true)
+        triggerClientEvent(client, "vehicle-auction:created", client)
+        return
+    end
+
     if not acceptingNewAuctions() then
         outputChatBox("This auction center is not accepting new auctions right now.", client, 255, 100, 100)
         client:fadeCamera(true)

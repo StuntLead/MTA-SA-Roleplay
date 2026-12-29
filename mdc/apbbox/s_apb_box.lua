@@ -22,6 +22,7 @@ local function getLatestApb( )
 	local max = 5
 	local latests = {}
 	local count = 0
+	local apb = getAPBTable()
 	for i = #apb, 1, -1 do -- Loop the apb table backward.
 		count = count + 1
 		if count <= max then

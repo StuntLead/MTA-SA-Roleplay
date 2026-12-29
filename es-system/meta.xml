@@ -56,6 +56,7 @@
 	<script src="fire/c_voice_lengths.lua" type="client"/>
 	<script src="fire/c_station.lua" type="client"/>
 	<export function="takeMedicine" type="server"/>
+	<export function="isPatientPlace" type="server"/>
 	<export function="soundStationAlarm" type="server"/>
 	<export function="canGiveMedicalCare" type="client"/>
 

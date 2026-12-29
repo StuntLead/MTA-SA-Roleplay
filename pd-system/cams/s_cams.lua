@@ -198,11 +198,12 @@ local function showLive(player, camera)
 		title = isDrone and "LSPD DRONE" or HeliCam.isIn(camera) and "LSPD HELICOPTER" or isBody and "LSPD BODY CAM" or session.isOwner and "DASH CAM" or "LSPD DASH CAM",
 		name = Cams.getName(camera),
 		area = Cams.getArea(camera),
+		isScreen = Watching.isScreen(player),
 	})
 end
 
--- Returns why it isn't possible, or nil when they are watching
-function Cams.watch(player, camera, asOwner)
+-- isScreen: on the screen of a police computer. Returns why it isn't possible, or nil when they are watching
+function Cams.watch(player, camera, asOwner, isScreen)
 	if not Cams.canSee(player, camera, asOwner) then
 		return "That camera is not available."
 	elseif camera == player then
@@ -210,7 +211,12 @@ function Cams.watch(player, camera, asOwner)
 	elseif Cams.isDrone(camera) and not Drones.isFlying(camera) then
 		return "The drone has landed. You can still replay or save its last 3 minutes."
 	end
-	local problem = Watching.getProblem(player, "a camera")
+	local problem
+	if isScreen then
+		problem = Watching.getScreenProblem(player, getElementInterior(camera), getElementDimension(camera))
+	else
+		problem = Watching.getProblem(player, "a camera")
+	end
 	if problem then
 		return problem
 	end
@@ -219,7 +225,7 @@ function Cams.watch(player, camera, asOwner)
 	Watching.start(player, getElementInterior(camera), getElementDimension(camera), function()
 		live[player] = nil
 		triggerClientEvent(player, "cams:stopLive", resourceRoot)
-	end)
+	end, isScreen)
 	showLive(player, camera)
 	exports.logs:dbLog(player, 4, { player, camera }, "WATCHED THE CAM OF " .. Cams.getName(camera))
 end
@@ -242,6 +248,8 @@ local function checkLive()
 			stopLive(player, "The signal of the camera was lost.")
 		elseif Cams.isDrone(camera) and not Drones.isFlying(camera) then
 			stopLive(player, Drones.getStatus(camera) == "Landed" and "The drone has landed." or "The signal of the drone was lost.")
+		elseif not Watching.canShow(player, getElementInterior(camera), getElementDimension(camera)) then
+			stopLive(player, "The camera went into a building. Watch it on a computer at a desk, not in a car.")
 		else
 			if getElementInterior(camera) ~= getElementInterior(player) or getElementDimension(camera) ~= getElementDimension(player) then
 				Watching.show(player, getElementInterior(camera), getElementDimension(camera))

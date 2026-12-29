@@ -62,6 +62,8 @@ function clickPed(button, state, absX, absY, wx, wy, wz, element)
 						elseif (ped=="Jessie Smith") then
 							--triggerEvent("onEmployment", getLocalPlayer())
 							triggerEvent("cityhall:jesped", getLocalPlayer())
+						elseif (ped=="Ida Carder") then -- the counter for ID cards in City Hall, cityhall/c_cityhall.lua
+							triggerServerEvent("cityhall:makeIdCard", localPlayer)
 						elseif (ped=="Carla Cooper") then
 							triggerEvent("onLicense", getLocalPlayer())
 						elseif (ped=="Dominick Hollingsworth") then

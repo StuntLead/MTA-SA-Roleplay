@@ -301,6 +301,8 @@ function callSomeone(thePlayer, commandName, phoneNumber, withNumber)
 
 		if (calling) then -- Using phone already
 			outputChatBox("You are already using a phone.", thePlayer, 255, 0, 0)
+		elseif getElementData(thePlayer, "jammed") then
+			outputChatBox("No signal.", thePlayer, 255, 0, 0)
 		elseif getElementData(thePlayer, "injuriedanimation") then
 			outputChatBox("You can't use your phone while knocked out.", thePlayer, 255, 0, 0)
 		else

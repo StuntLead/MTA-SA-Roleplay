@@ -3,6 +3,7 @@
 	<script src="c_objects.lua" type="client"/>
 
 	<export function="removeInteriorObjects" type="server"/>
+	<export function="copyInteriorObjects" type="server"/>
 
 	<export function='processCustomInterior' http="true"/>
 	

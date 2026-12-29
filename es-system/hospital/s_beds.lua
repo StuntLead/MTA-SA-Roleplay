@@ -146,6 +146,11 @@ local function stopRecovery(player)
 	setElementData(player, "hospital:recovering", false)
 end
 
+-- Exported: is this position in a patient room? For somebody who isn't in the game yet.
+function isPatientPlace(x, y, z, interior, dimension)
+	return interior == Hospital.INTERIOR and dimension == Hospital.DIMENSION and Hospital.isPatientRoom(Hospital.getRoomAt(x, y, z))
+end
+
 -- Who left the game in a patient room gets better again after coming back.
 addEventHandler("accounts:characters:spawn", root, function()
 	local player = source

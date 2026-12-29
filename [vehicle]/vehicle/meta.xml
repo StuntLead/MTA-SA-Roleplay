@@ -34,6 +34,7 @@
     <script src="save_s.lua" type="server" />
     <export function="saveVehicle" type="server"/>
     <export function="saveVehicleMods" type="server"/>
+    <script src="s_duplicate.lua" type="server" />
 
     <script src="c_vehicle_system.lua" type="client" />
 

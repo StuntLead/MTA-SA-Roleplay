@@ -123,7 +123,8 @@ function adminLoginToPlayerCharacter(thePlayer, commandName, ...)
 end
 addCommandHandler("loginto", adminLoginToPlayerCharacter, false, false)
 
-function spawnCharacter(characterID, remoteAccountID, theAdmin, targetAccountName, location, freshSpawn)
+-- startPlace: the choice of the window in start/c_start_places.lua. Staff that logs into a character starts where it was saved.
+function spawnCharacter(characterID, remoteAccountID, theAdmin, targetAccountName, startPlace, freshSpawn)
     if theAdmin then
         client = theAdmin
     end
@@ -170,9 +171,9 @@ function spawnCharacter(characterID, remoteAccountID, theAdmin, targetAccountNam
 
     if theAdmin then
         accountID = remoteAccountID
-        characterData = mysql:query_fetch_assoc("SELECT *, DAY(`date_of_birth`) AS dob_day, MONTH(`date_of_birth`) AS dob_month, YEAR(`date_of_birth`) AS dob_year, TIMESTAMPDIFF(YEAR, `date_of_birth`, NOW()) AS dob_age FROM `characters` LEFT JOIN `jobs` ON `characters`.`id` = `jobs`.`jobCharID` AND `characters`.`job` = `jobs`.`jobID` WHERE `id`='" .. tostring(characterID) .. "' AND `account`='" .. tostring(accountID) .. "'")
+        characterData = mysql:query_fetch_assoc("SELECT *, " .. StartPlaces.COLUMNS .. ", DAY(`date_of_birth`) AS dob_day, MONTH(`date_of_birth`) AS dob_month, YEAR(`date_of_birth`) AS dob_year, TIMESTAMPDIFF(YEAR, `date_of_birth`, NOW()) AS dob_age FROM `characters` LEFT JOIN `jobs` ON `characters`.`id` = `jobs`.`jobCharID` AND `characters`.`job` = `jobs`.`jobID` WHERE `id`='" .. tostring(characterID) .. "' AND `account`='" .. tostring(accountID) .. "'")
     else
-        characterData = mysql:query_fetch_assoc("SELECT *, DAY(`date_of_birth`) AS dob_day, MONTH(`date_of_birth`) AS dob_month, YEAR(`date_of_birth`) AS dob_year, TIMESTAMPDIFF(YEAR, `date_of_birth`, NOW()) AS dob_age FROM `characters` LEFT JOIN `jobs` ON `characters`.`id` = `jobs`.`jobCharID` AND `characters`.`job` = `jobs`.`jobID` WHERE `id`='" .. tostring(characterID) .. "' AND `account`='" .. tostring(accountID) .. "' AND `cked`=0")
+        characterData = mysql:query_fetch_assoc("SELECT *, " .. StartPlaces.COLUMNS .. ", DAY(`date_of_birth`) AS dob_day, MONTH(`date_of_birth`) AS dob_month, YEAR(`date_of_birth`) AS dob_year, TIMESTAMPDIFF(YEAR, `date_of_birth`, NOW()) AS dob_age FROM `characters` LEFT JOIN `jobs` ON `characters`.`id` = `jobs`.`jobCharID` AND `characters`.`job` = `jobs`.`jobID` WHERE `id`='" .. tostring(characterID) .. "' AND `account`='" .. tostring(accountID) .. "' AND `cked`=0")
     end
 
     if characterData then
@@ -263,6 +264,10 @@ function spawnCharacter(characterID, remoteAccountID, theAdmin, targetAccountNam
         locationToSpawn.rot = tonumber(characterData["rotation"])
         locationToSpawn.int = tonumber(characterData["interior_id"])
         locationToSpawn.dim = tonumber(characterData["dimension_id"])
+
+        local place = theAdmin and {} or StartPlaces.find(client, characterData, startPlace)
+        locationToSpawn = place.start or locationToSpawn
+
         spawnPlayer(client, locationToSpawn.x ,locationToSpawn.y ,locationToSpawn.z , locationToSpawn.rot, tonumber(characterData["skin"]))
         setElementDimension(client, locationToSpawn.dim)
         setElementInterior(client, locationToSpawn.int , locationToSpawn.x, locationToSpawn.y, locationToSpawn.z)
@@ -322,11 +327,6 @@ function spawnCharacter(characterID, remoteAccountID, theAdmin, targetAccountNam
         local jailed_time = getElementData(client, "jailtime")
         local jailed_by = getElementData(client, "jailadmin")
         local jailed_reason = getElementData(client, "jailreason")
-
-        if location then
-            setElementPosition(client, location[1], location[2], location[3])
-            setElementRotation(client, 0, 0, location[4])
-        end
 
         if jailed then
             local incVal = getElementData(client, "playerid")
@@ -454,9 +454,7 @@ function spawnCharacter(characterID, remoteAccountID, theAdmin, targetAccountNam
         setPedFightingStyle(client, tonumber(characterData["fightstyle"]))
         triggerEvent("onCharacterLogin", client, charname)
 
-        if not location then
-            location = { locationToSpawn.x, locationToSpawn.y, locationToSpawn.z, locationToSpawn.rot, locationToSpawn.int, locationToSpawn.dim }
-        end
+        local location = { locationToSpawn.x, locationToSpawn.y, locationToSpawn.z, locationToSpawn.rot, locationToSpawn.int, locationToSpawn.dim }
 
         triggerClientEvent(client, "accounts:characters:spawn", client, fixedName, adminLevel, gmLevel, location)
         triggerClientEvent(client, "item:updateclient", client)
@@ -518,9 +516,24 @@ function spawnCharacter(characterID, remoteAccountID, theAdmin, targetAccountNam
         if freshSpawn then
             triggerEvent( "social:look", client, client, ":edit" )
         end
+
+        local property = locationToSpawn.dim > 0 and exports.pool:getElement("interior", locationToSpawn.dim)
+        if property then -- shows or hides the furniture
+            triggerClientEvent(client, "setPlayerInsideInterior", client, location, nil, getElementData(property, "status").furniture)
+        end
+        if place.house then
+            exports.interior_system:markPropertyUsed(place.house)
+            exports["interior-manager"]:addInteriorLogs(place.house, "Started inside", client)
+        end
     end
 end
-addEventHandler("accounts:characters:spawn", getRootElement(), spawnCharacter)
+
+-- Players only choose a character of their own account and a place. The rest is for /loginto.
+addEventHandler("accounts:characters:spawn", getRootElement(), function(characterID, startPlace, freshSpawn)
+    if getElementData(client, "loggedin") ~= 1 then
+        spawnCharacter(characterID, nil, nil, nil, startPlace, freshSpawn)
+    end
+end)
 
 function Characters_onCharacterChange()
     triggerClientEvent(client, "items:inventory:hideinv", client)

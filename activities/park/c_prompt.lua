@@ -1,6 +1,7 @@
 --[[
 	Things to do at a place of the park: "E  Sit down". The nearest one is shown above its place, and E does it.
 	ParkPrompt.add(function(x, y, z) that returns { x, y, z, text = , radius = , action = } for the player's place, or nothing)
+	With isAnywhere it also works outside of the park, like at the pool tables.
 ]]
 
 ParkPrompt = {}
@@ -17,20 +18,21 @@ local function canInteract()
 		and not isCursorShowing() and not isChatBoxInputActive() and not isConsoleActive() and not isMTAWindowActive()
 end
 
-function ParkPrompt.add(finder)
-	table.insert(finders, finder)
+function ParkPrompt.add(finder, isAnywhere)
+	table.insert(finders, { find = finder, isAnywhere = isAnywhere })
 end
 
 setTimer(function()
 	current = nil
 	local x, y, z = getElementPosition(localPlayer)
-	if getDistanceBetweenPoints2D(x, y, Park.CENTER[1], Park.CENTER[2]) > REACH or getElementDimension(localPlayer) ~= 0
-		or getElementInterior(localPlayer) ~= 0 or RideView.isRiding() or not canInteract() then
+	if RideView.isRiding() or not canInteract() then
 		return
 	end
+	local isInPark = getDistanceBetweenPoints2D(x, y, Park.CENTER[1], Park.CENTER[2]) <= REACH and getElementDimension(localPlayer) == 0
+		and getElementInterior(localPlayer) == 0
 	local best
 	for _, finder in ipairs(finders) do
-		local place = finder(x, y, z)
+		local place = (isInPark or finder.isAnywhere) and finder.find(x, y, z)
 		local distance = place and getDistanceBetweenPoints3D(x, y, z, place[1], place[2], place[3])
 		if place and distance <= place.radius and (not best or distance < best) then
 			current, best = place, distance

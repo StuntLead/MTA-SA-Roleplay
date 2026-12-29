@@ -20,6 +20,18 @@ local threadTimer = nil
 local govAmount = 10000000
 local unemployedPay = 200
 
+-- The account of the Government gets the taxes and pays the help for people without a job. It can't go below zero.
+local function bookForGovernment(amount)
+	local government = exports.factions:getFactionFromID(3)
+	if not government then
+		return
+	elseif amount > 0 then
+		exports.global:giveMoney(government, amount)
+	elseif amount < 0 then
+		exports.global:takeMoney(government, -amount, true)
+	end
+end
+
 function payWage(player, pay, faction, tax)
 	local dbid = tonumber(getElementData(player, "dbid"))
 	local governmentIncome = 0
@@ -36,6 +48,12 @@ function payWage(player, pay, faction, tax)
 		donatormoney = donatormoney + 75
 	end
 
+	-- People without a job get help from the state, but only as long as they need it.
+	if not faction and bankmoney + donatormoney > 25000 then
+		noWage = true
+		pay = 0
+	end
+
  	local interest = 0
  	local cP = 0
  	if bankmoney > 0 then
@@ -44,16 +62,13 @@ function payWage(player, pay, faction, tax)
 	end
 
 	if interest ~= 0 then
-		dbExec( exports.mysql:getConn('mta'), "INSERT INTO wiretransfers (`from`, `to`, `amount`, `reason`, `type`) VALUES (-17, ?, ?, 'BANKINTEREST', 12)", dbid, interest )
+		dbExec( exports.mysql:getConn('mta'), "INSERT INTO wiretransfers (`from`, `to`, `amount`, `reason`, `type`) VALUES (0, ?, ?, 'BANKINTEREST', 12)", dbid, interest )
 	end
 
 	bankmoney = bankmoney + math.max( 0, pay ) + interest + donatormoney
 
 	if not faction then
-		if bankmoney > 25000 then
-			noWage = true
-			pay = 0
-		elseif pay > 0 then
+		if pay > 0 then
 			governmentIncome = governmentIncome - pay
 			dbExec( exports.mysql:getConn('mta'), "INSERT INTO wiretransfers (`from`, `to`, `amount`, `reason`, `type`) VALUES (-3, ?, ?, 'STATEBENEFITS', 6)", dbid, pay )
 		else
@@ -86,7 +101,7 @@ function payWage(player, pay, faction, tax)
 
 	local vtax = taxVehicles[ dbid ] or 0
 	if vtax > 0 then
-		vtax = math.min( vtax, bankmoney )
+		vtax = math.max( 0, math.min( vtax, bankmoney ) )
 		bankmoney = bankmoney - vtax
 		governmentIncome = governmentIncome + vtax
 		dbExec( exports.mysql:getConn('mta'), "INSERT INTO wiretransfers (`from`, `to`, `amount`, `reason`, `type`) VALUES (?, -3, ?, 'VEHICLETAX', 11)", dbid, vtax )
@@ -127,7 +142,7 @@ function payWage(player, pay, faction, tax)
 	local ptax = taxHouses[ dbid ] or 0
 	if ptax > 0 then
 		ptax = math.floor( ptax )
-		ptax = math.min( ptax, bankmoney )
+		ptax = math.max( 0, math.min( ptax, bankmoney ) )
 		bankmoney = bankmoney - ptax
 		governmentIncome = governmentIncome + ptax
 		dbExec( exports.mysql:getConn('mta'), "INSERT INTO wiretransfers (`from`, `to`, `amount`, `reason`, `type`) VALUES (?, -3, ?, 'PROPERTYTAX', 11)", dbid, ptax )
@@ -157,6 +172,8 @@ function payWage(player, pay, faction, tax)
 		end
 	end
 
+	bookForGovernment(governmentIncome)
+
 	-- save the bankmoney
 	exports.anticheat:changeProtectedElementDataEx(player, "bankmoney", bankmoney, true)
 
@@ -167,8 +184,16 @@ function payWage(player, pay, faction, tax)
 	return governmentIncome
 end
 
+-- Takes as much of a tax as the faction can pay. Returns how much that was.
+local function collectTax(team, amount)
+	local before = exports.global:getMoney(team)
+	exports.global:takeMoney(team, amount, true)
+	return math.max(0, before - exports.global:getMoney(team))
+end
+
 function processFactionTaxes(taxVehicles, taxHouses, rentalHouses)
 	local totalTaxPaid = {}
+	local taxes = 0
 
 	for k,v in pairs(taxVehicles) do
 		if k<0 and v>0 then -- Must be a faction
@@ -176,7 +201,7 @@ function processFactionTaxes(taxVehicles, taxHouses, rentalHouses)
 			if team then
 				if not totalTaxPaid[-k] then totalTaxPaid[-k] = 0 end
 				totalTaxPaid[-k] = v or 0
-				exports.global:takeMoney(team, v, true)
+				taxes = taxes + collectTax(team, v)
 				exports.bank:addBankTransactionLog(k, -3, v, 11, "Vehicle Taxes to Government" )
 			end
 		end
@@ -188,7 +213,7 @@ function processFactionTaxes(taxVehicles, taxHouses, rentalHouses)
 			if team then
 				if not totalTaxPaid[-k] then totalTaxPaid[-k] = 0 end
 				totalTaxPaid[-k] = totalTaxPaid[-k] + v
-				exports.global:takeMoney(team, v, true)
+				taxes = taxes + collectTax(team, v)
 				exports.bank:addBankTransactionLog(k, -3, v, 11, "Interior Taxes to Government")
 			end
 		end
@@ -200,11 +225,13 @@ function processFactionTaxes(taxVehicles, taxHouses, rentalHouses)
 			if team then
 				if not totalTaxPaid[-k] then totalTaxPaid[-k] = 0 end
 				totalTaxPaid[-k] = totalTaxPaid[-k] + v
-				exports.global:takeMoney(team, v, true)
+				taxes = taxes + collectTax(team, v)
 				exports.bank:addBankTransactionLog(k, -3, v, 11, "Interior Rent Taxes to Government")
 			end
 		end
 	end
+
+	bookForGovernment(taxes)
 end
 
 function payAllWages(isForcePayday)
@@ -416,7 +443,7 @@ function payAllWages(isForcePayday)
 	end
 
 	-- Get some data
-	govAmount = 1000000 --exports.global:getMoney(getTeamFromName("Government of Los Santos"))
+	govAmount = 1000000 -- people without a job get their help even when the Government has no money
 	incomeTax = exports.global:getIncomeTaxAmount()
 
 	for _, value in ipairs( getElementsByType('player') ) do

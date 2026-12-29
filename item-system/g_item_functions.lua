@@ -108,17 +108,8 @@ function getItemName(id, value, metadata)
 		end
 	elseif (id == 150) and value then --ATM card
 		local itemExploded = explode(";", value )
-		local text = "ATM card"
-		if itemExploded and itemExploded[3] then
-			if tonumber(itemExploded[3]) == 1 then
-				text = text.." - Basic"
-			elseif tonumber(itemExploded[3]) == 2 then
-				text = text.." - Premium"
-			elseif tonumber(itemExploded[3]) == 3 then
-				text = text.." - Ultimate"
-			end
-		end
-		return text
+		local kinds = { "Bank card", "Gold bank card", "Black bank card" }
+		return kinds[itemExploded and tonumber(itemExploded[3]) or 1] or kinds[1]
 	elseif(id == 165) then --video disc
 		local disc = tonumber(value) or 0
 		if disc > 1 then

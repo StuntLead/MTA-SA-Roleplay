@@ -122,13 +122,39 @@ function cleanupProperty( id, donotdestroy)
 	end
 end
 
+-- The property that a player is in, for commands without an ID. In a house with real rooms the player is in the normal
+-- world, so there it is the nearest one.
+local REAL_ROOMS_REACH = 60
+
+function findPropertyHere(thePlayer)
+	local dimension, interior = getElementDimension(thePlayer), getElementInterior(thePlayer)
+	local x, y, z = getElementPosition(thePlayer)
+	local nearest, nearestDistance
+	for _, theInterior in ipairs(exports.pool:getPoolElementsByType("interior")) do
+		if getElementData(theInterior, "status").type == REAL_ROOMS then
+			for _, point in ipairs({ getElementData(theInterior, "entrance"), getElementData(theInterior, "exit") }) do
+				local distance = getDistanceBetweenPoints3D(x, y, z, point.x, point.y, point.z)
+				if point.dim == dimension and point.int == interior and distance <= (nearestDistance or REAL_ROOMS_REACH) then
+					nearest, nearestDistance = theInterior, distance
+				end
+			end
+		end
+	end
+	return findProperty(thePlayer, nearest and getElementData(nearest, "dbid") or nil)
+end
+
+-- The item that is the key of a property
+local function getKeyItem(interiorType)
+	return interiorType == 1 and 5 or 4
+end
+
 function sellProperty(thePlayer, commandName, bla)
 	if bla then
 		outputChatBox("Use /sell to sell this place to another player.", thePlayer, 255, 0, 0)
 		return
 	end
 
-	local dbid, entrance, exit, interiorType, interiorElement = findProperty( thePlayer )
+	local dbid, entrance, exit, interiorType, interiorElement = findPropertyHere( thePlayer )
 	if dbid > 0 then
 		if interiorType == 2 then
 			outputChatBox("You cannot sell a government property.", thePlayer, 255, 0, 0)
@@ -138,7 +164,9 @@ function sellProperty(thePlayer, commandName, bla)
 			local interiorStatus = getElementData(interiorElement, "status")
 			local faction, _ = exports.factions:isPlayerInFaction(thePlayer, interiorStatus.faction)
 			local leader = exports.factions:hasMemberPermissionTo(thePlayer, interiorStatus.faction, "manage_interiors")
-			if interiorStatus.owner == getElementData(thePlayer, "dbid") or ( leader and faction ) then
+			if exports.bank:hasLoan("property", dbid) then
+				outputChatBox("The bank still gets money for this property. Pay your loan back first.", thePlayer, 255, 0, 0)
+			elseif interiorStatus.owner == getElementData(thePlayer, "dbid") or ( leader and faction ) then
 				publicSellProperty(thePlayer, dbid, true, not interiorStatus.tokenUsed, false)
 				cleanupProperty(dbid, true)
 				exports.logs:dbLog(thePlayer, 37, { "in"..tostring(dbid) } , "SELLPROPERTY "..dbid)
@@ -217,7 +245,7 @@ function publicSellProperty(thePlayer, dbid, showmessages, givemoney, CLEANUP)
 
 		clearSafe( dbid, true )
 
-		if interiorType == 0 or interiorType == 1 then
+		if interiorType == 0 or interiorType == 1 or interiorType == REAL_ROOMS then
 			if interiorType == 1 then
 				mysql:query_free("DELETE FROM interior_business WHERE intID='" .. dbid .. "'")
 			end
@@ -246,7 +274,7 @@ function publicSellProperty(thePlayer, dbid, showmessages, givemoney, CLEANUP)
 				end
 
 				-- take all keys
-				call( getResourceFromName( "item-system" ), "deleteAll", interiorType == 0 and 4 or 5, dbid )
+				call( getResourceFromName( "item-system" ), "deleteAll", getKeyItem(interiorType), dbid )
 
 				--triggerClientEvent(thePlayer, "removeBlipAtXY", thePlayer, interiorType, entrance.x, entrance.y, entrance.z)
 			elseif exports.factions:isPlayerInFaction(thePlayer, interiorStatus.faction) then
@@ -274,7 +302,7 @@ function publicSellProperty(thePlayer, dbid, showmessages, givemoney, CLEANUP)
 				end
 
 				-- take all keys
-				call( getResourceFromName( "item-system" ), "deleteAll", interiorType == 0 and 4 or 5, dbid )
+				call( getResourceFromName( "item-system" ), "deleteAll", getKeyItem(interiorType), dbid )
 			else
 				if showmessages then
 					if CLEANUP == "FORCESELL" then
@@ -297,7 +325,7 @@ function publicSellProperty(thePlayer, dbid, showmessages, givemoney, CLEANUP)
 				end
 			end
 			-- take all keys
-			call( getResourceFromName( "item-system" ), "deleteAll", interiorType == 0 and 4 or 5, dbid )
+			call( getResourceFromName( "item-system" ), "deleteAll", getKeyItem(interiorType), dbid )
 			--triggerClientEvent(thePlayer, "removeBlipAtXY", thePlayer, interiorType, entrance.x, entrance.y, entrance.z)
 		end
 		realReloadInterior(dbid, {thePlayer})
@@ -346,8 +374,8 @@ function unownProperty(intid, reason) --This function is meant to be used by the
 end
 
 function sellTo(thePlayer, commandName, targetPlayerName)
-	-- only works in dimensions
-	local dbid, entrance, exit, interiorType, interiorElement = findProperty( thePlayer )
+	-- only works in dimensions, or at a house with real rooms
+	local dbid, entrance, exit, interiorType, interiorElement = findPropertyHere( thePlayer )
 	if dbid > 0 and not isPedInVehicle( thePlayer ) then
 		local interiorStatus = getElementData(interiorElement, "status")
 		if interiorStatus.type == 2 then
@@ -371,6 +399,10 @@ function sellTo(thePlayer, commandName, targetPlayerName)
 						outputChatBox("This interior was purchased via a token and therefore cannot be sold to other players. Use /sellproperty instead.", thePlayer, 255, 0, 0)
 						return
 					end
+					if exports.bank:hasLoan("property", dbid) then
+						outputChatBox("The bank still gets money for this property. The loan has to be paid back first.", thePlayer, 255, 0, 0)
+						return
+					end
 
 					if interiorStatus.owner == getElementData(thePlayer, "dbid") or exports.integration:isPlayerAdmin(thePlayer) then
 						if getElementData(targetPlayer, "dbid") ~= interiorStatus.owner then
@@ -390,7 +422,7 @@ function sellTo(thePlayer, commandName, targetPlayerName)
 									--triggerClientEvent(thePlayer, "removeBlipAtXY", thePlayer, interiorType, entrance.x, entrance.y, entrance.z)
 									--triggerClientEvent(targetPlayer, "createBlipAtXY", targetPlayer, interiorType, entrance.x, entrance.y, entrance.z)
 
-									if interiorType == 0 or interiorType == 1 then
+									if interiorType == 0 or interiorType == 1 or interiorType == REAL_ROOMS then
 										outputChatBox("You've successfully sold your property to " .. targetPlayerName .. ".", thePlayer, 0, 255, 0)
 										outputChatBox((getPlayerName(thePlayer):gsub("_", " ")) .. " sold you this property.", targetPlayer, 0, 255, 0)
 									else
@@ -451,12 +483,12 @@ function buyInterior(player, pickup, cost, isHouse, isRentable)
 	if exports.global:takeMoney(player, cost) then
 		if (isHouse) then
 			outputChatBox("Congratulations! You have just bought this house for $" .. exports.global:formatMoney(cost) .. ".", player, 255, 194, 14)
-			exports.global:giveMoney( getTeamFromName("Government of Los Santos"), cost )
+			exports.global:giveMoney( exports.factions:getFactionFromID(3), cost )
 		elseif (isRentable) then
 			outputChatBox("Congratulations! You are now renting this property for $" .. exports.global:formatMoney(cost) .. ".", player, 255, 194, 14)
 		else
 			outputChatBox("Congratulations! You have just bought this business for $" .. exports.global:formatMoney(cost) .. ".", player, 255, 194, 14)
-			exports.global:giveMoney( getTeamFromName("Government of Los Santos"), cost )
+			exports.global:giveMoney( exports.factions:getFactionFromID(3), cost )
 		end
 
 		local charid = getElementData(player, "dbid")
@@ -611,7 +643,10 @@ function buyInteriorBank(pickup, cost, isHouse, isRentable, furniture)
 		return
 	end
 
-	if not exports.bank:takeBankMoney(client, cost) then
+	-- A loan pays a part of it, see bank/server/s_loans.lua. The price comes from the server, not from the client.
+	local interiorType = getElementData(pickup, "status").type
+	cost = getElementData(pickup, "status").cost
+	if not exports.bank:payPurchase(client, interiorType == 1 and "business" or interiorType == 3 and "rent" or "house", cost) then
 		outputChatBox( "You lack the money in your bank to buy this property", client, 255, 0, 0 )
 	else
 		local charid = getElementData(client, "dbid")
@@ -635,6 +670,8 @@ function buyInteriorBank(pickup, cost, isHouse, isRentable, furniture)
 
 		exports['item-system']:deleteAll( isHouse and 4 or 5, pickupid )
 		exports.global:giveItem(client, isHouse and 4 or 5, pickupid)
+
+		exports.bank:finishPurchase(client, pickupid, intName)
 
 		exports.logs:dbLog(client, 37, { "in"..tostring(pickupid) } , "BUYPROPERTY $"..cost)
 		exports["interior-manager"]:addInteriorLogs(pickupid, "Bought/rented, $"..exports.global:formatMoney(cost)..", "..getPlayerName(client), client)
@@ -735,7 +772,7 @@ function enterInterior(  )
 		elseif isInteriorForSale(source) then
 			local interiorStatus = getElementData(source, "status")
 			local cost = interiorStatus.cost
-			local isHouse = interiorStatus.type == 0
+			local isHouse = interiorStatus.type == 0 or interiorStatus.type == REAL_ROOMS
 			local isRentable = interiorStatus.type == 3
 			local neighborhood = exports.global:getElementZoneName(source)
 			triggerClientEvent(client, "openPropertyGUI", client, source, cost, isHouse, isRentable, neighborhood)
@@ -750,8 +787,9 @@ addEvent("interior:enter", true)
 addEventHandler("interior:enter", root, enterInterior)
 
 local interiorTimer = {}
+-- theInterior can be nil for an elevator to a place that isn't a property. Then teleportTo has to say where it leads.
 function setPlayerInsideInterior(theInterior, thePlayer, teleportTo, sameInt, elevator)
-	if interiorTimer[thePlayer] or not theInterior then
+	if interiorTimer[thePlayer] or not (theInterior or teleportTo) then
 		return false
 	end
 	interiorTimer[thePlayer] = true
@@ -769,7 +807,7 @@ function setPlayerInsideInterior(theInterior, thePlayer, teleportTo, sameInt, el
 		end
 	end
 	if ( teleportTo.dim or teleportTo[INTERIOR_DIM] ) ~= 0 then
-		furniture = getElementData(theInterior, "status").furniture
+		furniture = theInterior and getElementData(theInterior, "status").furniture
 		switchGroundSnow(thePlayer, false )
 	else
 		switchGroundSnow(thePlayer, true)
@@ -784,7 +822,7 @@ function setPlayerInsideInterior(theInterior, thePlayer, teleportTo, sameInt, el
 	teleportTo = tempFix( teleportTo )
 
 	triggerClientEvent(thePlayer, "CantFallOffBike", thePlayer)
-	triggerClientEvent(thePlayer, "setPlayerInsideInterior", theInterior, teleportTo, theInterior, furniture)
+	triggerClientEvent(thePlayer, "setPlayerInsideInterior", theInterior or thePlayer, teleportTo, theInterior or false, furniture)
 	setElementInterior(thePlayer, teleportTo.int)
 	setElementDimension(thePlayer, teleportTo.dim)
 	if teleportTo.rot then
@@ -794,6 +832,10 @@ function setPlayerInsideInterior(theInterior, thePlayer, teleportTo, sameInt, el
 	
 	if sameInt and interiorTimer[thePlayer] then
 		interiorTimer[thePlayer] = false
+	end
+
+	if not theInterior then
+		return true
 	end
 
 	local dbid = getElementData(theInterior, "dbid")
@@ -1303,7 +1345,7 @@ function timedInteriorView(houseID)
 			endTimedInteriorView(client)
 		end
 
-		setPlayerInsideInterior(interiorElement, client)
+		setPlayerInsideInterior(interiorElement, client, type == REAL_ROOMS and exit or nil, type == REAL_ROOMS)
 		outputChatBox( "You are now viewing this property. You will be unable to drop any items. You may exit your viewing by leaving the interior, or wait for the 60 second timer.", client, 0, 255, 0)
 
 		-- this is mainly used for saving the position correctly if the player logs out; and is used in s_saveplayer_system.lua.
@@ -1342,7 +1384,9 @@ function endTimedInteriorView(thePlayer, changedCharacter )
 		local houseID = info.houseID
 		local dbid, entrance, exit, type, interiorElement = findProperty( thePlayer, houseID )
 		if entrance then
-			if not changedCharacter then
+			if not changedCharacter and type == REAL_ROOMS then
+				setPlayerInsideInterior(interiorElement, thePlayer, entrance, true)
+			elseif not changedCharacter then
 				setPlayerInsideInterior(interiorElement, thePlayer)
 			end
 			

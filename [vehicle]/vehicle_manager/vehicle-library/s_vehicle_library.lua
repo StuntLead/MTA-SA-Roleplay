@@ -38,7 +38,7 @@ local function canOpenLibrary(player)
 		or integration:isPlayerScripter(player) or integration:isPlayerVehicleConsultant(player)
 end
 
-local function getModdedVehicles()
+function getModdedVehicles()
 	local modloader = getResourceFromName("modloader")
 	return modloader and getResourceState(modloader) == "running" and exports.modloader:getModdedVehicles() or {}
 end

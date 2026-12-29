@@ -1,5 +1,6 @@
 <meta>
     <info author="OWL MTA Scripting Team" type="script" description="PD System" />
+    <min_mta_version server="1.6.0-9.21765" />
 
     <script src="s_wDistrict.lua" type="server" />
     <script src="c_wDistrict.lua" type="client" />
@@ -89,6 +90,8 @@
     <script src="cams/s_recorder.lua" type="server" />
     <script src="cams/s_cams.lua" type="server" />
     <script src="cams/s_recordings.lua" type="server" />
+    <script src="cams/s_screen.lua" type="server" />
+    <script src="cams/c_screen.lua" type="client" />
     <script src="cams/c_cams_view.lua" type="client" />
     <script src="cams/c_cams_replay.lua" type="client" />
     <script src="cams/c_cams_window.lua" type="client" />
@@ -102,6 +105,59 @@
     <file src="drone/drone.txd" />
     <file src="drone/drone.wav" />
     <file src="drone/broken.wav" />
+
+    <!-- the command truck, after the cameras and the drone because it uses them -->
+    <script src="truck/g_truck.lua" type="shared" />
+    <script src="truck/s_truck.lua" type="server" />
+    <script src="truck/s_truck_wall.lua" type="server" />
+    <script src="truck/s_truck_desks.lua" type="server" />
+    <script src="truck/s_truck_street.lua" type="server" />
+    <script src="truck/c_truck_ui.lua" type="client" />
+    <script src="truck/c_truck_outside.lua" type="client" />
+    <script src="truck/c_truck_map.lua" type="client" />
+    <script src="truck/c_truck_room.lua" type="client" />
+    <script src="truck/c_truck_wall.lua" type="client" />
+    <script src="truck/c_truck_windows.lua" type="client" />
+    <script src="truck/c_truck_spots.lua" type="client" />
+    <file src="truck/picture.fx" />
+    <file src="truck/spot.png" />
+    <file src="truck/models/truck.txd" />
+    <file src="truck/models/ct_shell.dff" />
+    <file src="truck/models/ct_shell.col" />
+    <file src="truck/models/ct_dish.dff" />
+    <file src="truck/models/ct_dish.col" />
+    <file src="truck/models/ct_slide.dff" />
+    <file src="truck/models/ct_slide.col" />
+    <file src="truck/models/ct_awning.dff" />
+    <file src="truck/models/ct_awning.col" />
+    <file src="truck/models/ct_door.dff" />
+    <file src="truck/models/ct_door.col" />
+    <file src="truck/models/ct_pole.dff" />
+    <file src="truck/models/ct_pole.col" />
+    <file src="truck/models/ct_steps.dff" />
+    <file src="truck/models/ct_steps.col" />
+    <file src="truck/models/ct_leg.dff" />
+    <file src="truck/models/ct_leg.col" />
+    <file src="truck/models/ct_mast.dff" />
+    <file src="truck/models/ct_mast.col" />
+    <file src="truck/models/ct_head.dff" />
+    <file src="truck/models/ct_head.col" />
+    <file src="truck/models/ct_eye.dff" />
+    <file src="truck/models/ct_eye.col" />
+    <file src="truck/models/ct_briefing.dff" />
+    <file src="truck/models/ct_briefing.col" />
+    <file src="truck/models/ct_cab.dff" />
+    <file src="truck/models/ct_cab.col" />
+    <file src="truck/models/ct_tape.dff" />
+    <file src="truck/models/ct_tape.col" />
+    <file src="truck/models/ct_room.dff" />
+    <file src="truck/models/ct_room.col" />
+    <file src="truck/models/ct_wall.dff" />
+    <file src="truck/models/ct_wall.col" />
+    <file src="truck/models/ct_table.dff" />
+    <file src="truck/models/ct_table.col" />
+    <file src="truck/models/ct_idoor.dff" />
+    <file src="truck/models/ct_idoor.col" />
 
     <script src="helicam/g_helicam.lua" type="shared" />
     <script src="helicam/s_helicam.lua" type="server" />
@@ -147,6 +203,13 @@
 	<script src="s_anpr.lua" type="server" />
 	<export function="hasVehicleANPR" type="server"/>
 	<export function="setSpeedcamCctvs" type="server"/>
+	<export function="getPoliceCameras" type="server"/>
+	<export function="getBackupUnits" type="server"/>
+	<export function="watchPoliceCamera" type="server"/>
+	<export function="stopPoliceCamera" type="server"/>
+	<export function="turnPoliceCamera" type="client"/>
+	<export function="zoomPoliceCamera" type="client"/>
+	<export function="getPoliceCameraState" type="client"/>
 
     <script type="client" src="c_speedcam.lua"/>
     <file src="speedcam/gps.png"/>

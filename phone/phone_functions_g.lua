@@ -8,7 +8,7 @@ function canPlayerCall(thePlayer)
 	local loggedin = getElementData(thePlayer, "loggedin")
 	local jailed = getElementData(thePlayer, "jailed") or 0
 	local adminjailed = getElementData(thePlayer, "adminjailed")
-	if restrain ~= 0 or phoneState > 0 or injuriedanimation or reconx or calling or isPedDead(thePlayer) or loggedin~=1 or jailed > 0 or adminjailed then
+	if restrain ~= 0 or phoneState > 0 or injuriedanimation or reconx or calling or isPedDead(thePlayer) or loggedin~=1 or jailed > 0 or adminjailed or getElementData(thePlayer, "jammed") then
 		return false
 	end 
 	return true
@@ -18,7 +18,7 @@ function canPlayerPhoneRing(thePlayer)
 	local phoneState = getElementData(thePlayer, "phonestate") or 0
 	local reconx = getElementData(thePlayer, "reconx") 
 	local calling = getElementData(thePlayer, "calling")
-	if phoneState > 0 or reconx or calling then
+	if phoneState > 0 or reconx or calling or getElementData(thePlayer, "jammed") then
 		return false
 	end 
 	return true

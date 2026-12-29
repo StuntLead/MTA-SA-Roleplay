@@ -100,6 +100,10 @@ local function zoom(key)
 	view.fov = math.max(view.minFov or MIN_FIELD_OF_VIEW, math.min(view.startFov, view.fov * factor))
 end
 
+function CamView.zoom(direction)
+	zoom(direction > 0 and "mouse_wheel_up" or "mouse_wheel_down")
+end
+
 local function onKey(key, state)
 	-- They also work with the cursor on, or a player who has it on could not leave.
 	if view and view.keys[key] and not isChatBoxInputActive() and not isConsoleActive() then
@@ -116,11 +120,16 @@ end
 		fov			the field of view without zoom
 		minFov		and with all of it, if it is not the usual one
 		controls	more controls to take away, for somebody who drives
+		isScreen	it's on the screen of a police computer, which draws everything and has its own keys
 ]]
 function CamView.start(newView)
 	CamView.stop()
 	view = newView
 	view.startFov = view.fov
+	if view.isScreen then
+		addEventHandler("onClientPreRender", root, updateCamera)
+		return
+	end
 	view.keys.mouse_wheel_up, view.keys.mouse_wheel_down = zoom, zoom
 
 	view.disabledControls = {}
@@ -151,11 +160,20 @@ function CamView.getView()
 	return view and view.fov or 70
 end
 
+function CamView.isOnScreen()
+	return view ~= nil and view.isScreen == true
+end
+
 function CamView.stop()
 	if not view then
 		return
 	end
 	removeEventHandler("onClientPreRender", root, updateCamera)
+	if view.isScreen then
+		view = nil
+		setCameraTarget(localPlayer)
+		return
+	end
 	removeEventHandler("onClientRender", root, drawView)
 	for key in pairs(view.keys) do
 		unbindKey(key, "down", onKey)
@@ -238,6 +256,7 @@ addEventHandler("cams:startLive", resourceRoot, function(info)
 		getCamera = getLiveCamera,
 		draw = drawLive,
 		fov = info.isDrone and Drones.VIEW or info.isBody and Cams.BODY_VIEW or Cams.DASH_VIEW,
+		isScreen = info.isScreen,
 		keys = {
 			arrow_l = switchCamera,
 			arrow_r = switchCamera,
@@ -246,7 +265,15 @@ addEventHandler("cams:startLive", resourceRoot, function(info)
 			end,
 		},
 	})
+	if info.isScreen then
+		Screen.tell({ title = info.title, name = info.name, area = info.area, camera = info.camera, canTurn = false })
+	end
 end)
+
+-- Whether the car, officer or drone is already loaded
+function CamView.isConnected()
+	return live == nil or live.isConnected == true
+end
 
 addEvent("cams:place", true)
 addEventHandler("cams:place", resourceRoot, function(camera, place)
@@ -258,9 +285,13 @@ end)
 addEvent("cams:stopLive", true)
 addEventHandler("cams:stopLive", resourceRoot, function()
 	if live then
+		local isScreen = live.isScreen
 		live = nil
 		Drones.lookFrom(nil)
 		CamView.stop()
+		if isScreen then
+			Screen.tell(false)
+		end
 	end
 end)
 

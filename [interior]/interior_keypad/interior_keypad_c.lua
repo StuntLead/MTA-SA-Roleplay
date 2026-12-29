@@ -39,7 +39,7 @@ function openKeypadInterface(thePad)
 		else
 			setElementData(localPlayer, "exclusiveGUI", true, false)
 			local stt = getElementData( currentInt, 'status' )
-			if getElementData( currentInt, "keypad_lock" ) and ( stt.type == 0 or stt.type == 1 or stt.type == 3 ) then
+			if getElementData( currentInt, "keypad_lock" ) and ( stt.type == 0 or stt.type == 1 or stt.type == 3 or stt.type == 4 ) then
 				errorCode = "installed but not logged in"
 			else
 				errorCode = "out of order"

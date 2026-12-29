@@ -16,12 +16,16 @@ INTERIOR_SUPPLIES = 6
 INTERIOR_FACTION = 7
 
 
+REAL_ROOMS = 4 -- the type of a house that you walk into through its doors, like the mansion
+
 function canEnterInterior(theInterior)
 	local interiorID = getElementData(theInterior, "dbid")
 	if interiorID then
 		local interiorStatus = getElementData(theInterior, "status")
 		if interiorStatus.disabled then
 			return false, 1, "This interior is currently disabled."
+		elseif interiorStatus.type == REAL_ROOMS then
+			return false, 4, "This house has real rooms. Walk in through its doors."
 		elseif interiorStatus.locked then
 			return false, 2, "You try to move the door handle, but you notice that the door is locked."
 		end

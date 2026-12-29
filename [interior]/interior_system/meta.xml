@@ -10,10 +10,12 @@
     <export function="publicSellProperty" type="server" />
     <export function="cleanupProperty" type="server" />
     <export function="findProperty" type="server" />
+    <export function="findPropertyHere" type="server" />
     <export function="findParent" type="server" />
     <export function="lockUnlockHouseEvent" type="server" />
     <export function="reloadInterior" type="server" />
     <export function="realReloadInterior" type="server" http="true" />
+    <export function="makeProperty" type="server" />
 	
     <script src="c_interior_system.lua" type="client" />
     <script src="s_interior_shout.lua" type="server" />
@@ -44,6 +46,10 @@
     <script src="s_interior_sounds.lua" type="server" />
     <script src="c_interior_sounds.lua" type="client" />
 
+    <!-- Houses that you walk into through their doors -->
+    <script src="s_real_rooms.lua" type="server" />
+    <export function="markPropertyUsed" type="server" />
+
     <script src="s_settings.lua" type="server" />
         <export function="getInteriorSetting" type="server" />
     <script src="c_settings.lua" type="client" />
@@ -66,6 +72,179 @@
     <export function="editSafe" type="server" />
 
     <export function="tempFix" type="shared" />
+
+    <!-- The interior library: the window with the photos for /addint, and /dupeint -->
+    <script src="library/s_library.lua" type="server" />
+    <script src="library/c_interior_list.lua" type="client" />
+    <script src="library/c_pictures.lua" type="client" />
+    <script src="library/c_library_ui.lua" type="client" />
+    <script src="library/c_library.lua" type="client" />
+    <file src="library/pictures/1.jpg" download="false" />
+    <file src="library/pictures/2.jpg" download="false" />
+    <file src="library/pictures/3.jpg" download="false" />
+    <file src="library/pictures/5.jpg" download="false" />
+    <file src="library/pictures/6.jpg" download="false" />
+    <file src="library/pictures/8.jpg" download="false" />
+    <file src="library/pictures/9.jpg" download="false" />
+    <file src="library/pictures/10.jpg" download="false" />
+    <file src="library/pictures/11.jpg" download="false" />
+    <file src="library/pictures/12.jpg" download="false" />
+    <file src="library/pictures/13.jpg" download="false" />
+    <file src="library/pictures/14.jpg" download="false" />
+    <file src="library/pictures/15.jpg" download="false" />
+    <file src="library/pictures/17.jpg" download="false" />
+    <file src="library/pictures/18.jpg" download="false" />
+    <file src="library/pictures/19.jpg" download="false" />
+    <file src="library/pictures/20.jpg" download="false" />
+    <file src="library/pictures/21.jpg" download="false" />
+    <file src="library/pictures/22.jpg" download="false" />
+    <file src="library/pictures/23.jpg" download="false" />
+    <file src="library/pictures/24.jpg" download="false" />
+    <file src="library/pictures/25.jpg" download="false" />
+    <file src="library/pictures/26.jpg" download="false" />
+    <file src="library/pictures/27.jpg" download="false" />
+    <file src="library/pictures/28.jpg" download="false" />
+    <file src="library/pictures/29.jpg" download="false" />
+    <file src="library/pictures/30.jpg" download="false" />
+    <file src="library/pictures/31.jpg" download="false" />
+    <file src="library/pictures/32.jpg" download="false" />
+    <file src="library/pictures/33.jpg" download="false" />
+    <file src="library/pictures/35.jpg" download="false" />
+    <file src="library/pictures/36.jpg" download="false" />
+    <file src="library/pictures/37.jpg" download="false" />
+    <file src="library/pictures/38.jpg" download="false" />
+    <file src="library/pictures/39.jpg" download="false" />
+    <file src="library/pictures/40.jpg" download="false" />
+    <file src="library/pictures/41.jpg" download="false" />
+    <file src="library/pictures/42.jpg" download="false" />
+    <file src="library/pictures/43.jpg" download="false" />
+    <file src="library/pictures/44.jpg" download="false" />
+    <file src="library/pictures/45.jpg" download="false" />
+    <file src="library/pictures/46.jpg" download="false" />
+    <file src="library/pictures/48.jpg" download="false" />
+    <file src="library/pictures/49.jpg" download="false" />
+    <file src="library/pictures/50.jpg" download="false" />
+    <file src="library/pictures/51.jpg" download="false" />
+    <file src="library/pictures/52.jpg" download="false" />
+    <file src="library/pictures/53.jpg" download="false" />
+    <file src="library/pictures/54.jpg" download="false" />
+    <file src="library/pictures/55.jpg" download="false" />
+    <file src="library/pictures/56.jpg" download="false" />
+    <file src="library/pictures/57.jpg" download="false" />
+    <file src="library/pictures/58.jpg" download="false" />
+    <file src="library/pictures/59.jpg" download="false" />
+    <file src="library/pictures/60.jpg" download="false" />
+    <file src="library/pictures/61.jpg" download="false" />
+    <file src="library/pictures/62.jpg" download="false" />
+    <file src="library/pictures/63.jpg" download="false" />
+    <file src="library/pictures/64.jpg" download="false" />
+    <file src="library/pictures/65.jpg" download="false" />
+    <file src="library/pictures/66.jpg" download="false" />
+    <file src="library/pictures/67.jpg" download="false" />
+    <file src="library/pictures/68.jpg" download="false" />
+    <file src="library/pictures/69.jpg" download="false" />
+    <file src="library/pictures/70.jpg" download="false" />
+    <file src="library/pictures/71.jpg" download="false" />
+    <file src="library/pictures/72.jpg" download="false" />
+    <file src="library/pictures/73.jpg" download="false" />
+    <file src="library/pictures/74.jpg" download="false" />
+    <file src="library/pictures/75.jpg" download="false" />
+    <file src="library/pictures/76.jpg" download="false" />
+    <file src="library/pictures/77.jpg" download="false" />
+    <file src="library/pictures/78.jpg" download="false" />
+    <file src="library/pictures/79.jpg" download="false" />
+    <file src="library/pictures/80.jpg" download="false" />
+    <file src="library/pictures/81.jpg" download="false" />
+    <file src="library/pictures/82.jpg" download="false" />
+    <file src="library/pictures/83.jpg" download="false" />
+    <file src="library/pictures/84.jpg" download="false" />
+    <file src="library/pictures/85.jpg" download="false" />
+    <file src="library/pictures/86.jpg" download="false" />
+    <file src="library/pictures/87.jpg" download="false" />
+    <file src="library/pictures/88.jpg" download="false" />
+    <file src="library/pictures/89.jpg" download="false" />
+    <file src="library/pictures/90.jpg" download="false" />
+    <file src="library/pictures/91.jpg" download="false" />
+    <file src="library/pictures/92.jpg" download="false" />
+    <file src="library/pictures/93.jpg" download="false" />
+    <file src="library/pictures/94.jpg" download="false" />
+    <file src="library/pictures/95.jpg" download="false" />
+    <file src="library/pictures/96.jpg" download="false" />
+    <file src="library/pictures/97.jpg" download="false" />
+    <file src="library/pictures/98.jpg" download="false" />
+    <file src="library/pictures/99.jpg" download="false" />
+    <file src="library/pictures/100.jpg" download="false" />
+    <file src="library/pictures/101.jpg" download="false" />
+    <file src="library/pictures/102.jpg" download="false" />
+    <file src="library/pictures/103.jpg" download="false" />
+    <file src="library/pictures/104.jpg" download="false" />
+    <file src="library/pictures/105.jpg" download="false" />
+    <file src="library/pictures/106.jpg" download="false" />
+    <file src="library/pictures/107.jpg" download="false" />
+    <file src="library/pictures/108.jpg" download="false" />
+    <file src="library/pictures/109.jpg" download="false" />
+    <file src="library/pictures/110.jpg" download="false" />
+    <file src="library/pictures/111.jpg" download="false" />
+    <file src="library/pictures/112.jpg" download="false" />
+    <file src="library/pictures/113.jpg" download="false" />
+    <file src="library/pictures/114.jpg" download="false" />
+    <file src="library/pictures/115.jpg" download="false" />
+    <file src="library/pictures/116.jpg" download="false" />
+    <file src="library/pictures/117.jpg" download="false" />
+    <file src="library/pictures/118.jpg" download="false" />
+    <file src="library/pictures/119.jpg" download="false" />
+    <file src="library/pictures/120.jpg" download="false" />
+    <file src="library/pictures/121.jpg" download="false" />
+    <file src="library/pictures/122.jpg" download="false" />
+    <file src="library/pictures/123.jpg" download="false" />
+    <file src="library/pictures/124.jpg" download="false" />
+    <file src="library/pictures/125.jpg" download="false" />
+    <file src="library/pictures/126.jpg" download="false" />
+    <file src="library/pictures/127.jpg" download="false" />
+    <file src="library/pictures/128.jpg" download="false" />
+    <file src="library/pictures/129.jpg" download="false" />
+    <file src="library/pictures/130.jpg" download="false" />
+    <file src="library/pictures/131.jpg" download="false" />
+    <file src="library/pictures/132.jpg" download="false" />
+    <file src="library/pictures/133.jpg" download="false" />
+    <file src="library/pictures/134.jpg" download="false" />
+    <file src="library/pictures/135.jpg" download="false" />
+    <file src="library/pictures/136.jpg" download="false" />
+    <file src="library/pictures/137.jpg" download="false" />
+    <file src="library/pictures/138.jpg" download="false" />
+    <file src="library/pictures/139.jpg" download="false" />
+    <file src="library/pictures/140.jpg" download="false" />
+    <file src="library/pictures/141.jpg" download="false" />
+    <file src="library/pictures/142.jpg" download="false" />
+    <file src="library/pictures/143.jpg" download="false" />
+    <file src="library/pictures/144.jpg" download="false" />
+    <file src="library/pictures/146.jpg" download="false" />
+    <file src="library/pictures/147.jpg" download="false" />
+    <file src="library/pictures/148.jpg" download="false" />
+    <file src="library/pictures/149.jpg" download="false" />
+    <file src="library/pictures/150.jpg" download="false" />
+    <file src="library/pictures/151.jpg" download="false" />
+    <file src="library/pictures/152.jpg" download="false" />
+    <file src="library/pictures/153.jpg" download="false" />
+    <file src="library/pictures/154.jpg" download="false" />
+    <file src="library/pictures/155.jpg" download="false" />
+    <file src="library/pictures/156.jpg" download="false" />
+    <file src="library/pictures/157.jpg" download="false" />
+    <file src="library/pictures/158.jpg" download="false" />
+    <file src="library/pictures/159.jpg" download="false" />
+    <file src="library/pictures/160.jpg" download="false" />
+    <file src="library/pictures/161.jpg" download="false" />
+    <file src="library/pictures/162.jpg" download="false" />
+    <file src="library/pictures/163.jpg" download="false" />
+    <file src="library/pictures/164.jpg" download="false" />
+    <file src="library/pictures/165.jpg" download="false" />
+    <file src="library/pictures/166.jpg" download="false" />
+    <file src="library/pictures/167.jpg" download="false" />
+    <file src="library/pictures/168.jpg" download="false" />
+    <file src="library/pictures/169.jpg" download="false" />
+    <file src="library/pictures/172.jpg" download="false" />
+    <file src="library/pictures/174.jpg" download="false" />
+    <file src="library/pictures/175.jpg" download="false" />
 
     <min_mta_version server="1.3.4-0.00000"></min_mta_version>
 </meta>

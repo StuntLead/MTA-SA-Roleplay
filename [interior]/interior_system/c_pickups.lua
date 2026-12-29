@@ -283,8 +283,10 @@ function renderInteriorName()
                         local intPrice = exports.global:formatMoney(intStatus.cost)
                         intOwner = "For sale: $"..intPrice
                         intInst = "Press F to purchase"
-                        local url = getElementData(theInterior, 'interior_id') and exports.cache:getImage(-tonumber(getElementData(theInterior, 'interior_id')))
-                        dxDrawImage ( img_l, img_t, img_w, img_h, url and url.tex or ':resources/loading.jpg' )
+                        local interiorId = getElementData(theInterior, 'interior_id')
+                        if intType ~= REAL_ROOMS and InteriorList.hasPicture(interiorId) then
+                            dxDrawImage ( img_l, img_t, img_w, img_h, InteriorPictures.get(interiorId) or ':resources/loading.jpg' )
+                        end
                     end
                 end
                 local intOwner_width = dxGetTextWidth ( intOwner, 1, "default" )
@@ -329,6 +331,9 @@ function renderInteriorName()
                     1, intNameFont, "center", "center", false, true )
 
         --Draw instructions
+        if isLastSourceInterior and intStatus.type == REAL_ROOMS and not isInteriorForSale(theInterior) then
+            intInst = "Walk in through the doors"
+        end
         local intInst_width = dxGetTextWidth ( intInst, 1, "default" )
         local intInst_left = (scrWidth-intInst_width)/2
         local intInst_height = dxGetFontHeight ( 1, "default" )

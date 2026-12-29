@@ -43,6 +43,15 @@ _t*.txt
 # Written by the server: /setuplses was used
 /es-system/buildings/built.txt
 
+# Written by the server: /setuphall was used
+/activities/hall/built.json
+/activities/golf/records.json
+/activities/bowling/records.json
+/activities/arcade/records.json
+/activities/mansion/state.json
+/activities/airport/state.json
+/pd-system/truck/state.json
+
 # Written by the server: /setupstation was used
 /pd-system/station/built.txt
 /tow-system/leo-impound/station.txt
@@ -53,3 +62,4 @@ _t*.txt
 # The logos and adverts of the Verona Mall: pictures of real brands stay on the server
 /mods/mall/pictures/*
 !/mods/mall/pictures/README.txt
+/mdc/photos/

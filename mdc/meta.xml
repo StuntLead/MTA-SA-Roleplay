@@ -1,34 +1,39 @@
 <meta>
 	<script src="permissions_g.lua" type="shared" />
 	<script src="permissions_s.lua" type="server" />
-
 	<script src="migrations.lua" />
-	<script src="mdc.lua" />
-	<script src="mdc_c.lua" type="client" />
-	
-	<script src="gui/main.lua" type="client" />
-	<script src="gui/search.lua" type="client" />
-	<script src="gui/display_person.lua" type="client" />
-	<script src="gui/display_vehicle.lua" type="client" />
-	<script src="gui/display_property.lua" type="client" />
-	<script src="gui/system_admin.lua" type="client" />
-	<script src="gui/add_apb.lua" type="client" />
-	<script src="gui/tolls.lua" type="client" />
-	
-	<file src="img/red.png"/>
-	<file src="img/green.png"/>
-	<file src="img/add.png"/>
-	<file src="img/settings.png"/>
-	<file src="img/search.png"/>
-	<file src="img/tolls.png"/>
+
+	<script src="server/s_mdc.lua" type="server" />
+	<script src="server/s_mdc_photos.lua" type="server" />
+	<script src="server/s_mdc_people.lua" type="server" />
+	<script src="server/s_mdc_records.lua" type="server" />
+	<script src="server/s_mdc_live.lua" type="server" />
+
+	<!-- The menu has the same order as these pages. -->
+	<script src="client/c_ui.lua" type="client" />
+	<script src="client/c_mdc.lua" type="client" />
+	<script src="client/c_mdc_photos.lua" type="client" />
+	<script src="client/c_page_home.lua" type="client" />
+	<script src="client/c_page_map.lua" type="client" />
+	<script src="client/c_page_cameras.lua" type="client" />
+	<script src="client/c_page_wanted.lua" type="client" />
+	<script src="client/c_page_records.lua" type="client" />
+	<script src="client/c_page_person.lua" type="client" />
+	<script src="client/c_page_accounts.lua" type="client" />
+
+	<script src="apbbox/s_apb_box.lua" type="server" />
+	<script src="apbbox/c_apb_box.lua" type="client" />
 
 	<export function="getPlayerPilotLicenses" type="server"/>
 	<export function="hasMDCPermissions" type="client"/>
 	<export function="cleanUpMdcUsersAndGroups" type="server"/>
 	<export function="login" type="server"/>
 	<export function="canAccess" type="shared"/>
+	<export function="getOutsidePosition" type="server"/>
+	<export function="getPoliceUnits" type="server"/>
+	<export function="sendOpenCalls" type="server"/>
+	<export function="assignCall" type="server"/>
+	<export function="closeCall" type="server"/>
 	<export function="getANPRTable" type="server"/>
-
-	<script src="apbbox/s_apb_box.lua" type="server" />
-	<script src="apbbox/c_apb_box.lua" type="client" />
+	<export function="isReportedStolen" type="server"/>
 </meta>
