@@ -531,4 +531,102 @@
 	<file src="mansion/models/mansion.txd" />
 
 	<!-- The VIP airport north of Richman -->
+	<script src="airport/g_airport_data.lua" type="shared" />
+	<script src="airport/g_airport.lua" type="shared" />
+	<script src="airport/s_airport.lua" type="server" />
+	<script src="airport/s_airport_spots.lua" type="server" />
+	<script src="airport/s_airport_shop.lua" type="server" />
+	<script src="airport/s_airport_flights.lua" type="server" />
+	<script src="airport/s_airport_valet.lua" type="server" />
+	<script src="airport/c_airport.lua" type="client" />
+	<script src="airport/c_airport_doors.lua" type="client" />
+	<script src="airport/c_airport_lights.lua" type="client" />
+	<script src="airport/c_airport_board.lua" type="client" />
+	<script src="airport/c_airport_arrival.lua" type="client" />
+	<script src="airport/c_airport_land.lua" type="client" />
+	<script src="airport/c_airport_showroom.lua" type="client" />
+	<script src="airport/c_airport_windows.lua" type="client" />
+	<script src="airport/c_airport_spots.lua" type="client" />
+	<file src="airport/shaders/picture.fx" />
+	<file src="airport/sounds/piano.wav" />
+	<file src="airport/pictures/glow.png" />
+	<file src="airport/pictures/radar.png" />
+	<file src="airport/models/airport.txd" />
+	<file src="airport/models/cehllyhil02a.col" />
+	<file src="airport/models/cehllyhil02a.dff" />
+	<file src="airport/models/cehllyhil02aa.dff" />
+	<file src="airport/models/cehllyhil03a.col" />
+	<file src="airport/models/cehllyhil03a.dff" />
+	<file src="airport/models/cehllyhil03aa.dff" />
+	<file src="airport/models/cehollyhil17.col" />
+	<file src="airport/models/cehollyhil17.dff" />
+	<file src="airport/models/cehollyhil17a.dff" />
+	<file src="airport/models/cunteground11.col" />
+	<file src="airport/models/cunteground11.dff" />
+	<file src="airport/models/lodcehllyhil02.dff" />
+	<file src="airport/models/lodcehllyhil03a.dff" />
+	<file src="airport/models/lodcehollyhil17.dff" />
+	<file src="airport/models/lodcunteground11a.dff" />
+	<file src="airport/models/va_carpet.col" />
+	<file src="airport/models/va_carpet.dff" />
+	<file src="airport/models/va_far1.col" />
+	<file src="airport/models/va_far1.dff" />
+	<file src="airport/models/va_far2.col" />
+	<file src="airport/models/va_far2.dff" />
+	<file src="airport/models/va_far3.col" />
+	<file src="airport/models/va_far3.dff" />
+	<file src="airport/models/va_fence1.col" />
+	<file src="airport/models/va_fence1.dff" />
+	<file src="airport/models/va_fence2.col" />
+	<file src="airport/models/va_fence2.dff" />
+	<file src="airport/models/va_fence3.col" />
+	<file src="airport/models/va_fence3.dff" />
+	<file src="airport/models/va_field1.col" />
+	<file src="airport/models/va_field1.dff" />
+	<file src="airport/models/va_field2.col" />
+	<file src="airport/models/va_field2.dff" />
+	<file src="airport/models/va_field3.col" />
+	<file src="airport/models/va_field3.dff" />
+	<file src="airport/models/va_front.col" />
+	<file src="airport/models/va_front.dff" />
+	<file src="airport/models/va_gate.col" />
+	<file src="airport/models/va_gate.dff" />
+	<file src="airport/models/va_hangars.col" />
+	<file src="airport/models/va_hangars.dff" />
+	<file src="airport/models/va_hdoor.col" />
+	<file src="airport/models/va_hdoor.dff" />
+	<file src="airport/models/va_leaf.col" />
+	<file src="airport/models/va_leaf.dff" />
+	<file src="airport/models/va_leafglass.col" />
+	<file src="airport/models/va_leafglass.dff" />
+	<file src="airport/models/va_lounge.col" />
+	<file src="airport/models/va_lounge.dff" />
+	<file src="airport/models/va_roll.col" />
+	<file src="airport/models/va_roll.dff" />
+	<file src="airport/models/va_rooms.col" />
+	<file src="airport/models/va_rooms.dff" />
+	<file src="airport/models/va_show.col" />
+	<file src="airport/models/va_show.dff" />
+	<file src="airport/models/va_sock.col" />
+	<file src="airport/models/va_sock.dff" />
+	<file src="airport/models/va_stairs.col" />
+	<file src="airport/models/va_stairs.dff" />
+	<file src="airport/models/va_term.col" />
+	<file src="airport/models/va_term.dff" />
+	<file src="airport/models/va_termglass.col" />
+	<file src="airport/models/va_termglass.dff" />
+	<file src="airport/models/va_tower.col" />
+	<file src="airport/models/va_tower.dff" />
+	<file src="airport/models/va_towerglass.col" />
+	<file src="airport/models/va_towerglass.dff" />
+	<file src="airport/models/va_tunnel.col" />
+	<file src="airport/models/va_tunnel.dff" />
+	<file src="airport/models/va_wall1.col" />
+	<file src="airport/models/va_wall1.dff" />
+	<file src="airport/models/va_wall2.col" />
+	<file src="airport/models/va_wall2.dff" />
+	<file src="airport/models/va_wall3.col" />
+	<file src="airport/models/va_wall3.dff" />
+	<file src="airport/models/va_workshop.col" />
+	<file src="airport/models/va_workshop.dff" />
 </meta>
