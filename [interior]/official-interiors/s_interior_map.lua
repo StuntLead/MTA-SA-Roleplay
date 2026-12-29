@@ -183,7 +183,8 @@ interiors = {
 	[171] = { 1, -1800.7724609375, 651.150390625, 960.38592529297, 80 , "LSFD"  },
 	[172] = { 47, 1573.4541015625, -2413.10546875, 13.60781288147, 270 , "Fitness Gym by Yest"  },
 	[173] = { 4, 1597, 1622, 13.60781288147, 10.8, "Jetbridge by Exciter"  },
-	[174] = { 4, 1345.7598, 1485.4551, 19.312, 0, "Outdoor Tent" }
+	[174] = { 4, 1345.7598, 1485.4551, 19.312, 0, "Outdoor Tent" },
+	[175] = { 3, 1481.4, -1790, 701, 270, "City Hall" } -- the rooms are models of gatekeepers-system/cityhall
 }
 
 
@@ -199,7 +200,6 @@ function printInteriorsList(thePlayer, commandName,  from, to )
 		return false
 	end
 	local count = 0
-	local linkForum = "https://owlgaming.net/library/interiors/"
 	for _,interior in pairs(interiors) do
 		count = count + 1
 	end
@@ -214,9 +214,7 @@ function printInteriorsList(thePlayer, commandName,  from, to )
 	end
 
 
-	outputChatBox("For a full list of "..count.." official interiors with Pictures. Please visit:", thePlayer, 170,170,170)
-	outputChatBox(linkForum.." - Copied to clipboard.", thePlayer,170,170,170)
-	triggerClientEvent(thePlayer, "official-interiors:copytoclipboard",thePlayer, linkForum)
+	outputChatBox("Staff can see all "..count.." interiors with photos: /intlib", thePlayer, 170,170,170)
 	return true
 end
 addCommandHandler("listints", printInteriorsList)

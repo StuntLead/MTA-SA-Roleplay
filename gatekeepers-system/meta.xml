@@ -1,5 +1,6 @@
 <meta>
 	<info author="Maxime - OWL MTA Scripting Team" type="script" description="Gatekeepers System"/>
+	<min_mta_version server="1.6.0-9.21765" />
 	
 	<script src="s_peds.lua" type="server" />
 
@@ -10,4 +11,31 @@
 	<script src="s_cityhall_ped.lua" type="server" />
 	<script src="c_locksmith.lua" type="client" />
 	<script src="s_locksmith.lua" type="server"/>
+
+	<!-- The inside of City Hall -->
+	<script src="cityhall/g_cityhall.lua" type="shared" />
+	<script src="cityhall/s_cityhall.lua" type="server" />
+	<script src="cityhall/s_setup.lua" type="server" />
+	<script src="cityhall/c_cityhall.lua" type="client" />
+	<script src="cityhall/c_prompt.lua" type="client" />
+	<script src="cityhall/c_council_screen.lua" type="client" />
+	<file src="cityhall/screen.fx" />
+	<file src="cityhall/gavel.wav" />
+	<file src="cityhall/models/cityhall.txd" />
+	<file src="cityhall/models/ch_hall.dff" />
+	<file src="cityhall/models/ch_hall.col" />
+	<file src="cityhall/models/ch_court.dff" />
+	<file src="cityhall/models/ch_court.col" />
+	<file src="cityhall/models/ch_press.dff" />
+	<file src="cityhall/models/ch_press.col" />
+	<file src="cityhall/models/ch_council.dff" />
+	<file src="cityhall/models/ch_council.col" />
+	<file src="cityhall/models/ch_office.dff" />
+	<file src="cityhall/models/ch_office.col" />
+	<file src="cityhall/models/ch_mayor.dff" />
+	<file src="cityhall/models/ch_mayor.col" />
+	<file src="cityhall/models/ch_panes.dff" />
+	<file src="cityhall/models/ch_panes.col" />
+	<file src="cityhall/models/ch_leaf.dff" />
+	<file src="cityhall/models/ch_leaf.col" />
 </meta>
