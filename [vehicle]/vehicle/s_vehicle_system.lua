@@ -30,8 +30,8 @@ function getVehicleName(vehicle)
 end
 
 
--- makeveh helpers
-local function hasCreatePermission( player )
+-- makeveh helpers, /dupveh uses this one too
+function hasCreatePermission( player )
 	return exports.integration:isPlayerAdmin(player) or exports.integration:isPlayerLeadScripter(player) or exports.integration:isPlayerVehicleConsultant(player)
 end
 
@@ -750,6 +750,10 @@ function sellVehicle(thePlayer, commandName, targetPlayerName, itemValue)
 							if getElementData(targetPlayer, "dbid") ~= getElementData(theVehicle, "owner") then
 								if getElementData(theVehicle, "token") then
 									outputChatBox("You cannot sell this vehicle to another player as you purchased it with a token.", thePlayer, 255, 0, 0)
+									return
+								end
+								if exports.bank:hasLoan("car", vehicleID) then
+									outputChatBox("The bank still gets money for this vehicle. The loan has to be paid back first.", thePlayer, 255, 0, 0)
 									return
 								end
 								if exports.global:hasSpaceForItem(targetPlayer, 3, vehicleID) then
